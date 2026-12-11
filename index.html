@@ -1,0 +1,1375 @@
+<!doctype html>
+<html lang="pt-BR">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><title>Onze da Casa • Liga do Sol</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #0c121b;
+      color: #f5f7fb;
+      font:
+        14px Arial,
+        sans-serif;
+      --lime: #cefb61;
+      --line: #2a3544;
+    }
+    main,
+    header {
+      max-width: 1240px;
+      margin: auto;
+      padding: 0 3%;
+    }
+    header,
+    .row,
+    nav,
+    .club {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    header {
+      height: 76px;
+      border-bottom: 1px solid var(--line);
+    }
+    strong {
+      font: bold italic 24px Arial;
+      letter-spacing: -1px;
+    }
+    em,
+    .on,
+    b.lime {
+      color: var(--lime);
+    }
+    nav {
+      margin: auto;
+    }
+    button,
+    select {
+      font: 600 14px Arial;
+      color: inherit;
+      background: #202c3b;
+      border: 1px solid #354151;
+      border-radius: 8px;
+      padding: 11px;
+      cursor: pointer;
+    }
+    nav button,
+    .player {
+      background: none;
+      border: none;
+      color: #adbacc;
+    }
+    button:hover {
+      filter: brightness(1.2);
+      color: white;
+    }
+    .primary {
+      background: var(--lime);
+      color: #111d23 !important;
+      padding: 15px 23px;
+      border: 0;
+    }
+    small,
+    label {
+      color: #a1b1c5;
+      font-size: 11px;
+      letter-spacing: 1.3px;
+      font-weight: bold;
+      text-transform: uppercase;
+    }
+    h1 {
+      margin: 5px 0;
+      font-size: 31px;
+      letter-spacing: -1px;
+    }
+    .row {
+      justify-content: space-between;
+    }
+    main > .row {
+      margin: 26px 0;
+    }
+    section,
+    dialog {
+      background: #151f2c;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 20px;
+      color: inherit;
+    }
+    article {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 20px;
+    }
+    aside {
+      display: grid;
+      gap: 16px;
+      align-content: start;
+    }
+    h2 {
+      margin: 0;
+      font-size: 19px;
+      letter-spacing: -0.5px;
+    }
+    .pitch {
+      height: 485px;
+      position: relative;
+      margin: 16px 0;
+      background:
+        radial-gradient(ellipse at top, #56ed9530, transparent 90%),
+        repeating-linear-gradient(#126047 0 10%, #115841 10% 20%);
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: inset 0 0 55px #00191966;
+    }
+    .pitch > svg {
+      position: absolute;
+      inset: 4%;
+      width: 92%;
+      height: 92%;
+      opacity: 0.36;
+    }
+    .player {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      padding: 0;
+      color: white;
+      white-space: nowrap;
+      font-size: 12px;
+      text-shadow: 0 1px 4px black;
+    }
+    .player svg {
+      display: block;
+      margin: 0 auto 3px;
+      width: 51px;
+      filter: drop-shadow(0 4px 3px #002d23aa);
+    }
+    .player span {
+      background: #0a2226e8;
+      border-radius: 5px;
+      padding: 4px 6px;
+    }
+    .player b {
+      color: var(--lime);
+      margin-left: 4px;
+    }
+    .fixture {
+      background: linear-gradient(120deg, #21354b, #151f2c 65%), #182739;
+      text-align: center;
+    }
+    .vs {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      margin: 21px 0;
+      font-size: 17px;
+      font-weight: bold;
+    }
+    .vs svg {
+      display: block;
+      margin: 0 auto 9px;
+    }
+    .vs strong {
+      color: #8a9caf;
+    }
+    .fixture .primary {
+      width: 100%;
+      margin-top: 16px;
+    }
+    .crest {
+      vertical-align: middle;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: center;
+      margin-top: 12px;
+    }
+    td,
+    th {
+      padding: 8px 4px;
+      border-top: 1px solid var(--line);
+    }
+    td:nth-child(2),
+    th:nth-child(2) {
+      text-align: left;
+    }
+    th {
+      color: #98a9bc;
+      font-size: 11px;
+      text-transform: uppercase;
+      border: none;
+    }
+    tr.mine {
+      color: var(--lime);
+      background: #caff6410;
+    }
+    td svg {
+      margin-right: 7px;
+    }
+    p {
+      color: #afbed0;
+      line-height: 1.5;
+      margin: 10px 0 0;
+    }
+    dialog {
+      width: min(94%, 500px);
+    }
+    dialog::backdrop {
+      background: #050a12cc;
+    }
+    dialog button {
+      margin-top: 10px;
+    }
+    .choice {
+      width: 100%;
+      text-align: left;
+    }
+    .bench {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+    .bench button {
+      font-size: 12px;
+    }
+    footer {
+      margin: 20px 0;
+      color: #95a4b6;
+      font-size: 12px;
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+    .stat {
+      text-align: right;
+    }
+    .stat b {
+      display: block;
+      font-size: 19px;
+      margin-top: 5px;
+    }
+    @media (max-width: 850px) {
+      article {
+        grid-template-columns: 1fr;
+      }
+      header {
+        flex-wrap: wrap;
+        height: auto;
+        padding-top: 15px;
+        justify-content: space-between;
+      }
+      nav {
+        order: 3;
+        width: 100%;
+        justify-content: space-between;
+        gap: 0;
+      }
+      nav button {
+        padding: 14px 4px;
+        font-size: 13px;
+      }
+      section {
+        padding: 13px;
+      }
+      h1 {
+        font-size: 22px;
+      }
+      .stat b {
+        font-size: 15px;
+      }
+      .club {
+        gap: 6px;
+      }
+      .pitch {
+        height: 410px;
+      }
+      .player {
+        font-size: 10px;
+      }
+      .player svg {
+        width: 42px;
+      }
+      .player span {
+        padding: 4px 3px;
+      }
+      .player b {
+        margin-left: 2px;
+      }
+      select {
+        font-size: 12px;
+        padding: 9px 4px;
+      }
+      h2 {
+        font-size: 16px;
+      }
+      main > .row {
+        margin: 17px 0;
+      }
+      .club small {
+        font-size: 9px;
+      }
+      td {
+        font-size: 12px;
+      }
+      td button {
+        padding: 7px;
+        font-size: 11px;
+      }
+    }
+    @media (max-width: 420px) {
+      .player {
+        font-size: 9px;
+      }
+      .player span {
+        padding: 4px 2px;
+      }
+      .player svg {
+        width: 38px;
+      }
+      .row h2 {
+        font-size: 14px;
+      }
+      .pitch {
+        margin: 12px 0;
+      }
+      .bench {
+        gap: 10px;
+      }
+    }
+    .live {
+      width: min(96vw, 990px);
+      max-height: 96dvh;
+      padding: 17px;
+      background: #101a26;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      border-radius: 9px;
+      margin: 10px 0;
+    }
+    .live .row,
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      align-items: center;
+    }
+    .actions {
+      margin-top: 12px;
+    }
+    .live button {
+      margin: 0;
+    }
+    .live select,
+    .actions button {
+      padding: 10px;
+    }
+    #ticker {
+      height: 122px;
+      overflow: auto;
+      background: #0a121d;
+      border-radius: 10px;
+      padding: 4px 13px;
+    }
+    #ticker p {
+      margin: 6px 0;
+      border-bottom: 1px solid #1b2839;
+      padding-bottom: 5px;
+    }
+    #ticker p:first-child {
+      color: #cefb61;
+      font-weight: bold;
+    }
+    #score {
+      font: bold 28px Arial;
+      white-space: nowrap;
+    }
+    #board {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      text-align: center;
+      font-size: 18px;
+      font-weight: bold;
+    }
+    #board svg {
+      margin: 6px;
+    }
+    #desk {
+      display: grid;
+      grid-template-columns: 2.2fr 1fr;
+      align-items: center;
+      gap: 14px;
+    }
+    #desk #ticker {
+      height: 320px;
+    }
+    .live.text #desk {
+      display: block;
+    }
+    .text canvas {
+      display: none;
+    }
+    .live.text #ticker {
+      height: 36vh;
+      margin: 14px 0;
+    }
+    textarea,
+    input {
+      font: inherit;
+      color: white;
+      padding: 11px;
+      background: #0b131c;
+      border: 1px solid #425466;
+      border-radius: 7px;
+      width: 100%;
+      margin-top: 10px;
+    }
+    section,
+    aside,
+    article,
+    .live div {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    section h2 + small {
+      display: block;
+      margin-top: 8px;
+    }
+    #clock {
+      color: var(--lime);
+    }
+    .fixture button {
+      margin-top: 10px;
+      width: 100%;
+    }
+    @media (max-width: 960px) {
+      #desk {
+        display: block;
+      }
+      #desk #ticker {
+        height: 124px;
+      }
+      .live.text #ticker {
+        height: 35vh;
+      }
+      header {
+        flex-wrap: wrap;
+        height: auto;
+        padding: 10px;
+      }
+      nav {
+        order: 3;
+        width: 100%;
+        justify-content: space-around;
+        gap: 0;
+      }
+      nav button {
+        padding: 8px 2px;
+        font-size: clamp(10px, 2.9vw, 14px);
+      }
+      .live {
+        padding: 9px;
+      }
+      #board {
+        font-size: 13px;
+      }
+      #score {
+        font-size: 21px;
+      }
+      #board svg {
+        width: 25px;
+        display: block;
+        margin: auto;
+      }
+      .actions button,
+      .actions select {
+        font-size: 12px;
+        padding: 9px 6px;
+      }
+      #ticker {
+        font-size: 13px;
+      }
+    }
+    @media (max-width: 850px) {
+      article:has(.squad) {
+        display: flex;
+        flex-direction: column;
+      }
+      .squad {
+        order: 1;
+      }
+      article:has(.squad) aside {
+        display: contents;
+      }
+      article:has(.squad) aside section:last-child {
+        order: 2;
+      }
+      .fixture .vs {
+        margin: 10px 0;
+      }
+      .fixture .vs svg {
+        width: 40px;
+      }
+      .fixture button {
+        width: 48%;
+        padding: 12px 3px;
+      }
+      table {
+        font-size: 11px;
+      }
+      td {
+        padding: 7px 2px;
+      }
+    }
+  </style>
+  <header>
+    <strong><em>11</em> ONZE DA CASA</strong>
+    <nav id="nav"></nav>
+    <small id="year"></small>
+  </header>
+  <main id="app"></main>
+  <dialog id="modal"></dialog>
+  <script>
+    const teams = [
+      "Maré Alta",
+      "Sertão FC",
+      "Farol Azul",
+      "União do Sal",
+      "Vale Verde",
+      "Estrela Sul",
+      "Cais Dourado",
+      "Rubro Norte",
+    ];
+    const colors = [
+      "#1bbcc9",
+      "#dc8736",
+      "#477bee",
+      "#a47ede",
+      "#20a476",
+      "#e04880",
+      "#dfb52b",
+      "#e54943",
+    ];
+    const badges = ["MA", "SF", "FA", "US", "VV", "ES", "CD", "RN"];
+    function crest(i, w = 24) {
+      return `<svg class="crest" width="${w}" viewBox="0 0 60 68"><path fill="${colors[i]}" stroke="white" stroke-width="2" d="M3 9 L30 2 57 9V34Q56 54 30 66Q4 54 3 34Z"/><path fill="#101d31" d="M8 15L30 8 52 15V32Q52 50 30 60Q8 50 8 32Z"/><path fill="${colors[i]}" d="M10 39H50L45 46H15ZM21 50H39L30 57Z"/><text x="30" y="34" text-anchor="middle" font-size="20" font-weight="900" fill="white">${badges[i]}</text></svg>`;
+    }
+    const plans = ["4-3-3", "4-4-2", "3-5-2"],
+      moods = ["Defensivo", "Equilibrado", "Ofensivo"];
+    const names =
+      "Caíque Davi Breno Rocha Iago Luan Yuri Natan Joca Bento Biel Tito Raul André Nilo Cadu Ruan Éder Gael Fred Alan".split(
+        " ",
+      );
+    function fresh() {
+      return {
+        year: 2027,
+        cash: 1800,
+        plan: 0,
+        mood: 1,
+        history: [],
+        squad: names.map((name, i) => ({
+          name,
+          pos: "G D D D D M M M A A A G D M A M D A G D M".split(" ")[i],
+          num: [
+            1, 6, 4, 3, 2, 8, 5, 10, 11, 9, 7, 12, 13, 14, 15, 16, 17, 18, 19,
+            20, 21,
+          ][i],
+          skill: [
+            76, 72, 78, 74, 75, 79, 73, 82, 77, 81, 74, 69, 71, 75, 72, 68, 83,
+            85, 80, 79, 84,
+          ][i],
+          energy: 100,
+        })),
+        bank: [],
+      };
+    }
+    let s = fresh(),
+      page = 0;
+    try {
+      s = JSON.parse(localStorage.onzeCasa1) || s;
+    } catch {}
+    if (!s.bank.length && s.squad.length === 21 && !s.started) {
+      s.bank = s.squad.splice(16);
+      s.started = true;
+    }
+    const money = (x) => "R$ " + (x * 1000).toLocaleString("pt-BR");
+    const role = { G: "GOL", D: "DEF", M: "MEI", A: "ATA" };
+    const join = (a) => a.join("");
+    function positions() {
+      let a = [[50, 88, "G"]];
+      plans[s.plan].split("-").forEach((n, j) => {
+        for (let k = 0; k < n; k++)
+          a.push([
+            ((k + 0.5) * 100) / n,
+            [66, 40, 15][j] + (k === 1 && n == 3 ? (j == 1 ? 7 : -4) : 0),
+            "DMA"[j],
+          ]);
+      });
+      return a;
+    }
+    const effective = (p, i) =>
+      Math.round(p.skill * (0.76 + 0.0024 * p.energy)) -
+      (positions()[i][2] === p.pos ? 0 : 12);
+    function pitch() {
+      return (
+        `<div class="pitch"><svg viewBox="0 0 500 450" preserveAspectRatio="none" fill="none" stroke="white" stroke-width="2"><rect x="1" y="1" width="498" height="448"/><path d="M0 225H500M130 1V78H370V1M190 1V31H310V1M130 449V372H370V449M190 449V419H310V449"/><circle cx="250" cy="225" r="57"/><circle cx="250" cy="225" r="4" fill="white"/></svg>` +
+        join(
+          positions().map(([x, y, r], i) => {
+            let p = s.squad[i];
+            return `<button class="player" style="left:${x}%;top:${y}%" onclick="pick(${i})"><svg viewBox="0 0 60 54"><path fill="${i ? "#60eced" : "#ffce56"}" stroke="#132938" stroke-width="2" d="M20 2Q30 11 40 2L52 7 59 20 49 26 45 20V51H15V20L11 26 1 20 8 7Z"/><path fill="#123049" d="M18 3Q30 18 42 3L40 2Q30 9 20 2ZM3 16L14 22 11 26 1 20ZM57 16L46 22 49 26 59 20ZM15 46H45V51H15Z"/><text x="30" y="36" text-anchor="middle" font-weight="900" font-size="21" fill="#0e263c" style="text-shadow:none">${p.num}</text></svg><span>${p.name}<b>${effective(p, i)}</b></span></button>`;
+          }),
+        ) +
+        "</div>"
+      );
+    }
+    function fixture(r) {
+      let a = [0, 1, 2, 3, 4, 5, 6, 7];
+      for (let j = 0; j < r % 7; j++) a.splice(1, 0, a.pop());
+      return a
+        .slice(0, 4)
+        .map((t, i) =>
+          ((r % 7) + i + (r >= 7 ? 1 : 0)) % 2 ? [a[7 - i], t] : [t, a[7 - i]],
+        );
+    }
+    function ranking() {
+      let a = teams.map((name, i) => ({ i, name, p: 0, v: 0, g: 0, d: 0 }));
+      for (let [h, b, x, y] of s.history.flat()) {
+        a[h].g += x;
+        a[b].g += y;
+        a[h].d += x - y;
+        a[b].d += y - x;
+        if (x === y) {
+          a[h].p++;
+          a[b].p++;
+        } else {
+          let t = a[x > y ? h : b];
+          t.v++;
+          t.p += 3;
+        }
+      }
+      return a.sort(
+        (a, b) =>
+          b.p - a.p ||
+          b.v - a.v ||
+          b.d - a.d ||
+          b.g - a.g ||
+          a.name.localeCompare(b.name),
+      );
+    }
+    function table() {
+      return (
+        '<section><div class="row"><h2>Classificação</h2><small>Liga do Sol</small></div><table><tr><th>#</th><th>Clube</th><th>J</th><th>V</th><th>SG</th><th>PTS</th></tr>' +
+        join(
+          ranking().map(
+            (t, j) =>
+              `<tr class="${t.i ? "" : "mine"}"><td>${s.history.length ? j + 1 : "–"}</td><td>${crest(t.i, 20)}${t.name}</td><td>${s.history.length}</td><td>${t.v}</td><td>${t.d}</td><td><b>${t.p}</b></td></tr>`,
+          ),
+        ) +
+        "</table></section>"
+      );
+    }
+    const select = (a, k) =>
+      `<select aria-label="${k === "plan" ? "Formação" : "Postura"}" onchange="s['${k}']=+this.value;render()">${join(a.map((v, i) => `<option value="${i}" ${s[k] === i ? "selected" : ""}>${v}</option>`))}</select>`;
+    function team(i) {
+      return "<div>" + crest(i, 60) + teams[i] + "</div>";
+    }
+    function match() {
+      let r = s.history.length,
+        [a, b] = fixture(r)[0];
+      return r === 14
+        ? `<section class="fixture"><small>Fim de temporada</small><h1>${teams[ranking()[0].i]} campeão!</h1>${teams[0]} terminou em ${ranking().findIndex((t) => !t.i) + 1}º lugar.<button class="primary" onclick="next()" ${e.cup.length > 1 ? "disabled" : ""}>${e.cup.length > 1 ? "Conclua a copa em Competições" : "Próxima temporada"} →</button></section>`
+        : `<section class="fixture"><div class="row"><small>Próxima partida</small><small>Rodada ${r + 1} / 14</small></div><div class="vs">${team(a)}<strong>×</strong>${team(b)}</div><small>${a ? "Fora de casa" : "Arena das Ondas • Maceió"} · 16h00</small><button class="primary" onclick="play(true)">Assistir em 2D</button> <button onclick="play(false)">Jogar por lances</button></section>`;
+    }
+    function pick(i) {
+      let p = s.squad[i],
+        r = positions()[i][2];
+      modal.innerHTML =
+        `<small>Trocar titular • ${role[r]}</small><h1>${p.name}</h1>${role[p.pos]} · Força ${p.skill} · Energia ${p.energy}%<p>Fora da posição, o atleta perde 12 pontos de força. A energia também afeta o desempenho.</p>` +
+        join(
+          s.squad.map((q, j) =>
+            i === j || (q.pos === "G") !== (p.pos === "G")
+              ? ""
+              : `<button class="choice" onclick="swap(${i},${j})">${j < 11 ? "Titular" : "Banco"} · ${role[q.pos]} · ${q.name} · ${q.energy}% → força ${effective(q, i)}</button>`,
+          ),
+        ) +
+        '<button onclick="modal.close()">Voltar</button>';
+      modal.showModal();
+    }
+    function swap(i, j) {
+      let a = s.squad;
+      [a[i], a[j]] = [a[j], a[i]];
+      modal.close();
+      render();
+    }
+    const price = (p) => (p.skill - 60) * 30;
+    function market(buy) {
+      let list = buy ? s.bank : s.squad;
+      return (
+        `<section><h2>${buy ? "Mercado de atletas" : "Seu elenco"}</h2><p>${buy ? "Contratações entram no banco." : "Apenas reservas podem ser vendidos."}</p><table><tr><th>Pos</th><th>Nome</th><th>Força</th><th>Energia</th><th>Valor</th></tr>` +
+        join(
+          list.map(
+            (p, i) =>
+              `<tr><td>${role[p.pos]}</td><td>${p.name}</td><td>${p.skill}</td><td>${p.energy}%</td><td><button onclick="trade(${buy},${i})" ${(buy ? s.cash < price(p) : i < 11) ? "disabled" : ""}>${buy ? "Comprar" : i < 11 ? "Titular" : "Vender"} · ${price(p)} mil</button></td></tr>`,
+          ),
+        ) +
+        "</table></section>"
+      );
+    }
+    function trade(buy, i) {
+      let [a, b] = buy ? [s.bank, s.squad] : [s.squad, s.bank];
+      if (buy ? s.cash < price(a[i]) : i < 11) return;
+      cash(buy ? "Contratação" : "Venda", price(a[i]) * (buy ? -1 : 1));
+      b.push(a.splice(i, 1)[0]);
+      render();
+    }
+    function schedule() {
+      return (
+        cupPanel() +
+        "<section><h2>Calendário</h2>" +
+        join(
+          Array.from({ length: 14 }, (_, r) => {
+            let [a, b, x, y] = s.history[r]?.[0] || fixture(r)[0];
+            return `<p>${r + 1}ª · ${teams[a]} <b class="lime">${x ?? ""} × ${y ?? ""}</b> ${teams[b]}</p>`;
+          }),
+        ) +
+        "</section>"
+      );
+    }
+    function render() {
+      let status = "Progresso salvo neste navegador";
+      try {
+        localStorage.onzeCasa1 = JSON.stringify(s);
+      } catch {
+        status = "Salvamento indisponível";
+      }
+      nav.innerHTML = join(
+        ["Escalação", "Mercado", "Competições", "Clube", "Comunidade"].map(
+          (n, i) =>
+            `<button class="${page === i ? "on" : ""}" onclick="page=${i};render()">${n}</button>`,
+        ),
+      );
+      year.textContent = "Temporada " + s.year;
+      app.innerHTML =
+        `<div class="row"><div class="club">${crest(0, 53)}<div><small>Maceió • Alagoas</small><h1>${teams[0]}</h1></div></div><div class="stat"><small>Caixa do clube</small><b class="lime">${money(s.cash)}</b></div></div><article>` +
+        (page === 0
+          ? `<section class="squad"><div class="row"><h2>Time titular</h2><div>${select(plans, "plan")} ${select(moods, "mood")}</div></div>${pitch()}<small>Banco de reservas</small><p class="bench">${join(s.squad.slice(11).map((p) => `<span>${role[p.pos]} <b style="color:white">${p.name}</b> ${p.skill}</span>`))}</p><p>Toque em uma camisa para trocar o jogador.</p></section><aside>${match()}${table()}</aside>`
+          : page === 1
+            ? market(false) + market(true)
+            : page === 2
+              ? table() + schedule()
+              : page === 3
+                ? clubPage()
+                : community()) +
+        `</article><footer>${status} · Liga do Sol · ${s.history.length} de 14 rodadas disputadas</footer>`;
+    }
+    const $ = (id) => document.getElementById(id);
+    function kids() {
+      return ["Zeca", "Noé", "Kiko"].map((name, i) => ({
+        name: name + " " + String(s.year).slice(-2),
+        num: 22 + i + 3 * (s.year - 2027),
+        pos: "DMA"[i],
+        energy: 100,
+        skill: 67 + i * 2,
+      }));
+    }
+    s.extra ??= {
+      ct: 0,
+      stadium: 0,
+      fans: 50,
+      kids: kids(),
+      news: ["Diretoria quer terminar entre os quatro primeiros."],
+      ledger: [],
+      cup: [0, 3, 2, 5, 1, 6, 4, 7],
+      rounds: [],
+      titles: 0,
+    };
+    const e = s.extra;
+    if (e.names) teams.splice(0, 8, ...e.names);
+    function cash(label, value) {
+      s.cash += value;
+      e.ledger.unshift([label, value]);
+      e.ledger.length = Math.min(60, e.ledger.length);
+    }
+    function news(line) {
+      e.news.unshift(line);
+      e.news = e.news.slice(0, 20);
+    }
+    function next() {
+      s.year++;
+      s.history = [];
+      s.squad.forEach((p) => (p.energy = 100));
+      cash("Verba anual", 500);
+      Object.assign(e, {
+        kids: kids(),
+        cup: [0, 3, 2, 5, 1, 6, 4, 7],
+        rounds: [],
+        interview: null,
+      });
+      render();
+    }
+    function cupPanel() {
+      return `<aside><section><small>Mata-mata • jogo único</small><h1>Copa da Costa</h1><p>${e.cup.length === 1 ? "Campeão • " + teams[e.cup[0]] : join(e.cup.map((id, i) => teams[id] + (i % 2 ? "<br>" : " × ")))}</p>${e.cup.length > 1 ? `<button class="primary" onclick="cup()">${e.cup.includes(0) ? "Disputar" : "Simular"} ${{ 8: "quartas", 4: "semifinal", 2: "final" }[e.cup.length]}</button>` : ""}${join(e.rounds.map((x) => "<p>" + x + "</p>"))}</section><section><small>Galeria</small><h1>${e.titles} títulos</h1><p>Conclua a copa e a liga para virar a temporada.</p></section></aside>`;
+    }
+    function cup() {
+      if (e.cup.includes(0)) play(true, "cup");
+      else {
+        advance();
+        render();
+      }
+    }
+    function advance(result) {
+      let winners = [],
+        lines = [];
+      for (let i = 0; i < e.cup.length; i += 2) {
+        let a = e.cup[i],
+          b = e.cup[i + 1],
+          x = Math.floor(Math.random() * 4),
+          y = Math.floor(Math.random() * 4);
+        if (!a) [x, y] = result;
+        let win = x === y ? (Math.random() < 0.5 ? a : b) : x > y ? a : b;
+        winners.push(win);
+        lines.push(
+          teams[a] +
+            " " +
+            x +
+            " × " +
+            y +
+            " " +
+            teams[b] +
+            (x === y ? " • " + teams[win] + " nos pênaltis" : ""),
+        );
+      }
+      e.rounds.unshift(lines.join("<br>"));
+      e.cup = winners;
+      if (winners.length === 1 && !winners[0]) {
+        cash("Copa da Costa", 450);
+        e.titles++;
+        news("A Costa é nossa! Vitória na final da copa.");
+      }
+      return lines[0];
+    }
+    function invest(k) {
+      if (s.cash < 300 || e[k] >= 3) return;
+      cash(k === "ct" ? "Centro de treinamento" : "Arquibancada", -300);
+      e[k]++;
+      render();
+    }
+    function promote(i) {
+      if (s.cash < 80) return;
+      let p = e.kids.splice(i, 1)[0];
+      s.squad.push(p);
+      cash("Promoção de " + p.name, -80);
+      news(p.name + " sobe para o profissional.");
+      render();
+    }
+    function interview(bold) {
+      e.interview = s.history.length;
+      e.fans = Math.min(100, e.fans + (bold ? 6 : 2));
+      e.bold = bold;
+      news(
+        bold
+          ? "“Vamos vencer o próximo jogo da liga”, promete o técnico."
+          : "“Vamos respeitar o adversário”, diz o técnico.",
+      );
+      render();
+    }
+    function clubPage() {
+      return `<aside><section><h2>Financeiro</h2><p>Folha por jogo da liga · ${money(s.squad.length * 3)}<br>Patrocínio por rodada · ${money(20 + Math.floor(e.fans / 5))}</p><table>${join(e.ledger.slice(0, 10).map(([n, v]) => `<tr><td>${n}</td><td style="color:${v > 0 ? "#cefb61" : "#ffa492"}">${money(v)}</td></tr>`))}</table></section>
+<section><h2>Patrimônio</h2><p>Arena das Ondas · ${10 + e.stadium * 3} mil lugares<br>+ R$ 30 mil por nível em jogos da liga em casa.</p><p>CT nível ${e.ct} · Reduz o desgaste e acelera a evolução da base.</p><div class="actions">${join(["stadium", "ct"].map((k, i) => `<button onclick="invest('${k}')" ${s.cash < 300 || e[k] >= 3 ? "disabled" : ""}>${i ? "CT" : "Estádio"} · ${e[k] >= 3 ? "Máximo" : "R$ 300 mil"}</button>`))}</div></section>
+<section><h2>Categorias de base</h2><p>Os jovens treinam a cada rodada até força 86. A seleção se renova em janeiro.</p>${join(e.kids.map((p, i) => `<p>${p.name} · ${role[p.pos]} · Força ${p.skill} <button onclick="promote(${i})" ${s.cash < 80 ? "disabled" : ""}>Promover · R$ 80 mil</button></p>`))}</section></aside>
+<aside><section><small>Imprensa • Aprovação ${e.fans}%</small><h1>Voz da Torcida</h1>${e.interview !== s.history.length && s.history.length < 14 ? '<p>O que esperar da próxima rodada? Prometer vitória atrai torcida, mas custa 12 pontos de apoio se o time tropeçar.</p><div class="actions"><button onclick="interview(true)">Vamos vencer!</button><button onclick="interview(false)">Um jogo por vez</button></div>' : ""}${join(e.news.map((n) => "<p>" + n + "</p>"))}</section></aside>`;
+    }
+    function community() {
+      return `<aside><section><h2>Multiplayer local</h2><p>Dois técnicos no mesmo aparelho. Cada um controla a postura de um time durante o amistoso.</p><div class="actions"><button class="primary" onclick="play(true,'local')">Duelo de técnicos</button></div></section>
+<section><h2>Desafio por código</h2><p>Envie um código a um amigo. Os dois enfrentam a mesma sequência de lances com times padronizados. Comparem os placares.</p><input id="seed" maxlength="8" value="${new Date().toISOString().slice(0, 10).replaceAll("-", "")}"><div class="actions"><button onclick="challenge()">Jogar desafio</button><button onclick="share('Desafio Onze da Casa • '+$('seed').value)">Compartilhar código</button></div></section></aside>
+<aside><section><h2>Editor da liga</h2><p>Um nome por linha. Compartilhe esta lista com outros técnicos ou cole a deles aqui.</p><textarea id="clubs" rows="8">${teams.join("\n")}</textarea><div class="actions"><button onclick="renameTeams()">Aplicar nomes</button><button onclick="share($('clubs').value)">Compartilhar lista</button></div><p id="hint"></p></section></aside>`;
+    }
+    function renameTeams() {
+      let a = $("clubs")
+        .value.trim()
+        .split("\n")
+        .map((x) => x.trim());
+      if (
+        new Set(a).size !== 8 ||
+        a.length !== 8 ||
+        a.some((x) => !/^[-\p{L} 0-9]{2,18}$/u.test(x))
+      )
+        return ($("hint").textContent =
+          "Use 8 nomes diferentes de 2 a 18 letras, números, espaços ou hífens.");
+      e.names = a;
+      teams.splice(0, 8, ...a);
+      render();
+      $("hint").textContent = "Liga atualizada.";
+    }
+    async function share(text) {
+      try {
+        if (navigator.share) await navigator.share({ text });
+        else {
+          await navigator.clipboard.writeText(text);
+          alert("Copiado!");
+        }
+      } catch (err) {
+        if (err.name !== "AbortError") prompt("Copie o texto", text);
+      }
+    }
+    function challenge() {
+      let code = $("seed").value;
+      if (!/^\d{1,8}$/.test(code)) return alert("Use até oito dígitos.");
+      play(true, "challenge", code);
+    }
+    function play(visual, mode = "league", code = "") {
+      let normal = mode === "league",
+        career = normal || mode === "cup",
+        local = mode === "local";
+      let ids = normal
+        ? fixture(s.history.length)[0]
+        : [0, mode === "cup" ? e.cup[1] : 2];
+      let seed = Number(code),
+        rand = code
+          ? () =>
+              (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) /
+              4294967296
+          : Math.random;
+      let score = [0, 0],
+        shots = [0, 0],
+        cards = [{}, {}],
+        red = [[], []],
+        m = 0,
+        paused = false,
+        rate = 1,
+        progress = 0,
+        last = performance.now(),
+        side = 0,
+        owner = 6,
+        ball = [480, 280],
+        start = ball,
+        target = ball,
+        shot = false,
+        done = false;
+      let tactics = [1, 1],
+        me = ids.indexOf(0),
+        ai = 1 - me;
+      tactics[me] = career ? s.mood : 1;
+      const label = normal
+        ? "Liga do Sol • R" + (s.history.length + 1)
+        : local
+          ? "Duelo local"
+          : code
+            ? "Desafio " + code
+            : "Copa da Costa";
+      const names2 = ids.map((i) => teams[i]);
+      const strength = ids.map((i) =>
+        !career
+          ? 76
+          : i
+            ? [0, 74, 78, 72, 76, 73, 80, 77][i]
+            : s.squad.slice(0, 11).reduce((t, p, j) => t + effective(p, j), 0) /
+              11,
+      );
+      const picker = (i) =>
+        `<label>${local ? "P" + (i + 1) : "Tática"} <select id="tac${i}">${join(moods.map((name, j) => `<option value="${j}" ${tactics[i] === j ? "selected" : ""}>${name}</option>`))}</select></label>`;
+      modal.className = "live" + (visual ? "" : " text");
+      modal.oncancel = (ev) => {
+        if (!done) ev.preventDefault();
+      };
+      modal.onclose = () => {
+        modal.className = "";
+        modal.oncancel = null;
+        modal.onclose = null;
+      };
+      modal.innerHTML = `<div class="row"><small>${label}</small><b id="clock">0′</b><button id="flip"></button></div><div id="board"><div>${crest(ids[0], 38)} ${names2[0]}</div><div id="score">0 × 0</div><div>${names2[1]} ${crest(ids[1], 38)}</div></div><div id="desk"><canvas width="960" height="560" id="field"></canvas><div id="ticker" aria-live="polite"></div></div><div class="row"><p id="stats"></p><p id="coach"></p></div><div class="actions" id="controls">${picker(me)}${local ? picker(1) : ""}<button id="pause">Pausar</button><button id="speed">1×</button><button id="skip">Até o fim</button></div>`;
+      modal.showModal();
+      function flip() {
+        modal.classList.toggle("text", !visual);
+        $("flip").textContent = visual ? "Jogar por lances" : "Assistir em 2D";
+      }
+      flip();
+      $("flip").onclick = () => {
+        visual = !visual;
+        flip();
+        draw(performance.now());
+      };
+      $("pause").onclick = () => {
+        paused = !paused;
+        $("pause").textContent = paused ? "Continuar" : "Pausar";
+      };
+      $("speed").onclick = () => {
+        rate = rate === 4 ? 1 : rate * 2;
+        $("speed").textContent = rate + "×";
+      };
+      $("skip").onclick = () => {
+        while (m < 90) tick();
+        finish();
+      };
+      function log(text) {
+        $("ticker").insertAdjacentHTML(
+          "afterbegin",
+          `<p><b>${m}′</b>　${text}</p>`,
+        );
+        $("ticker").scrollTop = 0;
+      }
+      function update() {
+        $("score").textContent = score.join(" × ");
+        $("clock").textContent = done ? "Fim de jogo" : m + "′";
+        $("stats").textContent =
+          "Finalizações " +
+          shots.join(" × ") +
+          "　🟨 " +
+          cards
+            .map((c) => Object.values(c).reduce((a, b) => a + b, 0))
+            .join(" × ") +
+          "　🟥 " +
+          red.map((a) => a.length).join(" × ");
+        $("coach").textContent = local
+          ? "Dois técnicos"
+          : "IA • " + moods[tactics[ai]];
+      }
+      log("Bola rolando!");
+      update();
+      let shape = ids.map((id, i) =>
+        positions().map(([x, y], j) => {
+          if (!career || id) {
+            x = [50, 14, 38, 62, 86, 22, 50, 78, 19, 50, 81][j];
+            y = [94, 73, 77, 77, 73, 49, 55, 49, 25, 20, 25][j];
+          }
+          return [i ? 26 + y * 9.08 : 934 - y * 9.08, 25 + x * 5.1];
+        }),
+      );
+      let loc = structuredClone(shape),
+        dest = structuredClone(shape);
+      function alive(i, min = 1) {
+        let a = Array.from({ length: 11 - min }, (_, j) => j + min).filter(
+          (j) => !red[i].includes(j),
+        );
+        if (!a.length) return alive(i);
+        return a[Math.floor(rand() * a.length)];
+      }
+      function player(i, j) {
+        return career && !ids[i] ? s.squad[j].name : names2[i] + " #" + (j + 1);
+      }
+      function tick() {
+        m++;
+        start = ball.slice();
+        shot = false;
+        tactics[me] = +$("tac" + me).value;
+        if (local) tactics[1] = +$("tac1").value;
+        else if (m % 10 === 0) {
+          let old = tactics[ai];
+          tactics[ai] =
+            score[ai] < score[me]
+              ? 2
+              : score[ai] > score[me] && m >= 60
+                ? 0
+                : moods.length - 1 - tactics[me];
+          if (old !== tactics[ai])
+            log(
+              "Técnico de " +
+                names2[ai] +
+                " muda para " +
+                moods[tactics[ai]].toLowerCase() +
+                ".",
+            );
+        }
+        let power = strength.map((v, i) => v - 6 * red[i].length + (i ? 0 : 2));
+        if (rand() < 0.39 || red[side].includes(owner))
+          side = rand() < 0.5 + (power[0] - power[1]) * 0.007 ? 0 : 1;
+        let other = 1 - side,
+          roll = rand(),
+          foul = roll < 0.15,
+          pen = foul && rand() < 0.055;
+        shot =
+          pen ||
+          (!foul && roll < 0.34 + 0.03 * (tactics[side] + tactics[other] - 2));
+        owner = alive(side, shot ? 8 : 1);
+        if (foul) {
+          let j = alive(other),
+            card = rand(),
+            msg = (pen ? "🚨 PÊNALTI" : "Falta") + " de " + player(other, j);
+          if (card < 0.32 && red[other].length < 4) {
+            if (card < 0.025 || cards[other][j]) {
+              if (card >= 0.025) cards[other][j]++;
+              red[other].push(j);
+              msg +=
+                card < 0.025 ? " 🟥 Vermelho direto" : " 🟨 🟥 Segundo amarelo";
+            } else {
+              cards[other][j] = 1;
+              msg += " 🟨 Cartão amarelo";
+            }
+          }
+          log(msg);
+        }
+        let goal = false;
+        if (shot) {
+          shots[side]++;
+          goal =
+            rand() <
+            (pen
+              ? 0.77
+              : Math.max(0.055, 0.155 + (power[side] - power[other]) * 0.003));
+          if (goal) score[side]++;
+          log(
+            (goal ? "⚽ GOL! " : "Defesa do goleiro! ") +
+              player(side, owner) +
+              (pen
+                ? " na cobrança de pênalti."
+                : goal
+                  ? " acerta o canto!"
+                  : " finalizou."),
+          );
+        } else if (!foul && m % 4 === 0)
+          log(
+            player(side, owner) +
+              [
+                " abre na direita.",
+                " recebe entre as linhas.",
+                " inverte a jogada.",
+                " acelera pelo meio.",
+              ][Math.floor(rand() * 4)],
+          );
+        if (m === 45) log("Intervalo • " + score.join(" × "));
+        dest = shape.map((team, i) =>
+          team.map(([x, y], j) =>
+            j === 0
+              ? [i ? 905 : 55, 280 + Math.sin(m * 0.5) * 35]
+              : [
+                  Math.min(
+                    872,
+                    Math.max(
+                      88,
+                      x +
+                        (side ? -1 : 1) * 80 +
+                        Math.sin(j * 4 + m * 0.4) * 32 +
+                        (i ? -1 : 1) * 25 * (tactics[i] - 1),
+                    ),
+                  ),
+                  Math.min(
+                    510,
+                    Math.max(50, y + Math.cos(j * 2 + m * 0.48) * 40),
+                  ),
+                ],
+          ),
+        );
+        if (shot) {
+          dest[side][owner] = [side ? 150 : 810, pen ? 280 : 230 + 90 * rand()];
+          target = [
+            side ? (goal ? 14 : 55) : goal ? 946 : 905,
+            goal ? 245 + 70 * rand() : dest[other][0][1],
+          ];
+        } else target = dest[side][owner].slice();
+        update();
+      }
+      const ctx = $("field").getContext("2d");
+      function draw(time) {
+        if (!visual) return;
+        let c = ctx;
+        function rect(x, y, w, h, color) {
+          c.fillStyle = color;
+          c.fillRect(x, y, w, h);
+        }
+        function dot(x, y, r, col) {
+          c.fillStyle = col;
+          c.beginPath();
+          c.arc(x, y, r, 0, Math.PI * 2);
+          c.fill();
+        }
+        rect(0, 0, 960, 560, "#0c513b");
+        for (let j = 0; j < 14; j++)
+          rect(25 + j * 65, 24, 65, 512, j % 2 ? "#19865d" : "#1d9266");
+        c.strokeStyle = "#c5f5ceba";
+        c.lineWidth = 3;
+        c.strokeRect(25, 24, 910, 512);
+        c.strokeRect(480, 24, 0, 512);
+        c.beginPath();
+        c.arc(480, 280, 74, 0, 7);
+        c.stroke();
+        dot(480, 280, 5, "white");
+        for (let i of [0, 1]) {
+          c.save();
+          if (i) {
+            c.translate(960, 0);
+            c.scale(-1, 1);
+          }
+          c.strokeRect(25, 134, 145, 292);
+          c.strokeRect(25, 213, 55, 134);
+          c.strokeRect(4, 232, 21, 96);
+          dot(123, 280, 4, "white");
+          for (let y = 235; y < 329; y += 8) rect(5, y, 20, 1, "#fff9");
+          c.restore();
+        }
+        const t = Math.min(1, progress),
+          mix = (a, b, f) => a.map((v, j) => v + (b[j] - v) * f);
+        let list = [];
+        for (let i of [0, 1])
+          for (let j = 0; j < 11; j++) {
+            if (red[i].includes(j)) continue;
+            let [x, y] = mix(loc[i][j], dest[i][j], t);
+            list.push({ i, j, x, y });
+          }
+        for (let { i, j, x, y } of list.sort((a, b) => a.y - b.y)) {
+          c.save();
+          c.translate(x, y);
+          c.scale(1.16, 1.16);
+          c.fillStyle = "#002d2899";
+          c.beginPath();
+          c.ellipse(3, 3, 15, 5, 0, 0, 7);
+          c.fill();
+          if (i === side && j === owner) {
+            c.strokeStyle = "#edff72";
+            c.lineWidth = 2;
+            c.stroke();
+          }
+          let kit = j ? colors[ids[i]] : i ? "#fa84ee" : "#ffcf41",
+            skin = ["#b97146", "#fac094", "#81492f"][j % 3],
+            step = Math.sin(time * 0.018 + j) * 3;
+          for (let k of [-1, 1]) {
+            rect(k * 4 - 2, -8, 4, 9 + step * k, "#eee");
+            rect(k * 4 - 3, step * k - 1, 7, 3, "#102038");
+            rect(k * 10 - 2, -20, 4, 10 + step * k, skin);
+          }
+          rect(-8, -12, 16, 7, "#101d32");
+          rect(-11, -24, 22, 8, kit);
+          rect(-8, -22, 16, 12, kit);
+          rect(-8, -13, 16, 2, "#fff9");
+          dot(0, -29, 8, skin);
+          rect(-7, -36, 14, 6, j === 3 ? "#e5a240" : "#231f28");
+          rect(-5, -38, 10, 3, "#231f28");
+          c.font = "bold 10px Arial";
+          c.textAlign = "center";
+          c.fillStyle = "#101a28";
+          c.fillText(career && !ids[i] ? s.squad[j].num : j + 1, 0, -14);
+          if (cards[i][j]) rect(9, -36, 6, 9, "yellow");
+          c.restore();
+        }
+        let via = dest[side][owner];
+        ball = shot
+          ? t < 0.55
+            ? mix(start, via, t / 0.55)
+            : mix(via, target, (t - 0.55) / 0.45)
+          : mix(start, target, t);
+        let [x, y] = ball;
+        dot(x, y, 8, "#16322280");
+        y -= Math.sin(t * Math.PI) * 13;
+        dot(x, y, 8, "#102131");
+        dot(x, y, 6.6, "white");
+        dot(x, y, 3, "#1b2737");
+      }
+      function frame(time) {
+        if (done) return;
+        if (!paused) {
+          progress += (Math.min(80, time - last) * rate) / 900;
+          if (progress >= 1) {
+            loc = dest;
+            ball = target;
+            progress = 0;
+            if (m === 90) {
+              finish();
+              return;
+            }
+            tick();
+          }
+          draw(time);
+        }
+        last = time;
+        requestAnimationFrame(frame);
+      }
+      function finish() {
+        if (done) return;
+        done = true;
+        let line = names2[0] + " " + score.join(" × ") + " " + names2[1];
+        if (normal) {
+          let games = fixture(s.history.length).map(([a, b], i) => [
+            a,
+            b,
+            ...(i ? [Math.floor(rand() * 4), Math.floor(rand() * 4)] : score),
+          ]);
+          s.history.push(games);
+          let win = score[me] > score[ai];
+          e.fans = Math.min(
+            100,
+            Math.max(
+              0,
+              e.fans +
+                (win ? 5 : e.bold ? -12 : score[me] === score[ai] ? 0 : -3),
+            ),
+          );
+          e.bold = false;
+          if (!me) cash("Bilheteria", 110 + 30 * e.stadium);
+          cash("Patrocínio", 20 + Math.floor(e.fans / 5));
+          cash("Folha", -3 * s.squad.length);
+          e.kids.forEach(
+            (p) => (p.skill = Math.min(86, p.skill + 1 + Math.floor(e.ct / 2))),
+          );
+          if (m === 90 && s.history.length === 14 && ranking()[0].i === 0) {
+            cash("Campeão da liga", 750);
+            e.titles++;
+          }
+        } else if (mode === "cup") line = advance(score);
+        if (career) {
+          s.squad.forEach(
+            (p, i) =>
+              (p.energy =
+                i < 11
+                  ? Math.max(
+                      60,
+                      p.energy - Math.max(1, 4 + 2 * tactics[me] - e.ct),
+                    )
+                  : Math.min(100, p.energy + 20)),
+          );
+          news(line);
+          render();
+        }
+        log("Fim de jogo • " + line);
+        update();
+        $("controls").innerHTML =
+          '<button class="primary" id="back">Voltar</button><button id="send">Compartilhar placar</button><button id="poster">Baixar card</button>';
+        $("back").onclick = () => modal.close();
+        $("send").onclick = () =>
+          share(
+            "Onze da Casa • " + label + " • " + line + " • Consegue superar?",
+          );
+        $("poster").onclick = () => poster(label, line);
+      }
+      requestAnimationFrame(frame);
+    }
+    function poster(label, line) {
+      let c = document.createElement("canvas");
+      c.width = 1080;
+      c.height = 1350;
+      let g = c.getContext("2d");
+      g.fillStyle = "#101c2a";
+      g.fillRect(0, 0, 1080, 1350);
+      g.strokeStyle = "#23554e";
+      g.lineWidth = 6;
+      g.strokeRect(55, 55, 970, 1240);
+      g.beginPath();
+      g.arc(540, 675, 355, 0, 7);
+      g.stroke();
+      g.textAlign = "center";
+      for (let [txt, y, size, color] of [
+        ["11   ONZE DA CASA", 205, 66, "#cefb61"],
+        [label, 470, 48, "#64dce4"],
+        [line, 705, 96, "white"],
+        ["Consegue superar?", 1010, 64, "#cefb61"],
+        ["#OnzeDaCasa", 1180, 42, "white"],
+      ]) {
+        g.fillStyle = color;
+        g.font = "bold italic " + size + "px Arial";
+        g.fillText(txt, 540, y, 935);
+      }
+      let a = document.createElement("a");
+      a.download = "placar.png";
+      a.href = c.toDataURL();
+      a.click();
+    }
+    render();
+  </script>
+</html>
