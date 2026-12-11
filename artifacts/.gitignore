@@ -1,0 +1,4 @@
+# Evidências e relatórios gerados pelos agentes (qa, ux, research) ficam fora do Git.
+# Arquivo aqui e não no .gitignore da raiz para não conflitar com o PR #1.
+*
+!.gitignore
