@@ -592,11 +592,46 @@
         bank: [],
       };
     }
-    let s = fresh(),
+    // Versão do formato do save. Ao mudar a estrutura de s, incremente e
+    // acrescente um passo em migrate().
+    const SAVE_VERSION = 2,
+      SAVE_KEY = "onzeCasa1";
+    let saveBlocked = "";
+    function migrate(data) {
+      if (!data.version) {
+        // v1: saves publicados antes do versionamento.
+        if (!Array.isArray(data.squad) || !Array.isArray(data.history))
+          throw new Error("save v1 incompleto");
+        data.bank ??= [];
+        data.version = 2;
+      }
+      return data;
+    }
+    function load() {
+      let raw = null;
+      try {
+        raw = localStorage.getItem(SAVE_KEY);
+      } catch {}
+      if (!raw) return fresh();
+      try {
+        let data = JSON.parse(raw);
+        if (!data || typeof data !== "object") throw new Error("save vazio");
+        if (data.version > SAVE_VERSION) {
+          // Save de versão mais nova: não sobrescreve.
+          saveBlocked = "Save de versão mais nova, não alterado";
+          return fresh();
+        }
+        return migrate(data);
+      } catch {
+        try {
+          localStorage.setItem(SAVE_KEY + ".bak", raw);
+        } catch {}
+        return fresh();
+      }
+    }
+    let s = load(),
       page = 0;
-    try {
-      s = JSON.parse(localStorage.onzeCasa1) || s;
-    } catch {}
+    s.version = SAVE_VERSION;
     if (!s.bank.length && s.squad.length === 21 && !s.started) {
       s.bank = s.squad.splice(16);
       s.started = true;
@@ -745,9 +780,9 @@
       );
     }
     function render() {
-      let status = "Progresso salvo neste navegador";
+      let status = saveBlocked || "Progresso salvo neste navegador";
       try {
-        localStorage.onzeCasa1 = JSON.stringify(s);
+        if (!saveBlocked) localStorage.setItem(SAVE_KEY, JSON.stringify(s));
       } catch {
         status = "Salvamento indisponível";
       }

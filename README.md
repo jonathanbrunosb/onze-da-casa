@@ -16,7 +16,7 @@ Assuma o Maré Alta. Toque na camisa para fazer uma troca antes da partida. A fo
 
 ## Contribuições
 
-O código roda em um HTML independente. A função fixture gera o calendário, ranking classifica, tick resolve os lances e draw renderiza o campo. Altere as regras em tick para preservar o mesmo comportamento nos dois modos. Testes com Python e Playwright, executados na raiz.
+O código roda em um HTML independente. A função fixture gera o calendário, ranking classifica, tick resolve os lances e draw renderiza o campo. Altere as regras em tick para preservar o mesmo comportamento nos dois modos. Testes com Python e Playwright, executados na raiz. O GitHub Actions roda o mesmo teste a cada push e pull request, e ele reprova em erro de JavaScript, overflow no celular ou save quebrado. O save fica em `localStorage.onzeCasa1` com o campo `version`. Ao mudar a estrutura do estado, incremente `SAVE_VERSION` e adicione o passo em `migrate()`. Um save ilegível é copiado para `onzeCasa1.bak` antes de recomeçar.
 
 ```sh
 python -m pip install playwright
