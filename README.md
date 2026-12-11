@@ -6,7 +6,7 @@ Jogo brasileiro de gestão de futebol sob licença MIT. Abra index.html em um na
 
 ## Como se joga
 
-Assuma o Maré Alta e cumpra a meta da diretoria. Se a confiança cair abaixo de 10%, você é demitido e escolhe entre os clubes que aceitam sua reputação. Também dá para pedir demissão no Clube.
+Escolha seu nome de técnico (editável em Clube), assuma o Maré Alta e cumpra a meta da diretoria. O nome aparece nas notícias, na diretoria e no card de compartilhamento. Se a confiança cair abaixo de 10%, você é demitido e escolhe entre os clubes que aceitam sua reputação. Também dá para pedir demissão no Clube.
 
 - **Escalação:** toque em um titular e depois em quem entra. A força considera energia, moral e uma penalidade de 12 pontos fora da posição. "Escalar melhores" monta o onze ideal. Formações 4-3-3, 4-4-2, 3-5-2, 4-5-1 e 5-3-2.
 - **Atletas:** cada um tem idade, potencial, quatro atributos, traços (Matador, Maestro, Xerife, Paredão, Joia…), salário, contrato e moral. Jovens evoluem durante a temporada; veteranos perdem força e se aposentam. Contratos que chegam a zero saem de graça na virada do ano.

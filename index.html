@@ -1575,18 +1575,45 @@
       year.textContent = "Temporada " + s.year;
       cashTop.textContent = short(s.cash);
       app.innerHTML =
-        `<div class="club">${crest(0, 50)}<div><small>${CITIES0[e.perm[0]]} · ${s.history.length}/14 rodadas</small><h1>${teams[0]}</h1></div><div class="kchips"><span class="chip ${e.board < 30 ? "bad" : e.board < 50 ? "warn" : "ok"}">Diretoria ${Math.round(e.board)}%</span><span class="chip">Torcida ${e.fans}%</span></div></div>` +
+        `<div class="club">${crest(0, 50)}<div><small>${CITIES0[e.perm[0]]} · Téc. ${coach()}</small><h1>${teams[0]}</h1></div><div class="kchips"><span class="chip ${e.board < 30 ? "bad" : e.board < 50 ? "warn" : "ok"}">Diretoria ${Math.round(e.board)}%</span><span class="chip">Torcida ${e.fans}%</span></div></div>` +
         [pageTeam, pageSquad, pageMarket, pageComps, pageClub, community][page]() +
         `<footer>${status} · Liga do Sol · ${s.history.length} de 14 rodadas disputadas</footer>`;
+    }
+    // Nome do técnico: pedido no início da carreira e editável no Clube.
+    // Campo opcional no save (e.coach); saves antigos usam "Professor".
+    const coach = () => e.coach || "Professor";
+    function cleanName(v) {
+      v = (v || "").trim().replace(/\s+/g, " ");
+      return /^[\p{L}][\p{L} '.-]{1,23}$/u.test(v) ? v : "";
+    }
+    function setCoach(id) {
+      let v = cleanName($(id).value);
+      if (!v) return toast("Use de 2 a 24 letras, espaços, ponto, hífen ou apóstrofo");
+      let first = !e.coach;
+      e.coach = v;
+      news(first ? `${v} é apresentado como técnico do ${teams[0]}.` : `O técnico agora assina como ${v}.`);
+      if (modal.open) modal.close();
+      toast(first ? `Bem-vindo, ${v}!` : "Nome atualizado");
+      render();
+    }
+    function welcome() {
+      if (e.coach || e.namedSkip) return "";
+      return `<section class="fixture" style="text-align:left"><small>Nova carreira</small><h1>Como a torcida vai te chamar?</h1><p>Seu nome aparece nas notícias, na diretoria e no card de compartilhamento.</p><input id="coachNew" maxlength="24" autocomplete="name" aria-label="Nome do técnico" placeholder="Ex.: Professor Jonas" onkeydown="event.key==='Enter'&&setCoach('coachNew')"><div class="actions"><button class="primary" onclick="setCoach('coachNew')">Assumir o ${teams[0]}</button><button class="ghost" onclick="e.namedSkip=1;render()">Depois</button></div></section>`;
+    }
+    function editCoach() {
+      modal.className = "";
+      modal.innerHTML = `<small>Perfil do técnico</small><h1>Seu nome</h1><input id="coachEdit" maxlength="24" aria-label="Nome do técnico" value="${e.coach || ""}" placeholder="Professor" onkeydown="event.key==='Enter'&&setCoach('coachEdit')"><div class="actions"><button class="primary" onclick="setCoach('coachEdit')">Salvar nome</button><button class="ghost" onclick="modal.close()">Cancelar</button></div>`;
+      modal.showModal();
+      $("coachEdit").focus();
     }
     function boardCard() {
       let r = myRank(),
         ok = !s.history.length || r <= e.goal;
-      return `<section><div class="row"><h2>Diretoria</h2><span class="chip ${ok ? "ok" : "warn"}">${s.history.length ? r + "º lugar" : "Pré-temporada"}</span></div><p>Meta: ${goalText()}.</p><div class="kpis" style="margin-top:12px"><div class="kpi"><small>Confiança</small><b class="t-${e.board >= 50 ? "good" : e.board >= 30 ? "fair" : "bad"}">${Math.round(e.board)}%</b>${meter(e.board, e.board >= 50 ? "good" : e.board >= 30 ? "fair" : "bad")}</div><div class="kpi"><small>Reputação</small><b>${Math.round(e.rep)}</b>${meter(e.rep, "good")}</div></div>${e.board < 30 ? '<p class="t-bad">Sua permanência está em risco. Abaixo de 10% você é demitido.</p>' : ""}</section>`;
+      return `<section><small>Técnico</small><div class="row"><h2>${coach()}</h2><span class="chip ${ok ? "ok" : "warn"}">${s.history.length ? r + "º lugar" : "Pré-temporada"}</span></div><p>Diretoria quer ${goalText()}.</p><div class="kpis" style="margin-top:12px"><div class="kpi"><small>Confiança</small><b class="t-${e.board >= 50 ? "good" : e.board >= 30 ? "fair" : "bad"}">${Math.round(e.board)}%</b>${meter(e.board, e.board >= 50 ? "good" : e.board >= 30 ? "fair" : "bad")}</div><div class="kpi"><small>Reputação</small><b>${Math.round(e.rep)}</b>${meter(e.rep, "good")}</div></div>${e.board < 30 ? '<p class="t-bad">Sua permanência está em risco. Abaixo de 10% você é demitido.</p>' : ""}</section>`;
     }
     function pageTeam() {
       let bench = s.squad.slice(11);
-      return `<div class="layout"><section class="squad"><div class="row"><h2>Escalação</h2><div class="gap">${select(plans, "plan")}${select(moods, "mood")}</div></div><div class="row" style="margin-top:10px"><span>Força do time ${ovr(teamStrength())}</span><button class="sm" onclick="autoPick();toast('Melhor time escalado');render()">Escalar melhores</button></div>${pitch()}${swapHint()}<h3>Banco · ${bench.length}</h3><div class="bench">${join(bench.map((p, j) => benchCard(p, j + 11)))}</div></section><aside>${match()}${boardCard()}${table()}</aside></div>`;
+      return `<div class="layout"><section class="squad"><div class="row"><h2>Escalação</h2><div class="gap">${select(plans, "plan")}${select(moods, "mood")}</div></div><div class="row" style="margin-top:10px"><span>Força do time ${ovr(teamStrength())}</span><button class="sm" onclick="autoPick();toast('Melhor time escalado');render()">Escalar melhores</button></div>${pitch()}${swapHint()}<h3>Banco · ${bench.length}</h3><div class="bench">${join(bench.map((p, j) => benchCard(p, j + 11)))}</div></section><aside>${welcome()}${match()}${boardCard()}${table()}</aside></div>`;
     }
     function sortList(list) {
       let o = { G: 0, D: 1, M: 2, A: 3 };
@@ -1923,12 +1950,12 @@
       e.interview = s.history.length;
       e.fans = Math.min(100, e.fans + (bold ? 6 : 2));
       e.bold = bold;
-      news(bold ? "“Vamos vencer o próximo jogo da liga”, promete o técnico." : "“Vamos respeitar o adversário”, diz o técnico.");
+      news(bold ? `“Vamos vencer o próximo jogo da liga”, promete ${coach()}.` : `“Vamos respeitar o adversário”, diz ${coach()}.`);
       render();
     }
     function pageClub() {
       let wage = s.squad.reduce((t, p) => t + p.wage, 0);
-      return `<div class="two"><div class="stack">${boardCard().replace("</section>", `<div class="actions"><button class="danger" onclick="jobs(false)">Pedir demissão</button></div><p>Ao sair você escolhe entre clubes que aceitam sua reputação. Sair com a diretoria insatisfeita custa reputação.</p></section>`)}<section><h2>Financeiro</h2><div class="kpis" style="margin-top:12px"><div class="kpi"><small>Folha por rodada</small><b>${short(wage)}</b></div><div class="kpi"><small>Patrocínio</small><b>${short(20 + Math.floor(e.fans / 5))}</b></div></div><table>${join(e.ledger.slice(0, 10).map(([n, v]) => `<tr><td></td><td>${n}</td><td class="${v > 0 ? "t-good" : "t-low"}">${money(v)}</td></tr>`))}</table></section><section><h2>Patrimônio</h2><p>${ARENAS0[e.perm[0]]} · ${10 + e.stadium * 3} mil lugares. + R$ 30 mil por nível em jogos da liga em casa.</p><p>CT nível ${e.ct} · Reduz o desgaste e acelera a evolução de jovens e da base.</p><div class="actions">${join(["stadium", "ct"].map((k, i) => `<button onclick="invest('${k}')" ${s.cash < 300 || e[k] >= 3 ? "disabled" : ""}>${i ? "CT" : "Estádio"} · ${e[k] >= 3 ? "Máximo" : "R$ 300 mil"}</button>`))}</div></section></div><div class="stack"><section><h2>Categorias de base</h2><p>Os jovens treinam a cada rodada até o potencial. A seleção se renova em janeiro.</p><div class="list">${join(e.kids.map((p, i) => `<div class="item">${posTag(p.pos)}<span><span class="name">${p.name}</span><span class="meta">${p.age} anos · POT ${potRange(p)}</span></span><span class="right">${ovr(p.skill)}<button class="sm" onclick="promote(${i})" ${s.cash < 80 || s.squad.length >= 22 ? "disabled" : ""}>Promover · R$ 80 mil</button></span></div>`)) || '<p class="empty">Nova turma em janeiro.</p>'}</div></section><section><small>Imprensa · Aprovação ${e.fans}%</small><h1>Voz da Torcida</h1>${e.interview !== s.history.length && s.history.length < 14 ? '<p>O que esperar da próxima rodada? Prometer vitória atrai torcida, mas custa 12 pontos de apoio se o time tropeçar.</p><div class="actions"><button onclick="interview(true)">Vamos vencer!</button><button onclick="interview(false)">Um jogo por vez</button></div>' : ""}${join(e.news.map((n) => "<p>" + n + "</p>"))}</section></div></div>`;
+      return `<div class="two"><div class="stack">${boardCard().replace("</section>", `<div class="actions"><button onclick="editCoach()">Editar nome</button><button class="danger" onclick="jobs(false)">Pedir demissão</button></div><p>Ao sair você escolhe entre clubes que aceitam sua reputação. Sair com a diretoria insatisfeita custa reputação.</p></section>`)}<section><h2>Financeiro</h2><div class="kpis" style="margin-top:12px"><div class="kpi"><small>Folha por rodada</small><b>${short(wage)}</b></div><div class="kpi"><small>Patrocínio</small><b>${short(20 + Math.floor(e.fans / 5))}</b></div></div><table>${join(e.ledger.slice(0, 10).map(([n, v]) => `<tr><td></td><td>${n}</td><td class="${v > 0 ? "t-good" : "t-low"}">${money(v)}</td></tr>`))}</table></section><section><h2>Patrimônio</h2><p>${ARENAS0[e.perm[0]]} · ${10 + e.stadium * 3} mil lugares. + R$ 30 mil por nível em jogos da liga em casa.</p><p>CT nível ${e.ct} · Reduz o desgaste e acelera a evolução de jovens e da base.</p><div class="actions">${join(["stadium", "ct"].map((k, i) => `<button onclick="invest('${k}')" ${s.cash < 300 || e[k] >= 3 ? "disabled" : ""}>${i ? "CT" : "Estádio"} · ${e[k] >= 3 ? "Máximo" : "R$ 300 mil"}</button>`))}</div></section></div><div class="stack"><section><h2>Categorias de base</h2><p>Os jovens treinam a cada rodada até o potencial. A seleção se renova em janeiro.</p><div class="list">${join(e.kids.map((p, i) => `<div class="item">${posTag(p.pos)}<span><span class="name">${p.name}</span><span class="meta">${p.age} anos · POT ${potRange(p)}</span></span><span class="right">${ovr(p.skill)}<button class="sm" onclick="promote(${i})" ${s.cash < 80 || s.squad.length >= 22 ? "disabled" : ""}>Promover · R$ 80 mil</button></span></div>`)) || '<p class="empty">Nova turma em janeiro.</p>'}</div></section><section><small>Imprensa · Aprovação ${e.fans}%</small><h1>Voz da Torcida</h1>${e.interview !== s.history.length && s.history.length < 14 ? '<p>O que esperar da próxima rodada? Prometer vitória atrai torcida, mas custa 12 pontos de apoio se o time tropeçar.</p><div class="actions"><button onclick="interview(true)">Vamos vencer!</button><button onclick="interview(false)">Um jogo por vez</button></div>' : ""}${join(e.news.map((n) => "<p>" + n + "</p>"))}</section></div></div>`;
     }
 
     // ================= Carreira do técnico =================
@@ -1943,7 +1970,7 @@
       modal.className = "";
       modal.oncancel = fired ? (ev) => ev.preventDefault() : null;
       modal.innerHTML =
-        `<small>${fired ? "Fim da linha" : "Mercado de técnicos"}</small><h1>${fired ? "Você foi demitido" : "Pedir demissão?"}</h1><p>${fired ? `A diretoria do ${teams[0]} perdeu a confiança. Sua reputação caiu para ${Math.round(e.rep)}. Estes clubes querem você:` : `Clubes interessados em um técnico de reputação ${Math.round(e.rep)}:`}</p>` +
+        `<small>${fired ? "Fim da linha" : "Mercado de técnicos"}</small><h1>${fired ? "Você foi demitido" : "Pedir demissão?"}</h1><p>${fired ? `${coach()}, a diretoria do ${teams[0]} perdeu a confiança. Sua reputação caiu para ${Math.round(e.rep)}. Estes clubes querem você:` : `Clubes interessados em um técnico de reputação ${Math.round(e.rep)}:`}</p>` +
         join(
           offers.map(
             (k) =>
@@ -1992,7 +2019,7 @@
       });
       s.cash = 900 + Math.round((80 - p0) * 120);
       e.goal = objective();
-      news(`${old} anuncia saída do técnico. Novo desafio: ${teams[0]}, meta de ${goalText()}.`);
+      news(`${old} anuncia a saída de ${coach()}. Novo desafio: ${teams[0]}, meta de ${goalText()}.`);
       page = 0;
       modal.oncancel = null;
       modal.close();
@@ -2000,8 +2027,10 @@
       render();
     }
     function restart() {
+      let name = e.coach;
       s = fresh();
       e = s.extra;
+      e.coach = name;
       refreshTeams();
       e.goal = objective();
       e.kids = kids();
@@ -2087,7 +2116,7 @@
       );
       render();
       modal.className = "";
-      modal.innerHTML = `<small>Resumo da temporada ${s.year - 1}</small><h1>${met ? "Temporada positiva" : "Ano difícil"}</h1>${lines.join("")}<p>Confiança da diretoria: <b>${Math.round(e.board)}%</b> · Reputação: <b>${Math.round(e.rep)}</b></p><div class="actions">${lost ? '<button class="primary" onclick="e.rep=Math.max(0,e.rep-10);jobs(true)">Continuar</button>' : `<button class="primary" onclick="modal.close()">Começar ${s.year}</button>`}</div>`;
+      modal.innerHTML = `<small>Resumo da temporada ${s.year - 1} · ${coach()}</small><h1>${met ? "Temporada positiva" : "Ano difícil"}</h1>${lines.join("")}<p>Confiança da diretoria: <b>${Math.round(e.board)}%</b> · Reputação: <b>${Math.round(e.rep)}</b></p><div class="actions">${lost ? '<button class="primary" onclick="e.rep=Math.max(0,e.rep-10);jobs(true)">Continuar</button>' : `<button class="primary" onclick="modal.close()">Começar ${s.year}</button>`}</div>`;
       if (!modal.open) modal.showModal();
     }
 
@@ -2484,12 +2513,12 @@
           modal.close();
           if (career) afterMatch();
         };
-        $("send").onclick = () => share("Onze da Casa • " + label + " • " + line + " • Consegue superar? " + link(code));
-        $("poster").onclick = () => poster(label, line, code);
+        $("send").onclick = () => share("Onze da Casa • " + (career || code ? "Técnico " + coach() + " • " : "") + label + " • " + line + " • Consegue superar? " + link(code));
+        $("poster").onclick = () => poster(label, line, code, local ? "" : "Técnico " + coach());
       }
       requestAnimationFrame(frame);
     }
-    function poster(label, line, code) {
+    function poster(label, line, code, who = "") {
       let c = document.createElement("canvas");
       c.width = 1080;
       c.height = 1350;
@@ -2505,6 +2534,7 @@
       g.textAlign = "center";
       for (let [txt, y, size, color] of [
         ["11   ONZE DA CASA", 205, 66, "#cefb61"],
+        [who, 330, 44, "white"],
         [label, 470, 48, "#64dce4"],
         [line, 705, 96, "white"],
         ["Consegue superar?", 1010, 64, "#cefb61"],
