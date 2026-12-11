@@ -1,15 +1,23 @@
 import os
 from playwright.sync_api import sync_playwright
 from pathlib import Path
+
+URL = Path('index.html').resolve().as_uri()
+# Math.random determinístico: a carreira não pode depender da sorte do teste
+# (ex.: uma sequência de derrotas que demite o técnico no meio do roteiro).
+SEED = "(()=>{let x=12345;Math.random=()=>(x=x*48271%2147483647)/2147483647})()"
+TABS = ['Time', 'Elenco', 'Mercado', 'Torneios', 'Clube', 'Social']
+
 with sync_playwright() as w:
  b=w.chromium.launch(executable_path=os.getenv('CHROME_PATH'),args=['--no-sandbox'])
  p=b.new_page(viewport={'width':1280,'height':900})
+ p.add_init_script(SEED)
  errors=[]
  p.on('pageerror',lambda e:errors.append(str(e)))
  p.set_default_timeout(2000)
- p.goto(Path('index.html').resolve().as_uri())
+ p.goto(URL)
  p.screenshot(path='Escalacao.png',full_page=True)
- def nav(i): p.locator('nav button').nth(i).click()
+ def nav(name): p.locator('nav button',has_text=name).click()
  def end():
   p.click('#skip')
   value=p.inner_text('#score')
@@ -22,21 +30,49 @@ with sync_playwright() as w:
  p.click('#flip')
  p.click('#pause')
  end()
+ assert p.evaluate('s.squad.slice(0,11).every(q=>q.apps===1)'),'jogos dos titulares não contados'
+
+ # Escalação: dois toques trocam titular e reserva; "Escalar melhores" respeita o gol
+ first=p.evaluate('s.squad[5].name'); bench=p.evaluate('s.squad[12].name')
+ p.locator('.player').nth(5).click()
+ p.locator('.bench .item').nth(1).click()
+ assert p.evaluate('s.squad[5].name')==bench and p.evaluate('s.squad[12].name')==first
+ p.get_by_text('Escalar melhores').first.click()
+ assert p.evaluate('s.squad[0].pos')=='G'
+
+ # Perfil do jogador e mercado
  p.set_viewport_size({'width':390,'height':844})
- for i in range(5):
-  nav(i)
+ for name in TABS:
+  nav(name)
   width=p.evaluate('document.documentElement.scrollWidth')
-  assert width<=390,f'aba {i} transborda: {width}px'
-  if i==3:
+  assert width<=390,f'aba {name} transborda: {width}px'
+  if name=='Elenco':
+   p.locator('.list .item').first.click()
+   assert p.locator('dialog .attr').count()==4
+   p.screenshot(path='Perfil.png')
+   p.get_by_text('Colocar à venda').click()
+   p.get_by_text('Fechar').click()
+   assert p.evaluate('s.squad.some(q=>q.listed)')
+  if name=='Mercado':
+   n=p.evaluate('s.squad.length'); cash=p.evaluate('s.cash')
+   free=p.evaluate('s.market.findIndex(q=>q.club<0&&q.skill<=78+s.extra.rep/5)')
+   p.locator('.list .item').filter(has_text='Livre').nth(0).click()
+   p.get_by_text('Contratar agente livre').click()
+   assert p.evaluate('s.squad.length')==n+1 and p.evaluate('s.cash')<cash,'agente livre não contratado'
+   p.screenshot(path='Mercado.png',full_page=True)
+  if name=='Clube':
    p.get_by_text('Promover',exact=False).first.click()
    p.get_by_text('Vamos vencer!').click()
    p.get_by_text('CT ·').click()
-  if i==2:
+  if name=='Torneios':
    for j in range(3):
     p.click('[onclick="cup()"]')
     if p.is_visible('#skip'):end()
-  if i==4:
-   p.get_by_text('Duelo de técnicos').click()
+    if not p.is_visible('[onclick="cup()"]'):break
+   if p.is_visible('[onclick="cupAll()"]'):p.click('[onclick="cupAll()"]')
+   assert p.evaluate('s.extra.cup.length')==1
+  if name=='Social':
+   p.get_by_text('Duelo de técnicos').last.click()
    p.select_option('#tac1','2')
    end()
    scores=[]
@@ -46,7 +82,7 @@ with sync_playwright() as w:
     with p.expect_download() as d: p.click("#poster") if p.is_visible("#poster") else p.evaluate("poster('Desafio','1 x 0')")
     assert d.value.suggested_filename=="placar.png"
    assert scores[0]==scores[1]
- nav(0)
+ nav('Time')
  for i in range(13):
   p.click('[onclick="play(false)"]')
   if i==0:
@@ -54,24 +90,65 @@ with sync_playwright() as w:
    p.wait_for_timeout(500)
    p.screenshot(path='Mobile.png')
   end()
+  if p.is_visible('dialog[open]'):  # demissão inesperada
+   raise AssertionError('diálogo aberto após a partida: '+p.inner_text('dialog'))
+  if i==2:
+   offers=p.evaluate('s.extra.offers.length')
+   if offers:
+    nav('Mercado'); p.get_by_text('Recusar').first.click(); nav('Time')
+ assert p.evaluate('s.squad.reduce((t,q)=>t+q.goals,0)')>=0
  p.reload()
  assert p.evaluate('new Set(s.history.flat().map(g=>g.slice(0,2).join("-"))).size')==56
+ ages=p.evaluate('s.squad.map(q=>q.id+":"+q.age)')
  p.click('.fixture button')
  assert 'TEMPORADA 2028' in p.inner_text('header').upper()
- assert p.evaluate('JSON.parse(localStorage.onzeCasa1).version')==2
+ assert p.is_visible('dialog[open]') and 'RESUMO DA TEMPORADA' in p.inner_text('dialog').upper()
+ p.screenshot(path='Temporada.png')
+ for pair in p.evaluate('s.squad.map(q=>q.id+":"+q.age)'):
+  for old in ages:
+   if old.split(':')[0]==pair.split(':')[0]:
+    assert int(pair.split(':')[1])==int(old.split(':')[1])+1,'idade não avançou'
+ assert p.evaluate('JSON.parse(localStorage.onzeCasa1).version')==3
+ board=p.evaluate('s.extra.board')
+ old=p.evaluate('teams[0]')
+ p.locator('dialog .primary').click()
+
+ # Demitido na virada (meta não cumprida) ou pedido de demissão: assume outro clube
+ if board<=10:
+  assert 'DEMITIDO' in p.inner_text('dialog').upper()
+ else:
+  nav('Clube')
+  p.get_by_text('Pedir demissão').click()
+ p.locator('dialog .choice').first.click()
+ assert p.evaluate('teams[0]')!=old and old in p.evaluate('teams'),'troca de clube falhou'
+ assert p.evaluate('s.squad.length')>=14 and p.evaluate('s.squad[0].pos')=='G'
+ p.reload()
+ assert p.evaluate('teams[0]')!=old,'troca de clube não salva'
  assert not errors,errors
 
- # Saves: migração da v1, backup de save corrompido e save de versão mais nova
+ # Saves: migração da v1 e v2, backup de save corrompido e save de versão mais nova
  def boot(value):
   q=b.new_page()
   q.on('pageerror',lambda e:errors.append(str(e)))
-  q.goto(Path('index.html').resolve().as_uri())
+  q.goto(URL)
   q.evaluate('v=>{localStorage.clear();if(v!==null)localStorage.onzeCasa1=v}',value)
   q.reload()
   return q
+ v2='{"version":2,"year":2029,"cash":900,"plan":1,"mood":1,"history":[],"started":true,"squad":'+ \
+  '['+','.join('{"name":"J%d","pos":"%s","num":%d,"skill":%d,"energy":90}'%(i,'GDDDDMMMAAAGDMAM'[i],i+1,70+i%9) for i in range(16))+'],'+ \
+  '"bank":[{"name":"Livre","pos":"A","num":30,"skill":80,"energy":100}],'+ \
+  '"extra":{"ct":1,"stadium":2,"fans":61,"kids":[{"name":"Zeca 29","num":22,"pos":"D","energy":100,"skill":70}],"news":["x"],"ledger":[],"cup":[0,3,2,5,1,6,4,7],"rounds":[],"titles":2}}'
+ q=boot(v2)
+ assert 'TEMPORADA 2029' in q.inner_text('header').upper(),'save v2 perdido'
+ d=q.evaluate('JSON.parse(localStorage.onzeCasa1)')
+ assert d['version']==3 and 'bank' not in d
+ assert all(k in d['squad'][0] for k in ('id','age','pot','wage','contract','att','morale'))
+ assert any(m['name']=='Livre' and m['club']==-1 for m in d['market']),'banco v2 não virou agente livre'
+ assert d['extra']['titles']==2 and d['extra']['stadium']==2
+ q.close()
  q=boot(p.evaluate('(()=>{let d=JSON.parse(localStorage.onzeCasa1);delete d.version;return JSON.stringify(d)})()'))
  assert 'TEMPORADA 2028' in q.inner_text('header').upper(),'save v1 perdido'
- assert q.evaluate('JSON.parse(localStorage.onzeCasa1).version')==2
+ assert q.evaluate('JSON.parse(localStorage.onzeCasa1).version')==3
  q.close()
  q=boot('{quebrado')
  assert q.evaluate('localStorage["onzeCasa1.bak"]')=='{quebrado'
@@ -80,6 +157,10 @@ with sync_playwright() as w:
  q=boot('{"version":99,"year":2040}')
  assert q.evaluate('localStorage.onzeCasa1')=='{"version":99,"year":2040}'
  assert 'versão mais nova' in q.inner_text('footer')
+ q.close()
+ # Link de desafio abre direto na aba Social com o código preenchido
+ q=b.new_page(); q.goto(URL+'?desafio=4242')
+ assert q.input_value('#seed')=='4242'
  q.close()
  assert not errors,errors
  print('ok')
