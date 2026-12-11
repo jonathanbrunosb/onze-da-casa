@@ -23,6 +23,14 @@ with sync_playwright() as w:
   value=p.inner_text('#score')
   p.click('#back')
   return value
+ # Nome do técnico: inválido é recusado, válido aparece no topo e nas notícias
+ p.fill('#coachNew','1')
+ p.get_by_text('Assumir o').click()
+ assert p.evaluate('s.extra.coach')==None
+ p.fill('#coachNew','  Jonas   Prado ')
+ p.press('#coachNew','Enter')
+ assert p.evaluate('s.extra.coach')=='Jonas Prado'
+ assert 'JONAS PRADO' in p.inner_text('.club').upper() and not p.is_visible('#coachNew')
  p.click('.fixture .primary')
  p.click('#speed')
  p.wait_for_timeout(2470)
@@ -63,6 +71,11 @@ with sync_playwright() as w:
   if name=='Clube':
    p.get_by_text('Promover',exact=False).first.click()
    p.get_by_text('Vamos vencer!').click()
+   assert 'promete Jonas Prado' in p.evaluate('s.extra.news[0]')
+   p.get_by_text('Editar nome').click()
+   p.fill('#coachEdit','Jonas')
+   p.get_by_text('Salvar nome').click()
+   assert p.evaluate('s.extra.coach')=='Jonas' and not p.is_visible('dialog[open]')
    p.get_by_text('CT ·').click()
   if name=='Torneios':
    for j in range(3):
@@ -124,6 +137,8 @@ with sync_playwright() as w:
  assert p.evaluate('s.squad.length')>=14 and p.evaluate('s.squad[0].pos')=='G'
  p.reload()
  assert p.evaluate('teams[0]')!=old,'troca de clube não salva'
+ assert p.evaluate('s.extra.coach')=='Jonas','nome do técnico perdido na troca de clube'
+ assert 'saída de Jonas' in ' '.join(p.evaluate('s.extra.news'))
  assert not errors,errors
 
  # Saves: migração da v1 e v2, backup de save corrompido e save de versão mais nova
@@ -145,6 +160,7 @@ with sync_playwright() as w:
  assert all(k in d['squad'][0] for k in ('id','age','pot','wage','contract','att','morale'))
  assert any(m['name']=='Livre' and m['club']==-1 for m in d['market']),'banco v2 não virou agente livre'
  assert d['extra']['titles']==2 and d['extra']['stadium']==2
+ assert 'PROFESSOR' in q.inner_text('.club').upper() and q.is_visible('#coachNew'),'save antigo sem nome padrão'
  q.close()
  q=boot(p.evaluate('(()=>{let d=JSON.parse(localStorage.onzeCasa1);delete d.version;return JSON.stringify(d)})()'))
  assert 'TEMPORADA 2028' in q.inner_text('header').upper(),'save v1 perdido'
