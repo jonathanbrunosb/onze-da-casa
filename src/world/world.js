@@ -129,13 +129,45 @@
       document.head.appendChild(sc);
     });
   }
+  // Base completa publicada com o site (public/world/base). Cada arquivo é conferido pelo
+  // SHA-256 do manifesto antes de usar; nada vai para o IndexedDB.
+  const PUB = "public/world/base/";
+  let pub = null;
+  async function fetchBuf(path) {
+    let r = await fetch(PUB + path, { cache: "no-cache" });
+    if (!r.ok) throw new Error("Base completa indisponível (" + r.status + ").");
+    return r.arrayBuffer();
+  }
+  async function loadPublic() {
+    if (pub) return pub;
+    let manifest;
+    try {
+      manifest = JSON.parse(new TextDecoder().decode(await fetchBuf("manifest.json")));
+    } catch (err) {
+      throw new Error("Base completa não encontrada neste endereço. Use a demonstração ou importe uma base local.");
+    }
+    if (manifest.kind !== "onze-da-casa/world-manifest") throw new Error("Manifesto da base completa inválido.");
+    if (manifest.schemaVersion > SCHEMA) throw new Error("Base de versão mais nova que este jogo. Atualize a página.");
+    let ibuf = await fetchBuf(manifest.index.path);
+    if ((await sha256(ibuf)) !== manifest.index.sha256) throw new Error("Índice da base completa não confere com o manifesto. Atualize a página.");
+    let index = JSON.parse(new TextDecoder().decode(ibuf));
+    if (index.dataVersion !== manifest.dataVersion) throw new Error("Índice de outra versão da base. Atualize a página.");
+    return (pub = { kind: "public", manifest, index });
+  }
   const demoSource = () => ({ kind: "demo", manifest: ODC_DEMO.manifest, index: ODC_DEMO.index });
   async function packFor(src, season) {
     let key = src.kind + ":" + season;
     if (cache[key]) return cache[key];
     let data;
     if (src.kind === "demo") data = ODC_DEMO.packs[season];
-    else {
+    else if (src.kind === "public") {
+      let path = src.index.packs?.[season],
+        meta = (src.manifest.packs || []).find((p) => p.path === path);
+      if (!path || !meta) throw new Error("A base completa não tem a temporada " + season + ".");
+      let buf = await fetchBuf(path);
+      if (buf.byteLength !== meta.bytes || (await sha256(buf)) !== meta.sha256) throw new Error("Pacote " + season + " não confere com o manifesto. Atualize a página.");
+      data = JSON.parse(await gunzip(buf));
+    } else {
       let path = src.index.packs?.[season];
       let buf = path && (await idbGet("files", path));
       if (!buf) throw new Error("Pacote da temporada " + season + " não está instalado.");
@@ -200,10 +232,11 @@
       c = L?.index?.counts;
     show(
       `<small>Nova carreira mundial</small><h1>Escolha a base de dados</h1>${msg ? `<p class="hint"><span>${esc(msg)}</span></p>` : ""}` +
+        `<section><h2>Base completa · dados reais</h2><p>Clubes e atletas reais de fontes abertas: Inglaterra e Espanha com elencos reais, Brasileirão 2026 e centenas de ligas pelo mundo. Baixa só a temporada escolhida.</p><div class="actions"><button class="primary" id="wPublic">Usar base completa</button></div></section>` +
         `<section><h2>Base local instalada</h2>${
           L
-            ? `<p>Versão <b>${esc(L.manifest.dataVersion)}</b> · fonte de ${esc(String(L.manifest.asOf).slice(0, 10))} · ${Object.keys(L.index.packs || {}).length} temporadas · ${c ? `${c.editions?.real || 0} edições com dados reais, ${c.editions?.complementos || 0} com complementos` : ""}.</p><p class="tip">Uso privado neste aparelho. Não publique nem redistribua.</p><div class="actions"><button class="primary" id="wUseLocal">Usar base instalada</button><button id="wImport">Atualizar base</button><button class="ghost" id="wDrop">Remover base</button></div>`
-            : `<p>Nenhuma base instalada. Gere a base no computador (<code>python -m tools.world build</code>) e importe a pasta <code>dist/world/&lt;versão&gt;</code>. Os arquivos são conferidos pelo SHA-256 do manifesto e ficam só neste navegador.</p><div class="actions"><button class="primary" id="wImport">Importar base local</button></div>`
+            ? `<p>Versão <b>${esc(L.manifest.dataVersion)}</b> · fonte de ${esc(String(L.manifest.asOf).slice(0, 10))} · ${Object.keys(L.index.packs || {}).length} temporadas · ${c ? `${c.editions?.real || 0} edições com dados reais, ${c.editions?.complementos || 0} com complementos` : ""}.</p><div class="actions"><button id="wUseLocal">Usar base instalada</button><button id="wImport">Atualizar base</button><button class="ghost" id="wDrop">Remover base</button></div>`
+            : `<p>Opcional, para usar outra versão da base. Gere no computador (<code>python -m tools.world build</code>) e importe a pasta <code>dist/world/&lt;versão&gt;</code>. Os arquivos são conferidos pelo SHA-256 do manifesto e ficam só neste navegador.</p><div class="actions"><button id="wImport">Importar base local</button></div>`
         }<input type="file" id="wFiles" multiple accept=".json,.gz" hidden><input type="file" id="wDir" webkitdirectory hidden><p id="wHint"></p></section>` +
         `<section><h2>Base de demonstração</h2><p>Clubes e atletas 100% fictícios, para experimentar o modo mundial sem instalar nada: uma liga de 20 clubes e uma de 19 (com folgas), além de exemplos de edições somente para consulta e bloqueadas.</p><div class="actions"><button id="wDemo">Usar demonstração</button></div></section>` +
         `<div class="actions"><button class="ghost" id="wCredits">Dados e créditos</button><button class="ghost" onclick="modal.close()">Voltar</button></div>`,
@@ -230,6 +263,16 @@
         local = null;
         home("Base local removida deste aparelho.");
       };
+    el("wPublic").onclick = async () => {
+      let b = el("wPublic");
+      b.disabled = true;
+      b.textContent = "Carregando…";
+      try {
+        useSource(await loadPublic());
+      } catch (err) {
+        home(err.message);
+      }
+    };
     el("wDemo").onclick = async () => {
       try {
         useSource(await loadDemo());
@@ -274,7 +317,7 @@
     let tot = { real: 0, complementos: 0, consulta: 0, bloqueada: 0 };
     eds.filter((x) => !ui.season || x.season === ui.season).forEach((x) => tot[x.situation]++);
     show(
-      `<div class="row"><small>Nova carreira mundial · ${src.kind === "demo" ? "demonstração fictícia" : "base local " + esc(src.manifest.dataVersion)}</small><button class="sm ghost" id="wBack">Trocar base</button></div><h1>Escolha a competição</h1>` +
+      `<div class="row"><small>Nova carreira mundial · ${src.kind === "demo" ? "demonstração fictícia" : src.kind === "public" ? "base completa" : "base local " + esc(src.manifest.dataVersion)}</small><button class="sm ghost" id="wBack">Trocar base</button></div><h1>Escolha a competição</h1>` +
         `<div class="actions quickLeagues">
           ${eds.some(x=>x.country==="BRA") ? '<button id="wBrazil">Brasil</button>' : ""}
           ${eds.some(x=>x.situation==="real") ? '<button id="wReal">Elencos reais</button>' : ""}
@@ -617,8 +660,9 @@
   // ---------- dados e créditos ----------
   async function credits() {
     await loadLocal();
+    await loadPublic().catch(() => null);
     let demo = window.ODC_DEMO ? demoSource() : null;
-    let srcs = [local, demo].filter(Boolean);
+    let srcs = [pub, local, demo].filter(Boolean);
     let w = s.world;
     show(
       `<small>Dados e créditos</small><h1>De onde vêm os dados</h1>` +
@@ -630,7 +674,7 @@
           ? srcs
               .map(
                 (x) =>
-                  `<section><h2>${x.kind === "demo" ? "Base de demonstração" : "Base local"} · ${esc(x.manifest.dataVersion)}</h2>${x.manifest.notice ? `<p class="tip">${esc(x.manifest.notice)}</p>` : ""}<ul>${(x.manifest.credits || []).map((c) => `<li><b>${esc(c.name)}</b> · ${esc(c.license || "")}${c.version ? " · " + esc(c.version) : ""}${c.url ? ` · <code>${esc(c.url)}</code>` : ""}${c.attribution ? "<br><small>" + esc(c.attribution) + "</small>" : ""}</li>`).join("")}</ul></section>`,
+                  `<section><h2>${x.kind === "demo" ? "Base de demonstração" : x.kind === "public" ? "Base completa" : "Base local"} · ${esc(x.manifest.dataVersion)}</h2>${x.manifest.notice ? `<p class="tip">${esc(x.manifest.notice)}</p>` : ""}<ul>${(x.manifest.credits || []).map((c) => `<li><b>${esc(c.name)}</b> · ${esc(c.license || "")}${c.version ? " · " + esc(c.version) : ""}${c.url ? ` · <code>${esc(c.url)}</code>` : ""}${c.attribution ? "<br><small>" + esc(c.attribution) + "</small>" : ""}</li>`).join("")}</ul></section>`,
               )
               .join("")
           : "<section><p>Nenhuma base carregada neste aparelho.</p></section>") +
@@ -640,7 +684,7 @@
   }
   // API para testes automatizados (mesmo fluxo da tela, sem cliques).
   async function quickStart({ demo = true, season, edition: eid, club, coach = "Teste", seed } = {}) {
-    let src = demo ? await loadDemo() : await loadLocal();
+    let src = demo === "public" ? await loadPublic() : demo ? await loadDemo() : await loadLocal();
     if (!src) throw new Error("sem base");
     let x = src.index.editions.find((v) => v.id === eid || (v.competition === eid && (!season || v.season === season)));
     let pack = await packFor(src, x.season.replace("/", "-"));
@@ -649,7 +693,7 @@
     let d = buildSave(src, pack, x, ed, cid, { coach, seed });
     return d;
   }
-  window.ODCWorldUI = { open, credits, home, importFiles, loadDemo, loadLocal, packFor, buildSave, commit, quickStart };
+  window.ODCWorldUI = { open, credits, home, importFiles, loadDemo, loadLocal, loadPublic, packFor, buildSave, commit, quickStart };
   // O jogo já renderizou antes deste arquivo: redesenha para mostrar os botões do modo mundial.
   try {
     render();
