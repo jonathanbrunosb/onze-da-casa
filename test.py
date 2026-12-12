@@ -134,7 +134,7 @@ with sync_playwright() as w:
    assert p.evaluate('s.extra.coach')=='Jonas' and not p.is_visible('dialog[open]')
    p.get_by_text('CT ·').click()
   if name=='Torneios':
-   for j in range(3):
+   for j in range(4):
     p.click('[onclick="cup()"]')
     if p.is_visible('#skip'):end()
     if not p.is_visible('[onclick="cup()"]'):break
@@ -175,7 +175,7 @@ with sync_playwright() as w:
    p.click('[onclick="dropPack()"]')
    assert p.evaluate('teams.join()')==",".join(before) and p.evaluate('localStorage.getItem("onzeCasaPack")')==None
  nav('Time')
- for i in range(12):
+ for i in range(28):
   p.click('[onclick="play(false)"]')
   if i==0:
    p.click('#flip')
@@ -190,10 +190,10 @@ with sync_playwright() as w:
     nav('Mercado'); p.get_by_text('Recusar').first.click(); nav('Time')
  assert p.evaluate('s.squad.reduce((t,q)=>t+q.goals,0)')>=0
  p.reload()
- assert p.evaluate('new Set(s.history.flat().map(g=>g.slice(0,2).join("-"))).size')==56
+ assert p.evaluate('new Set(s.history.flat().map(g=>g.slice(0,2).join("-"))).size')==240
  ages=p.evaluate('s.squad.map(q=>q.id+":"+q.age)')
  # Ao reabrir, a carreira salva aparece com resumo e botão de continuar
- assert 'BEM-VINDO DE VOLTA, JONAS' in p.inner_text('#resume').upper() and '14 DE 14' in p.inner_text('#resume').upper()
+ assert 'BEM-VINDO DE VOLTA, JONAS' in p.inner_text('#resume').upper() and '30 DE 30' in p.inner_text('#resume').upper()
  p.screenshot(path='Continuar.png')
  p.get_by_text('Continuar carreira').click()
  assert not p.is_visible('#resume')
@@ -205,7 +205,7 @@ with sync_playwright() as w:
   for old in ages:
    if old.split(':')[0]==pair.split(':')[0]:
     assert int(pair.split(':')[1])==int(old.split(':')[1])+1,'idade não avançou'
- assert p.evaluate('JSON.parse(localStorage.onzeCasa1).version')==6
+ assert p.evaluate('JSON.parse(localStorage.onzeCasa1).version')==7
  seasons=p.evaluate('s.extra.seasons')
  assert len(seasons)==1 and seasons[0]['year']==2027 and seasons[0]['rank']>=1,seasons
  assert 'Galeria' in p.evaluate('pageComps()') and '2027' in p.evaluate('seasonsTable()')
@@ -244,7 +244,7 @@ with sync_playwright() as w:
  q=boot(v2)
  assert 'TEMPORADA 2029' in q.inner_text('header').upper(),'save v2 perdido'
  d=q.evaluate('JSON.parse(localStorage.onzeCasa1)')
- assert d['version']==6 and d['extra']['div']==1 and len(d['extra']['other']['ids'])==8 and d['extra']['seasons']==[] and all(x['inj']==0 and x['ban']==0 and x['yel']==0 for x in d['squad']) and 'bank' not in d and d['tac']['style']==2 and 'mood' not in d
+ assert d['version']==7 and d['extra']['div']==1 and len(d['extra']['other']['ids'])==16 and len(d['extra']['perm'])==16 and d['extra']['seasons']==[] and all(x['inj']==0 and x['ban']==0 and x['yel']==0 for x in d['squad']) and 'bank' not in d and d['tac']['style']==2 and 'mood' not in d
  assert all(x['foot'] in 'DEA' for x in d['squad'])
  assert all(k in d['squad'][0] for k in ('id','age','pot','wage','contract','att','morale'))
  assert any(m['name']=='Livre' and m['club']==-1 for m in d['market']),'banco v2 não virou agente livre'
@@ -253,7 +253,23 @@ with sync_playwright() as w:
  q.close()
  q=boot(p.evaluate('(()=>{let d=JSON.parse(localStorage.onzeCasa1);delete d.version;return JSON.stringify(d)})()'))
  assert 'TEMPORADA 2028' in q.inner_text('header').upper(),'save v1 perdido'
- assert q.evaluate('JSON.parse(localStorage.onzeCasa1).version')==6
+ assert q.evaluate('JSON.parse(localStorage.onzeCasa1).version')==7
+ q.close()
+ # v6 → v7: liga de 8 vira 16, temporada da liga recomeça e o aviso de novidades aparece uma vez
+ v6=p.evaluate('''(()=>{let d=JSON.parse(localStorage.onzeCasa1);d.version=6;let x=d.extra;
+  x.perm=[0,1,2,3,4,5,6,7];x.power=x.power.slice(0,8);x.other={ids:[8,9,10,11,12,13,14,15],power:x.other.power.slice(0,8)};x.div=1;
+  d.history=[[[0,7,1,0],[1,6,0,0],[2,5,2,1],[3,4,0,1]]];x.cup=[0,3,2,5,1,6,4,7];delete x.newsSeen;return JSON.stringify(d)})()''')
+ q=boot(v6)
+ d=q.evaluate('JSON.parse(localStorage.onzeCasa1)')
+ assert d['version']==7 and len(d['extra']['perm'])==16 and len(d['extra']['other']['ids'])==16 and d['history']==[] and len(d['extra']['cup'])==16,d['extra']['perm']
+ assert sorted(d['extra']['perm']+d['extra']['other']['ids'])==list(range(32))
+ assert 'ampliada' in d['extra']['news'][0]
+ assert q.is_visible('dialog[open]') and 'NOVIDADES' in q.inner_text('dialog').upper()
+ q.click('#newsGo')
+ assert not q.is_visible('dialog[open]') and q.evaluate('page')==3 and q.evaluate('s.extra.newsSeen')==7
+ assert q.locator('table').first.locator('tr').count()==17
+ q.reload()
+ assert not q.is_visible('dialog[open]'),'novidades apareceu de novo'
  q.close()
  q=boot('{quebrado')
  assert q.evaluate('localStorage["onzeCasa1.bak"]')=='{quebrado'
@@ -316,15 +332,15 @@ with sync_playwright() as w:
  # Acesso e rebaixamento: lanterna cai para a Série B com o vice-lanterna; campeão da
  # Série B volta. As 16 identidades seguem divididas entre as duas divisões.
  div=q.evaluate('''(()=>{let snap=JSON.stringify(s),r={};
-  const season=(me)=>{s.history=[];for(let k=0;k<14;k++){s.history.push(fixture(k).map(([a,b])=>[a,b,a===0?me[0]:b===0?me[1]:a,b===0?me[0]:a===0?me[1]:b]))}
+  const season=(me)=>{s.history=[];for(let k=0;k<ROUNDS;k++){s.history.push(fixture(k).map(([a,b])=>[a,b,a===0?me[0]:b===0?me[1]:a,b===0?me[0]:a===0?me[1]:b]))}
    e.cup=[e.cup[1]];next();modal.close();};
-  const part=()=>[...e.perm,...e.other.ids].sort((a,b)=>a-b).join()==="0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15";
+  const part=()=>[...e.perm,...e.other.ids].sort((a,b)=>a-b).join()===Array.from({length:32},(_,i)=>i).join(),isB=k=>IDS_B.includes(k);
   let club=teams[0];
   season([0,5]);
-  r.down=e.div===2&&teams[0]===club&&e.perm[0]===0&&e.perm.filter(k=>k>=8).length===6&&part()&&/Série B/.test(table())&&e.seasons[0].div===1;
+  r.down=e.div===2&&teams[0]===club&&e.perm[0]===0&&e.perm.filter(isB).length===12&&e.perm.length===16&&part()&&/Série B/.test(table())&&e.seasons[0].div===1;
   r.text=document.querySelector("footer").textContent.includes("Série B");
   season([6,0]);
-  r.up=e.div===1&&teams[0]===club&&part()&&e.perm.filter(k=>k>=8).length===1;
+  r.up=e.div===1&&teams[0]===club&&part()&&e.perm.length===16&&e.other.ids.length===16;
   season([3,1]);
   r.stay=e.div===1&&part()&&e.perm[0]===0;
   s=JSON.parse(snap);e=s.extra;refreshTeams();return r})()''')
