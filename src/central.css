@@ -1,0 +1,41 @@
+#central {
+  display:grid; grid-template-columns:1.25fr 1fr 1fr; gap:8px;
+  max-width:1240px; margin:auto; padding:12px 16px 0;
+}
+#central:not(:has(~ #app .layout)){display:none}
+#central button {
+  display:grid; justify-content:start; text-align:left; gap:2px;
+  padding:10px clamp(7px,2vw,18px); min-width:0; min-height:54px;
+  background:linear-gradient(115deg,#1b2c40,#132032);
+  border:1px solid #30445a; border-radius:13px;
+}
+#central button:hover,#central button:focus-visible {border-color:var(--accent)}
+#central b {font-size:clamp(12px,3.4vw,15px)}
+#central span {font:500 11px/1.3 system-ui;color:#b7c9da}
+#central #daily {
+  background:radial-gradient(circle at 100% 50%,transparent 22px,#cefb6133 23px 24px,transparent 25px),
+  linear-gradient(115deg,#224636,#143431); border-color:#42725e; color:var(--accent)
+}
+#hub {width:min(94vw,490px);padding:20px;border:1px solid #38536a;border-radius:22px;
+  background:radial-gradient(ellipse at 96% 0%,#1d494e,transparent 60%),var(--surface);color:var(--text)}
+#hub h1{font-size:26px;margin:14px 0}
+#hub .metric {font:bold 30px/1.3 system-ui;color:var(--accent);font-variant-numeric:tabular-nums}
+#hub .note {font-size:13px;line-height:1.5;color:#c1d1df}
+#hub .facts {display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0}
+#hub .facts div {background:#0a1523aa;border-radius:12px;padding:13px}
+#hub .facts b {display:block;color:var(--accent);font-size:21px}
+#hub button {min-height:44px}
+#hub [role=status] {overflow-wrap:anywhere}
+#app .fixture:has(.vs) {
+ background:linear-gradient(90deg,#101e2aef,#102532be,#101e2aef),
+ repeating-linear-gradient(90deg,#276958 0 10%,#205444 10% 20%);
+ border-color:#325456
+}
+#app .vs strong {color:var(--accent)}
+#app .vs svg {filter:drop-shadow(0 5px 8px #0006)}
+@media(max-width:420px){
+ #central{padding:9px 10px 0;gap:5px}
+ #central span{font-size:10px}
+ #app .fixture:has(#coachNew) .actions {display:grid;grid-template-columns:1fr auto;gap:6px}
+ #app .fixture:has(#coachNew) button{font-size:12px;padding-inline:8px}
+}

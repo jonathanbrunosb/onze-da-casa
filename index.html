@@ -1222,6 +1222,12 @@
     <nav id="nav" aria-label="Seções"></nav>
     <span class="cash"><small id="year"></small><b id="cashTop"></b></span>
   </header>
+  <link rel="stylesheet" href="src/central.css">
+  <div id="central" aria-label="Atalhos do técnico" role="group">
+    <button id="daily"><b>Desafio do dia</b><span>Partida rápida</span></button>
+    <button id="atlas"><b>Mundo</b><span>Ligas e dados</span></button>
+    <button id="brief"><b>Vestiário</b><span>Pré-jogo</span></button>
+  </div>
   <main id="app"></main>
   <dialog id="modal"></dialog>
   <div id="toast" role="status" aria-live="polite"></div>
@@ -3793,4 +3799,5 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
     }
   </script>
   <script src="src/world/world.js"></script>
+  <script src="src/central.js"></script>
 </html>
