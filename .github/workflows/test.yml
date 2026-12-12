@@ -22,6 +22,9 @@ jobs:
       - run: python -m unittest tests/world/test_pipeline.py
       - run: python tests/world/test_world_e2e.py
       - run: python tests/test_sfx.py
+      # Layout em celular, tablet e computador (sem rolagem lateral, cabeçalho da partida em uma linha).
+      - run: python tests/test_responsive.py
+      - run: python tests/test_central.py
       - run: python tests/test_motion.py
       - run: python tests/test_market.py
       - run: python tests/test_sim.py
