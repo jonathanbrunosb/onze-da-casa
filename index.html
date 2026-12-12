@@ -742,6 +742,30 @@
       padding: 0 10px;
       background: transparent;
     }
+    .kits {
+      flex-wrap: wrap;
+    }
+    .kit {
+      white-space: nowrap;
+    }
+    @media (max-width: 420px) {
+      .club {
+        flex-wrap: wrap;
+      }
+      .club > div:not(.kchips) {
+        flex: 1;
+        min-width: 0;
+      }
+      .club .kchips {
+        margin-left: 0;
+        width: 100%;
+        justify-content: flex-start;
+      }
+      .mtools #flip {
+        font-size: 12px;
+        padding-inline: 10px;
+      }
+    }
     .kit.on {
       border-color: var(--accent);
       background: #cefb6114;
@@ -1112,6 +1136,33 @@
     #clock {
       color: var(--accent);
     }
+    /* Cabeçalho da partida: competição | relógio | som + modo, sempre em uma linha. */
+    .live .mhead {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
+      align-items: center;
+    }
+    .mhead > small {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .mhead #clock {
+      white-space: nowrap;
+    }
+    .mtools {
+      display: flex;
+      gap: 6px;
+      justify-content: flex-end;
+    }
+    .mtools #sound {
+      min-width: 44px;
+      padding-inline: 0;
+    }
+    .mtools #flip {
+      white-space: nowrap;
+    }
     #midtac {
       position: absolute;
       inset: 0;
@@ -1217,12 +1268,12 @@
       }
     }
   </style>
+  <link rel="stylesheet" href="src/central.css">
   <header class="top">
     <span class="brand"><em>11</em> ONZE DA CASA</span>
     <nav id="nav" aria-label="Seções"></nav>
     <span class="cash"><small id="year"></small><b id="cashTop"></b></span>
   </header>
-  <link rel="stylesheet" href="src/central.css">
   <div id="central" aria-label="Atalhos do técnico" role="group">
     <button id="daily"><b>Desafio do dia</b><span>Partida rápida</span></button>
     <button id="atlas"><b>Mundo</b><span>Ligas e dados</span></button>
@@ -3247,7 +3298,7 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
         modal.oncancel = null;
         modal.onclose = null;
       };
-      modal.innerHTML = `<div class="row"><small>${label}</small><b id="clock">0′</b><button id="sound" class="sm" aria-pressed="true" style="min-width:44px"></button><button id="flip" class="sm"></button></div><div id="board"><div>${crest(ids[0], 38)} ${names2[0]}</div><div id="score">0 × 0</div><div>${names2[1]} ${crest(ids[1], 38)}</div></div><div id="desk"><canvas width="960" height="560" id="field"></canvas><div id="ticker" aria-live="polite"></div><div id="midtac" hidden role="region" aria-label="Tática durante a partida"></div></div><div class="row"><p id="stats"></p><p id="coach"></p></div><div class="actions" id="controls">${picker(me)}${local ? picker(1) : ""}<button id="pause">Pausar</button><button id="speed">1×</button><button id="skip">Até o fim</button></div>`;
+      modal.innerHTML = `<div class="row mhead"><small>${label}</small><b id="clock">0′</b><span class="mtools"><button id="sound" class="sm" aria-pressed="true"></button><button id="flip" class="sm"></button></span></div><div id="board"><div>${crest(ids[0], 38)} ${names2[0]}</div><div id="score">0 × 0</div><div>${names2[1]} ${crest(ids[1], 38)}</div></div><div id="desk"><canvas width="960" height="560" id="field"></canvas><div id="ticker" aria-live="polite"></div><div id="midtac" hidden role="region" aria-label="Tática durante a partida"></div></div><div class="row"><p id="stats"></p><p id="coach"></p></div><div class="actions" id="controls">${picker(me)}${local ? picker(1) : ""}<button id="pause">Pausar</button><button id="speed">1×</button><button id="skip">Até o fim</button></div>`;
       modal.showModal();
       // Sons: torcida no gol e apitos. O toque que abriu a partida libera o áudio.
       const sfx = window.ODCSfx;
