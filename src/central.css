@@ -1,5 +1,5 @@
 #central {
-  display:grid; grid-template-columns:1.25fr 1fr 1fr; gap:8px;
+  display:grid; grid-template-columns:1.25fr 1fr 1fr 1fr; gap:8px;
   max-width:1240px; margin:auto; padding:12px 16px 0;
 }
 #central:not(:has(~ #app .layout)){display:none}
@@ -61,3 +61,11 @@
  #app .fixture:has(.vs) .cta {display:grid;grid-template-columns:1fr 1fr;gap:7px}
  #app .fixture:has(.vs) .cta button {font-size:13px;padding-inline:5px}
 }
+
+#hub.online .board{list-style:none;counter-reset:pos;margin:8px 0;padding:0;display:grid;gap:4px}
+#hub.online .board li{counter-increment:pos;display:flex;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:10px;background:#ffffff0d}
+#hub.online .board li::before{content:counter(pos) "º";color:var(--accent);min-width:2.2em}
+#hub.online .board li span{flex:1;overflow:hidden;text-overflow:ellipsis}
+#hub.online .tfield{display:grid;gap:4px;margin:10px 0}
+.online-note{color:var(--accent);font-weight:600}
+@media (max-width:520px){#central{grid-template-columns:1fr 1fr}}

@@ -44,6 +44,12 @@ with sync_playwright() as pw:
     p.wait_for_function("typeof s!=='undefined'")
     p.evaluate("modal.open&&modal.close()")
     check("módulo de movimento carregado", p.evaluate("!!window.ODCMotion"))
+    # Primeiro quadro com tempo negativo ou zero não pode gerar NaN (bug visto no celular:
+    # atletas e bola sumiam da partida assistida).
+    nan = p.evaluate("""(()=>{let sh=[0,1].map(i=>Array.from({length:11},(_,j)=>[i?900-j*40:60+j*40,280])),
+      m=ODCMotion.create(sh);m.step(0,-0.0002);m.step(0,0);m.minute({side:0,owner:6,shot:false,goal:false,lvl:[1,1],red:[[],[]]});
+      for(let k=0;k<60;k++)m.step(k/60,0.015);return m._state().P.flat().some(q=>!Number.isFinite(q.x)||!Number.isFinite(q.y))})()""")
+    check("tempo negativo no primeiro quadro não gera NaN", not nan)
 
     # 1) O desenho não muda o placar.
     fast = {}
