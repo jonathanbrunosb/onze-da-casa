@@ -306,12 +306,20 @@
     let play = eds.filter((x) => x.situation === "real" || x.situation === "complementos");
     let seasons = [...new Set(eds.map((x) => x.season))].sort().reverse();
     // Temporada padrão: a mais recente com edição de dados reais.
-    ui.season = (play.filter((x) => x.situation === "real").sort((a, b) => b.startYear - a.startYear)[0] || play.sort((a,b) => b.startYear-a.startYear)[0] || eds[0] || {}).season || seasons[0] || "";
+    // Padrão: só a temporada vigente de cada liga (Brasil 2026, Europa 2026/27…), sem o histórico.
+    ui.season = CUR;
     ui.q = "";
     ui.limit = 60;
     catalog();
   }
   // ---------- catálogo ----------
+  // Temporada vigente: de cada competição, só a edição mais recente entre as filtradas.
+  const CUR = "atual";
+  function latestOnly(list) {
+    let top = {};
+    for (const x of list) if (!(x.competition in top) || x.startYear > top[x.competition]) top[x.competition] = x.startYear;
+    return list.filter((x) => x.startYear === top[x.competition]);
+  }
   function catalog() {
     let src = ui.src,
       eds = installedEditions(src);
@@ -320,25 +328,26 @@
     let q = fold(ui.q).trim(),
       list = eds.filter(
         (x) =>
-          (!ui.season || x.season === ui.season) &&
+          (!ui.season || ui.season === CUR || x.season === ui.season) &&
           (!ui.confed || x.confed === ui.confed) &&
           (ui.sit === "all" || (ui.sit === "play" ? x.situation === "real" || x.situation === "complementos" : x.situation === ui.sit)) &&
           (!q || hit(fold([x.name, x.countryName, x.country, x.competition, x.label].join(" ")), q)),
       );
+    if (ui.season === CUR) list = latestOnly(list);
     list.sort((a, b) => b.startYear - a.startYear || fold(a.countryName).localeCompare(fold(b.countryName)) || a.level - b.level || fold(a.name).localeCompare(fold(b.name)));
     let tot = { real: 0, complementos: 0, consulta: 0, bloqueada: 0 };
-    eds.filter((x) => !ui.season || x.season === ui.season).forEach((x) => tot[x.situation]++);
+    (ui.season === CUR ? latestOnly(eds) : eds.filter((x) => !ui.season || x.season === ui.season)).forEach((x) => tot[x.situation]++);
     show(
       `<div class="row"><small>Nova carreira mundial · ${src.kind === "demo" ? "demonstração fictícia" : src.kind === "public" ? "base completa" : "base local " + esc(src.manifest.dataVersion)}</small><button class="sm ghost" id="wBack">Trocar base</button></div><h1>Escolha a competição</h1>` +
         `<div class="actions quickLeagues">
           ${eds.some(x=>x.country==="BRA") ? '<button id="wBrazil">Brasil</button>' : ""}
           ${eds.some(x=>x.situation==="real") ? '<button id="wReal">Elencos reais</button>' : ""}
-          <button id="wClear" class="ghost">Todas as temporadas</button></div>` +
+          <button id="wClear" class="ghost">Limpar filtros</button></div>` +
         `<div class="wfilters"><input id="wQ" type="search" placeholder="Buscar país ou competição (sem acento também)" aria-label="Buscar país ou competição" value="${esc(ui.q)}">` +
-        `<label class="tfield"><span>Temporada</span><select id="wSeason" aria-label="Temporada"><option value="">Todas</option>${seasons.map((x) => `<option ${x === ui.season ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label>` +
+        `<label class="tfield"><span>Temporada</span><select id="wSeason" aria-label="Temporada"><option value="${CUR}" ${ui.season === CUR ? "selected" : ""}>Vigente de cada liga</option><option value="" ${ui.season ? "" : "selected"}>Todas</option>${seasons.map((x) => `<option ${x === ui.season ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label>` +
         `<label class="tfield"><span>Confederação</span><select id="wConfed" aria-label="Confederação"><option value="">Todas</option>${confeds.map((x) => `<option ${x === ui.confed ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label>` +
         `<label class="tfield"><span>Situação</span><select id="wSit" aria-label="Situação">${[["play", "Jogáveis"], ["all", "Todas"], ["real", SIT.real[0]], ["complementos", SIT.complementos[0]], ["consulta", SIT.consulta[0]], ["bloqueada", SIT.bloqueada[0]]].map(([k, n]) => `<option value="${k}" ${k === ui.sit ? "selected" : ""}>${n}</option>`).join("")}</select></label></div>` +
-        `<p class="tip">${ui.season ? "Temporada " + esc(ui.season) + ": " : ""}${tot.real} com dados reais · ${tot.complementos} com complementos · ${tot.consulta} só consulta · ${tot.bloqueada} bloqueadas. ${list.length} na lista.</p>` +
+        `<p class="tip">${ui.season === CUR ? "Temporada vigente de cada liga: " : ui.season ? "Temporada " + esc(ui.season) + ": " : ""}${tot.real} com dados reais · ${tot.complementos} com complementos · ${tot.consulta} só consulta · ${tot.bloqueada} bloqueadas. ${list.length} na lista.</p>` +
         `<div class="list" id="wList">${
           list
             .slice(0, ui.limit)
@@ -352,7 +361,7 @@
     );
     el("wBack").onclick = () => home();
     const quick = (q, sit) => {
-      Object.assign(ui, { q, sit, confed:"", season:"", limit:60 });
+      Object.assign(ui, { q, sit, confed:"", season:CUR, limit:60 });
       catalog();
       el("wList").scrollTop = 0;
     };
