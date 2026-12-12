@@ -109,7 +109,32 @@
     const w = String(name || "?").split(/[\s\-]+/).filter((x) => x && !/^(de|do|da|dos|das|fc|cf|sc|ec|ac|club|clube|the|f\.c\.)$/i.test(x));
     return (w.length > 1 ? w[0][0] + w[1][0] : (w[0] || "?").slice(0, 2)).toUpperCase();
   }
+  // Escudos oficiais publicados com a base (public/world/crests), por id do clube.
+  // O índice chega depois do primeiro desenho; até lá (ou sem escudo) vale o gerado.
+  const CREST_DIR = "public/world/crests/";
+  let official = null;
+  function loadCrests() {
+    if (official || typeof fetch !== "function") return;
+    official = {};
+    fetch(CREST_DIR + "index.json", { cache: "no-cache" })
+      .then((r) => (r.ok ? r.json() : {}))
+      .then((m) => {
+        official = m && typeof m === "object" ? m : {};
+        if (typeof window !== "undefined") window.dispatchEvent(new Event("odc-crests"));
+      })
+      .catch(() => {});
+  }
+  function officialCrest(club) {
+    loadCrests();
+    const f = club && official && official[club.id];
+    return typeof f === "string" && /^[a-z0-9]{6,24}\.(svg|png)$/.test(f) ? CREST_DIR + f : null;
+  }
   function crestSVG(club, w) {
+    const src = officialCrest(club);
+    if (src) {
+      const name = String(club.name || "").replace(/[<>"&]/g, "");
+      return `<img class="crest" src="${src}" width="${w || 24}" height="${Math.round(((w || 24) * 68) / 60)}" alt="Escudo ${name}" loading="lazy" decoding="async" style="object-fit:contain">`;
+    }
     const k = kitsFor(club).home,
       h = hash(club.id || club.name),
       a = k.shirt,
@@ -140,7 +165,7 @@
     if (/url\(\s*["']?(?!#)/i.test(text)) return null;
     return text;
   }
-  const api = { PATTERNS, kitsFor, pickMatch, kitSVG, crestSVG, contrast, dist, ink, sanitizeSVG, initials };
+  const api = { PATTERNS, kitsFor, pickMatch, kitSVG, crestSVG, officialCrest, contrast, dist, ink, sanitizeSVG, initials };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.ODCKits = api;
 })(typeof window !== "undefined" ? window : globalThis);

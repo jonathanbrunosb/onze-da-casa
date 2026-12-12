@@ -236,8 +236,8 @@ def load_pickle():
 
 def public_leak_check(names: set[str]) -> list[str]:
     allow = set((CONFIG / "public_allowlist.txt").read_text(encoding="utf-8").split("\n")) if (CONFIG / "public_allowlist.txt").exists() else set()
-    # Tudo o que é versionado e pode ir para o build público ou para o repositório.
-    targets = [ROOT / "index.html", ROOT / "README.md", *sorted(p for p in PUBLIC.rglob("*") if (PUBLIC / "base") not in p.parents), *sorted((ROOT / "src").rglob("*")), *sorted((ROOT / "reports" / "world").rglob("*")), *sorted((ROOT / "docs").rglob("*")), *sorted((ROOT / "tests").rglob("*.py")), *sorted((ROOT / "tests").rglob("*.mjs"))]
+    # Tudo o que é versionado (menos base e escudos, publicados por decisão do responsável em 12/12/2026) e pode ir para o build público ou para o repositório.
+    targets = [ROOT / "index.html", ROOT / "README.md", *sorted(p for p in PUBLIC.rglob("*") if (PUBLIC / "base") not in p.parents and (PUBLIC / "crests") not in p.parents), *sorted((ROOT / "src").rglob("*")), *sorted((ROOT / "reports" / "world").rglob("*")), *sorted((ROOT / "docs").rglob("*")), *sorted((ROOT / "tests").rglob("*.py")), *sorted((ROOT / "tests").rglob("*.mjs"))]
     text = "\n".join(p.read_text(encoding="utf-8", errors="ignore") for p in targets if p.is_file())
     # Busca por sequência exata de palavras (equivale a \bnome\b), em tempo linear.
     tokens = re.findall(r"\w+", text)

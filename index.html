@@ -2421,6 +2421,8 @@
     function saveCard() {
       return `<section id="savecard"><small>Gravar jogo</small><h2>Seu jogo salvo</h2><p>O jogo grava sozinho a cada ação neste navegador${lastSave ? " (último às " + hhmm(lastSave) + ")" : ""}.</p>${window.ODCSync ? ODCSync.card() : ""}<p class="tip" style="margin-top:12px">Sem internet ou sem conta? Exporte o código e carregue do outro lado.</p><div class="actions"><button class="primary" onclick="saveNow()">Salvar jogo</button><button onclick="copyCode()">Copiar código</button><button onclick="exportFile()">Baixar arquivo</button><button onclick="importDialog()">Carregar jogo</button></div></section>`;
     }
+    // Escudos oficiais do modo mundial chegam depois do primeiro desenho.
+    addEventListener("odc-crests", () => s?.world && !modal.open && render());
     function render() {
       let status = writeSave() ? "Salvo automaticamente às " + hhmm(lastSave) : saveBlocked || "Salvamento indisponível neste navegador";
       let cloud = window.ODCSync?.line();
