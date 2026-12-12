@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Manda11 • O Onze da Casa mudou de endereço</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #041226; color: #f3f6fb; font: 16px/1.5 system-ui, sans-serif; text-align: center; padding: 24px; box-sizing: border-box; }
+  h1 { font: italic 900 28px/1.1 "Arial Black", Arial, sans-serif; margin: 0 0 8px; }
+  h1 b { color: #cafb0b; }
+  a { display: inline-block; margin-top: 16px; padding: 12px 20px; border-radius: 999px; background: #cafb0b; color: #041226; font-weight: 700; text-decoration: none; }
+  p { color: #a3b3c6; max-width: 34em; }
+</style>
+<main>
+  <h1>MANDA<b>11</b></h1>
+  <p>O Onze da Casa agora se chama Manda11 e mudou de endereço. Estamos levando a sua carreira para lá…</p>
+  <a id="go" href="https://manda11.jonathanbezerra.com.br/">Abrir o Manda11</a>
+</main>
+<script>
+  // Página-ponte servida no endereço antigo (onze-da-casa.jonathanbezerra.com.br).
+  // O save do jogo fica no armazenamento do navegador, separado por endereço: esta página
+  // lê as chaves "onze*" daqui e abre o endereço novo com #levar=<dados>. O trecho depois
+  // do # não vai para nenhum servidor. O destino é fixo (nunca vem da URL) para a carreira
+  // não poder ser enviada a outro site. Links antigos (?desafio=, ?duelo=, ?conectar=) seguem junto.
+  (async function () {
+    const TARGET = "https://manda11.jonathanbezerra.com.br/";
+    const go = document.getElementById("go");
+    const dest = TARGET + location.search;
+    go.href = dest;
+    const keys = {};
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (/^onze/.test(k)) keys[k] = localStorage.getItem(k);
+      }
+    } catch {}
+    if (!Object.keys(keys).length) return location.replace(dest);
+    const json = JSON.stringify({ v: 1, from: location.host, at: Date.now(), keys });
+    const b64 = (bytes) => {
+      let s = "";
+      for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+      return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    };
+    let payload;
+    try {
+      const stream = new Blob([json]).stream().pipeThrough(new CompressionStream("gzip"));
+      payload = "z." + b64(new Uint8Array(await new Response(stream).arrayBuffer()));
+    } catch {
+      payload = "j." + b64(new TextEncoder().encode(json));
+    }
+    go.href = dest + "#levar=" + payload;
+    location.replace(go.href);
+  })();
+</script>
+</html>

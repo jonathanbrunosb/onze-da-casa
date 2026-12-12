@@ -12,7 +12,7 @@
   });
   addEventListener("appinstalled", () => {
     prompt = null;
-    window.toast?.("Onze da Casa instalado!");
+    window.toast?.("Manda11 instalado!");
     window.render?.();
   });
   const installed = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
@@ -31,7 +31,7 @@
       : ios()
         ? "<p>No Safari, toque em Compartilhar e depois em <b>Adicionar à Tela de Início</b>.</p>"
         : "<p>No Chrome do celular, abra o menu ⋮ e toque em <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.</p>";
-    return `<section id="pwaCard"><h2>Onze da Casa no celular</h2><p>Instale como aplicativo: abre em tela cheia, direto do ícone, e funciona sem internet depois da primeira visita. O ranking online continua precisando de conexão.</p>${body}</section>`;
+    return `<section id="pwaCard"><h2>Manda11 no celular</h2><p>Instale como aplicativo: abre em tela cheia, direto do ícone, e funciona sem internet depois da primeira visita. O ranking online continua precisando de conexão.</p>${body}</section>`;
   }
   window.ODCPwa = { install, card, installed, ready: () => !!prompt };
 })();

@@ -7,7 +7,7 @@
   panel.setAttribute("aria-labelledby","hubTitle");
   panel.addEventListener("close", () => { if (!panel.open) panel.remove(); });
   function show(title, body) {
-    panel.innerHTML = '<div class="row"><small>Onze da Casa</small><button id="hubClose" class="ghost">Fechar</button></div>' +
+    panel.innerHTML = '<div class="row"><small>Manda11</small><button id="hubClose" class="ghost">Fechar</button></div>' +
       '<h1 id="hubTitle"></h1>' + body + '<p role="status" id="hubStatus"></p>';
     panel.querySelector("#hubTitle").textContent = title;
     panel.querySelector("#hubClose").onclick = () => panel.close();
@@ -64,8 +64,8 @@
       '<div class="actions"><button id="startDaily" class="primary">Jogar agora</button><button id="invite">Convidar amigo</button></div>');
     get("startDaily").onclick = () => start(code);
     get("invite").onclick = () => {
-      const url = location.protocol === "file:" ? "https://onze-da-casa.jonathanbezerra.com.br/?desafio=" + code : link(code);
-      const text = "Onze da Casa • " + (best ? "Supere meu " + best.goals + " × " + best.against : "Duelo de técnicos") + " • " + url;
+      const url = location.protocol === "file:" ? "https://manda11.jonathanbezerra.com.br/?desafio=" + code : link(code);
+      const text = "Manda11 • " + (best ? "Supere meu " + best.goals + " × " + best.against : "Duelo de técnicos") + " • " + url;
       get("hubStatus").textContent = text;
       if (navigator.share) navigator.share({text}).catch(() => {});
       else navigator.clipboard?.writeText(text).then(() => get("hubStatus").textContent = "Convite copiado.").catch(() => {});

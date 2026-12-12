@@ -1,6 +1,8 @@
-# Onze da Casa
+# Manda11
 
-[▶ Jogar no navegador](https://onze-da-casa.jonathanbezerra.com.br/)
+[▶ Jogar no navegador](https://manda11.jonathanbezerra.com.br/)
+
+Antes chamado Onze da Casa (onze-da-casa.jonathanbezerra.com.br). O endereço antigo serve a página-ponte de `tools/ponte/`, que leva a carreira salva no navegador para o endereço novo (veja `tools/ponte/LEIAME.md`). As chaves de save (`onzeCasa*`, `onze.*`), o repositório e a função Supabase `onze` mantêm o nome antigo de propósito.
 
 Jogo brasileiro de gestão de futebol sob licença MIT. Abra index.html em um navegador moderno, sem cadastro ou instalação. O progresso fica no navegador, quando permitido. Recarregar no meio do jogo volta ao começo da partida.
 

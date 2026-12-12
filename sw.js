@@ -1,8 +1,8 @@
-// Service worker do Onze da Casa: o jogo abre sem internet depois da primeira visita.
+// Service worker do Manda11: o jogo abre sem internet depois da primeira visita.
 // Rede primeiro (sempre a versão publicada, sem misturar arquivos de versões diferentes);
 // cache só quando não há conexão.
 // O ranking online (Supabase) nunca passa pelo cache.
-const CACHE = "onze-v4";
+const CACHE = "onze-v5";
 const SHELL = [
   "./",
   "index.html",
@@ -19,11 +19,14 @@ const SHELL = [
   "src/online.js",
   "src/sync.js",
   "src/pwa.js",
+  "src/ponte.js",
   "src/world/engine.js",
   "src/world/kits.js",
   "src/world/world.js",
   "public/icons/icon-192.png",
   "public/icons/icon-512.png",
+  "public/icons/favicon-48.png",
+  "public/brand/manda11-horizontal.png",
 ];
 
 self.addEventListener("install", (ev) => {

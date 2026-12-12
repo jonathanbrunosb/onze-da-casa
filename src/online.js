@@ -19,7 +19,7 @@
   };
   const pretty = (code) => (code[0] === "D" ? "Desafio do dia " + code.slice(7, 9) + "/" + code.slice(5, 7) : "Duelo " + code);
   const duelLink = (code) =>
-    (location.protocol === "file:" ? "https://onze-da-casa.jonathanbezerra.com.br/" : location.href.split(/[?#]/)[0]) + "?duelo=" + code;
+    (location.protocol === "file:" ? "https://manda11.jonathanbezerra.com.br/" : location.href.split(/[?#]/)[0]) + "?duelo=" + code;
 
   async function call(op, data = {}) {
     let res;
@@ -40,7 +40,7 @@
   panel.addEventListener("close", () => panel.remove());
   function show(title, body) {
     panel.innerHTML =
-      '<div class="row"><small>Onze da Casa · online</small><button id="hubClose" class="ghost">Fechar</button></div><h1 id="hubTitle"></h1>' +
+      '<div class="row"><small>Manda11 · online</small><button id="hubClose" class="ghost">Fechar</button></div><h1 id="hubTitle"></h1>' +
       body +
       '<p role="status" id="hubStatus"></p>';
     if (!panel.isConnected) document.body.append(panel);
@@ -107,7 +107,7 @@
         status("");
         get("boards").innerHTML =
           `<h3>${pretty(code)}</h3><p>Envie o link. Cada um joga uma vez a mesma partida; o servidor confere os dois placares.</p><div class="actions"><button id="duelShare">Enviar convite</button><button id="duelPlay" class="primary">Jogar agora</button></div>`;
-        get("duelShare").onclick = () => share(`Onze da Casa • Te desafio no ${pretty(code)}. Placar conferido pelo servidor • ${duelLink(code)}`);
+        get("duelShare").onclick = () => share(`Manda11 • Te desafio no ${pretty(code)}. Placar conferido pelo servidor • ${duelLink(code)}`);
         get("duelPlay").onclick = () => start(code);
       } catch (err) {
         status(err.message);
