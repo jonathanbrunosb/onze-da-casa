@@ -20,6 +20,7 @@ Escolha seu nome de técnico (editável em Clube), assuma o Maré Alta e cumpra 
 - **Partida:** Assistir em 2D ou Jogar por lances, com postura, pausa e velocidade. A IA muda de postura a cada dez minutos. Gol tem comemoração e o fim mostra Vitória, Empate ou Derrota.
 - **Clube:** bilheteria, patrocínio e folha salarial real por rodada. Estádio, CT, categorias de base e imprensa.
 - **Social:** duelo de técnicos no mesmo aparelho e desafio por código com link `?desafio=CÓDIGO`. Não há servidor nem ranking online.
+- **Pacote local de dados (Social):** todos os clubes e atletas do jogo são fictícios. Quem quiser outros nomes, cores, siglas, escudos e nomes de elenco baixa o modelo JSON, preenche e carrega no próprio aparelho. O pacote fica em `localStorage.onzeCasaPack`, fora do save e do código de exportação, e nunca é enviado. Nomes e escudos de clubes reais são marcas, e nomes de atletas são direito de imagem: o repositório não distribui nenhum e não aceita contribuições com esse material.
 
 ## Contribuições
 

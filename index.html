@@ -1285,8 +1285,47 @@
       income = (v) => Math.round(v * (e.div === 2 ? 0.7 : 1));
     const teams = [],
       colors = [],
-      badges = [];
+      badges = [],
+      crestImg = [];
+    // ================= Pacote local =================
+    // Nomes, cores e escudos reais são marcas e direitos de imagem de terceiros:
+    // o jogo não traz nenhum. O jogador pode carregar um pacote próprio, que fica
+    // só no localStorage deste aparelho, fora do save e fora do repositório.
+    const PACK_KEY = "onzeCasaPack",
+      PACK_NAME = /^[\p{L}\p{N} .-]{2,20}$/u,
+      PACK_IMG = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+=*$/;
+    function sanitizePack(raw) {
+      if (!raw || typeof raw !== "object" || !Array.isArray(raw.clubes)) throw new Error("O arquivo não tem a lista \"clubes\". Baixe o modelo e siga o formato.");
+      let txt = (v) => (typeof v === "string" ? v.trim().replace(/\s+/g, " ") : ""),
+        bad = [],
+        clubes = {};
+      raw.clubes.slice(0, TEAMS0.length).forEach((c, k) => {
+        if (!c || typeof c !== "object") return;
+        let o = {},
+          nome = txt(c.nome),
+          sigla = txt(c.sigla).toUpperCase(),
+          cor = txt(c.cor),
+          img = txt(c.escudo);
+        if (nome) PACK_NAME.test(nome) ? (o.nome = nome) : bad.push(`clube ${k + 1}: nome`);
+        if (sigla) /^[\p{L}\p{N}]{2,3}$/u.test(sigla) ? (o.sigla = sigla) : bad.push(`clube ${k + 1}: sigla`);
+        if (cor) /^#[0-9a-f]{6}$/i.test(cor) ? (o.cor = cor) : bad.push(`clube ${k + 1}: cor`);
+        if (img) PACK_IMG.test(img) && img.length <= 300000 ? (o.escudo = img) : bad.push(`clube ${k + 1}: escudo`);
+        if (Object.keys(o).length) clubes[k] = o;
+      });
+      let elenco = (Array.isArray(raw.elenco) ? raw.elenco : []).slice(0, 40).map(txt).filter(Boolean);
+      if (elenco.some((n) => !PACK_NAME.test(n))) bad.push("elenco: nomes");
+      if (bad.length) throw new Error("Campos inválidos: " + bad.slice(0, 4).join(", ") + (bad.length > 4 ? "…" : "") + ".");
+      if (!Object.keys(clubes).length && !elenco.length) throw new Error("O pacote está vazio.");
+      let nome = txt(raw.nome);
+      return { nome: PACK_NAME.test(nome) ? nome : "Pacote local", clubes, elenco };
+    }
+    let pack = null;
+    try {
+      pack = sanitizePack(JSON.parse(localStorage.getItem(PACK_KEY)));
+    } catch {}
+    const clubName = (k) => pack?.clubes[k]?.nome ?? e.names?.[k] ?? TEAMS0[k];
     function crest(i, w = 24) {
+      if (crestImg[i]) return `<img class="crest" src="${crestImg[i]}" width="${w}" height="${Math.round((w * 68) / 60)}" alt="" style="object-fit:contain">`;
       return `<svg class="crest" width="${w}" viewBox="0 0 60 68" aria-hidden="true"><path fill="${colors[i]}" stroke="white" stroke-width="2" d="M3 9 L30 2 57 9V34Q56 54 30 66Q4 54 3 34Z"/><path fill="#101d31" d="M8 15L30 8 52 15V32Q52 50 30 60Q8 50 8 32Z"/><path fill="${colors[i]}" d="M10 39H50L45 46H15ZM21 50H39L30 57Z"/><text x="30" y="34" text-anchor="middle" font-size="20" font-weight="900" fill="white">${badges[i]}</text></svg>`;
     }
     const plans = ["4-3-3", "4-4-2", "3-5-2", "4-5-1", "5-3-2"],
@@ -1535,11 +1574,14 @@
     navigator.storage?.persist?.().catch(() => {});
     let resumeOpen = hadSave;
     function refreshTeams() {
-      let custom = e.names;
       e.perm.forEach((k, i) => {
-        teams[i] = custom?.[k] ?? TEAMS0[k];
-        colors[i] = COLORS0[k];
-        badges[i] = custom
+        let pk = pack?.clubes[k];
+        teams[i] = clubName(k);
+        colors[i] = pk?.cor ?? COLORS0[k];
+        crestImg[i] = pk?.escudo;
+        badges[i] = pk?.sigla
+          ? pk.sigla
+          : teams[i] !== TEAMS0[k]
           ? teams[i]
               .split(/[ -]+/)
               .filter(Boolean)
@@ -2265,7 +2307,7 @@
     function otherCard() {
       let o = e.other,
         a = o.ids.map((k, j) => [k, o.power[j]]).sort((x, y) => y[1] - x[1]);
-      return `<section><small>${e.div === 1 ? "Quem pode subir" : "Seu objetivo maior"}</small><h2>${LEAGUE[3 - e.div]}</h2><p>${e.div === 1 ? "Os dois piores da Série A caem e os dois melhores da Série B sobem na virada de temporada." : "Os dois melhores da Série B sobem para a Série A; os dois piores de lá caem."}</p><table><tr><th>Clube</th><th>Cidade</th><th>Força</th></tr>${join(a.map(([k, v]) => `<tr><td>${e.names?.[k] ?? TEAMS0[k]}</td><td>${CITIES0[k]}</td><td>${Math.round(v)}</td></tr>`))}</table></section>`;
+      return `<section><small>${e.div === 1 ? "Quem pode subir" : "Seu objetivo maior"}</small><h2>${LEAGUE[3 - e.div]}</h2><p>${e.div === 1 ? "Os dois piores da Série A caem e os dois melhores da Série B sobem na virada de temporada." : "Os dois melhores da Série B sobem para a Série A; os dois piores de lá caem."}</p><table><tr><th>Clube</th><th>Cidade</th><th>Força</th></tr>${join(a.map(([k, v]) => `<tr><td>${clubName(k)}</td><td>${CITIES0[k]}</td><td>${Math.round(v)}</td></tr>`))}</table></section>`;
     }
     function scorers() {
       let a = s.squad.filter((p) => p.goals || p.yel || out(p)).sort((x, y) => y.goals - x.goals || y.apps - x.apps).slice(0, 6);
@@ -2460,7 +2502,7 @@
     function swapDivisions(mine) {
       let o = e.other,
         other = simTable(o.power),
-        name = (k) => e.names?.[k] ?? TEAMS0[k];
+        name = clubName;
       // Da sua liga saem os dois de baixo (Série A) ou de cima (Série B); da outra, o inverso.
       let leave = e.div === 1 ? mine.slice(6) : mine.slice(0, 2),
         come = e.div === 1 ? other.slice(0, 2) : other.slice(6);
@@ -2594,7 +2636,63 @@
     function community() {
       return `<div class="two"><div class="stack"><section><h2>Duelo de técnicos</h2><p>Dois técnicos no mesmo aparelho. Cada um controla a postura de um time durante o amistoso.</p><div class="actions"><button class="primary" onclick="play(true,'local')">Duelo de técnicos</button></div></section>
 <section><h2>Desafio por código</h2><p>Envie o link a um amigo. Os dois enfrentam a mesma sequência de lances com times padronizados. Comparem os placares.</p><input id="seed" maxlength="8" inputmode="numeric" aria-label="Código do desafio" value="${new URLSearchParams(location.search).get("desafio") || new Date().toISOString().slice(0, 10).replaceAll("-", "")}"><div class="actions"><button onclick="challenge()">Jogar desafio</button><button onclick="share('Desafio Onze da Casa • código '+$('seed').value+' • '+link($('seed').value))">Compartilhar link</button></div></section></div>
-<section><h2>Editor da liga</h2><p>Um nome por linha. Compartilhe esta lista com outros técnicos ou cole a deles aqui.</p><textarea id="clubs" rows="8" aria-label="Nomes dos clubes">${teams.join("\n")}</textarea><div class="actions"><button onclick="renameTeams()">Aplicar nomes</button><button onclick="share($('clubs').value)">Compartilhar lista</button></div><p id="hint"></p></section></div>`;
+<section><h2>Editor da liga</h2><p>Um nome por linha. Compartilhe esta lista com outros técnicos ou cole a deles aqui.</p><textarea id="clubs" rows="8" aria-label="Nomes dos clubes">${teams.join("\n")}</textarea><div class="actions"><button onclick="renameTeams()">Aplicar nomes</button><button onclick="share($('clubs').value)">Compartilhar lista</button></div><p id="hint"></p></section>${packSection()}</div>`;
+    }
+    function packSection() {
+      let n = pack ? Object.keys(pack.clubes).length : 0;
+      return `<section><h2>Pacote local de dados</h2><p>Quer nomes, cores, escudos e elenco do seu jeito? Baixe o modelo, preencha e carregue o arquivo. O pacote fica só neste aparelho: o jogo não envia, não publica e não inclui ele no código do save.</p><p class="hint"><span>Nomes e escudos de clubes reais são marcas, e nomes de atletas são direito de imagem deles. O Onze da Casa não traz nenhum. Se você usar, use só para jogar, e não divulgue pacotes com material de terceiros.</span></p>${pack ? `<p>Ativo: <b>${pack.nome}</b> · ${n} clube${n === 1 ? "" : "s"}${pack.elenco.length ? ` · ${pack.elenco.length} nomes de elenco` : ""}</p>` : ""}<input type="file" id="packFile" hidden accept=".json,application/json" aria-label="Arquivo do pacote" onchange="loadPack(this.files[0])"><div class="actions"><button onclick="$('packFile').click()">${pack ? "Trocar pacote" : "Carregar pacote"}</button><button onclick="packTemplate()">Baixar modelo</button>${pack?.elenco.length ? '<button onclick="applyRoster()">Usar nomes no meu elenco</button>' : ""}${pack ? '<button onclick="dropPack()">Remover pacote</button>' : ""}</div><p id="packHint"></p></section>`;
+    }
+    async function loadPack(file) {
+      if (!file) return;
+      try {
+        if (file.size > 3e6) throw new Error("Arquivo grande demais (máximo 3 MB). Use escudos menores.");
+        let raw;
+        try {
+          raw = JSON.parse(await file.text());
+        } catch {
+          throw new Error("O arquivo não é um JSON válido.");
+        }
+        let p = sanitizePack(raw);
+        try {
+          localStorage.setItem(PACK_KEY, JSON.stringify(p));
+        } catch {
+          throw new Error("Sem espaço no navegador para o pacote. Use escudos menores.");
+        }
+        pack = p;
+        refreshTeams();
+        render();
+        toast("Pacote carregado");
+      } catch (err) {
+        if ($("packHint")) $("packHint").textContent = err.message;
+      }
+    }
+    function dropPack() {
+      localStorage.removeItem(PACK_KEY);
+      pack = null;
+      refreshTeams();
+      render();
+      toast("Pacote removido");
+    }
+    function applyRoster() {
+      s.squad.forEach((p, i) => pack.elenco[i] && (p.name = pack.elenco[i]));
+      writeSave();
+      render();
+      toast("Nomes aplicados ao elenco");
+    }
+    function packTemplate() {
+      let m = {
+        formato: "onze-da-casa-pacote/1",
+        nome: "Meu pacote",
+        aviso: "Uso pessoal. Nomes e escudos reais pertencem aos seus donos; não divulgue pacotes com material de terceiros.",
+        ajuda: "clubes: na ordem abaixo (posição = clube original). nome 2-20 letras, números, espaço, ponto ou hífen; sigla 2-3; cor #rrggbb; escudo: imagem PNG/JPG/WEBP em data URL base64 (até ~220 KB) ou null. elenco: até 40 nomes, aplicados ao seu elenco na ordem.",
+        clubes: TEAMS0.map((nome, k) => ({ nome, sigla: BADGES0[k], cor: COLORS0[k], escudo: null })),
+        elenco: [],
+      };
+      let a = document.createElement("a");
+      a.download = "onze-da-casa-pacote-modelo.json";
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(m, null, 2)], { type: "application/json" }));
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     }
     function renameTeams() {
       let a = $("clubs")

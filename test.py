@@ -151,6 +151,29 @@ with sync_playwright() as w:
     with p.expect_download() as d: p.click("#poster") if p.is_visible("#poster") else p.evaluate("poster('Desafio','1 x 0')")
     assert d.value.suggested_filename=="placar.png"
    assert scores[0]==scores[1]
+   # Pacote local: inválido é recusado; válido troca nome, cor e escudo só na tela
+   # (fica fora do save) e some ao remover.
+   import json, tempfile
+   tmp=Path(tempfile.mkdtemp())
+   png='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
+   (tmp/'ruim.json').write_text(json.dumps({'clubes':[{'nome':'<b>x</b>','escudo':'javascript:alert(1)'}]}))
+   (tmp/'bom.json').write_text(json.dumps({'nome':'Teste','clubes':[None,{'nome':'Clube Teste','sigla':'ct','cor':'#123456','escudo':png}],'elenco':['Fulano Teste']}))
+   with p.expect_download() as d: p.click('[onclick="packTemplate()"]')
+   assert len(json.loads(Path(d.value.path()).read_text())['clubes'])==p.evaluate('TEAMS0.length')
+   before=p.evaluate('teams.slice()')
+   p.set_input_files('#packFile',str(tmp/'ruim.json'))
+   p.wait_for_function('document.getElementById("packHint").textContent.includes("inválidos")')
+   assert p.evaluate('teams.join()')==",".join(before) and p.evaluate('localStorage.getItem("onzeCasaPack")')==None
+   p.set_input_files('#packFile',str(tmp/'bom.json'))
+   p.wait_for_function('teams.includes("Clube Teste")')
+   i=p.evaluate('e.perm.indexOf(1)')
+   assert p.evaluate(f'colors[{i}]')=='#123456' and p.evaluate(f'badges[{i}]')=='CT'
+   assert p.evaluate(f'crest({i})').startswith('<img') and 'Clube Teste' not in p.evaluate('JSON.stringify(s)')
+   assert 'Ativo: Teste' in p.inner_text('#app')
+   p.click('[onclick="applyRoster()"]')
+   assert p.evaluate('s.squad[0].name')=='Fulano Teste'
+   p.click('[onclick="dropPack()"]')
+   assert p.evaluate('teams.join()')==",".join(before) and p.evaluate('localStorage.getItem("onzeCasaPack")')==None
  nav('Time')
  for i in range(12):
   p.click('[onclick="play(false)"]')
