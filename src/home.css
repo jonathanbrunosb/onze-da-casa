@@ -1,0 +1,52 @@
+/* Tela inicial do Manda11 (src/home.js). Identidade: azul-marinho + verde-limão. */
+html.homeopen, html.homeopen body { overflow: hidden; }
+#home {
+  position: fixed; inset: 0; z-index: 30; overflow-y: auto; overscroll-behavior: contain;
+  background:
+    radial-gradient(60vmax 40vmax at 50% -8%, #cafb0b26, transparent 70%),
+    radial-gradient(circle at 50% 118%, transparent 0 34vmin, #cafb0b14 34vmin calc(34vmin + 2px), transparent calc(34vmin + 3px)),
+    linear-gradient(180deg, #041226 0%, #06193a 55%, #041226 100%);
+  color: var(--text);
+  padding: max(20px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  animation: hin 0.25s var(--ease);
+}
+@keyframes hin { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { #home { animation: none; } }
+#home .hwrap { min-height: 100%; max-width: 1060px; margin: 0 auto; display: grid; align-content: center; gap: 20px; }
+#home .hbrand { display: grid; justify-items: center; text-align: center; gap: 8px; }
+#home .hword { width: min(300px, 78vw); height: auto; filter: drop-shadow(0 8px 28px #cafb0b33); }
+#home .hbrand p { margin: 0; color: var(--muted); font: italic 800 var(--fs-sm)/1.2 var(--display); letter-spacing: 1.5px; text-transform: uppercase; }
+#home .hmenu { display: grid; gap: 10px; width: 100%; max-width: 480px; justify-self: center; position: static; background: none; border: 0; padding: 0; backdrop-filter: none; }
+#home .hitem {
+  display: grid; grid-template-columns: 44px 1fr 16px; align-items: center; gap: 12px;
+  width: 100%; min-height: 60px; padding: 10px 14px; text-align: left; cursor: pointer;
+  background: #0c223fd9; color: var(--text); border: 1px solid var(--line-strong); border-radius: var(--r-md);
+  font: inherit; transition: border-color 0.15s, transform 0.15s var(--ease), background 0.15s;
+}
+#home .hitem:hover, #home .hitem:focus-visible { border-color: var(--accent); background: #12294a; outline: none; }
+#home .hitem:active { transform: scale(0.985); }
+#home .hico { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: #cafb0b1f; color: var(--accent); }
+#home .hcrest { background: none; }
+#home .htxt { display: grid; gap: 2px; min-width: 0; }
+#home .htxt b { font: italic 900 var(--fs-md)/1.15 var(--display); letter-spacing: 0.3px; overflow-wrap: break-word; }
+#home .htxt small { color: var(--muted); font-size: var(--fs-sm); line-height: 1.3; text-transform: none; letter-spacing: 0; font-weight: 500; }
+#home .htxt .hkick { color: var(--accent); font-size: var(--fs-xs); font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; }
+#home .htxt .hnext { color: var(--text); }
+#home .hchev { color: var(--accent); font-size: 26px; line-height: 1; }
+#home .hcont { border-color: var(--accent); background: linear-gradient(90deg, #cafb0b1c, #0c223fd9 60%); min-height: 84px; }
+#home .hprimary, #home .hprimary:hover, #home .hprimary:focus-visible { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+#home .hprimary:focus-visible { box-shadow: 0 0 0 3px #041226, 0 0 0 5px var(--accent); }
+#home .hprimary .hico { background: #04122622; color: var(--accent-ink); }
+#home .hprimary .htxt small, #home .hprimary .hchev { color: #041226cc; }
+#home .hfoot { text-align: center; color: var(--subtle); font-size: var(--fs-xs); }
+@media (min-width: 900px) {
+  #home .hwrap { grid-template-columns: 1fr 460px; column-gap: 56px; align-items: center; }
+  #home .hbrand { justify-items: start; text-align: left; }
+  #home .hword { width: 460px; }
+  #home .hbrand p { font-size: var(--fs-lg); }
+  #home .hfoot { grid-column: 1 / -1; }
+}
+@media (max-height: 640px) and (max-width: 899px) {
+  #home .hword { width: min(220px, 70vw); }
+  #home .hitem { min-height: 52px; }
+}
