@@ -1267,6 +1267,20 @@
         padding: 0 10px;
       }
     }
+    /* Carreira do técnico (src/career.js) */
+    #careerCard .xpbar { height: 10px; border-radius: 99px; background: var(--line); overflow: hidden; margin: 10px 0 6px; }
+    #careerCard .xpbar span { display: block; height: 100%; background: var(--accent); }
+    #careerCard h3 { margin: 16px 0 8px; }
+    .shelf, .achs { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+    .trophy, .ach { border: 1px solid var(--line); border-radius: 12px; padding: 10px; display: grid; gap: 2px; opacity: 0.55; min-width: 0; }
+    .trophy.on, .ach.on { opacity: 1; border-color: var(--line-strong); }
+    .trophy b { font-size: 1.6rem; color: var(--accent); }
+    .trophy small, .ach small { color: var(--muted); overflow-wrap: anywhere; text-transform: none; letter-spacing: 0; font-size: 0.8rem; }
+    .achmore { margin-top: 10px; }
+    .press { border: 1px solid var(--line-strong); border-radius: 12px; padding: 12px; margin: 10px 0; }
+    .press .actions { flex-wrap: wrap; }
+    .achmore summary { cursor: pointer; color: var(--muted); padding: 8px 0; min-height: 44px; display: flex; align-items: center; }
+    .ach span { font-size: 1.3rem; }
   </style>
   <link rel="stylesheet" href="src/central.css">
   <header class="top">
@@ -1291,6 +1305,8 @@
   <script src="src/market.js"></script>
   <script src="src/sim.js"></script>
   <script src="src/comps.js"></script>
+  <script src="src/career.js"></script>
+  <script src="src/press.js"></script>
   <script>
     // ================= Dados base =================
     const TEAMS0 = [
@@ -1613,7 +1629,7 @@
     // Versão do formato do save. Ao mudar a estrutura de s, incremente e
     // acrescente um passo em migrate().
     // Novidades: o aviso aparece uma vez para quem já tinha carreira salva antes desta versão.
-    const NEWS_VER = 13;
+    const NEWS_VER = 14;
     const SAVE_VERSION = 8,
       CLASSIC_KEY = "onzeCasa2",
       OLD_KEY = "onzeCasa1",
@@ -2143,7 +2159,7 @@
       let missing = s.squad.filter(out),
         tired = s.squad.slice(0, 11).filter((p) => p.energy < 75).length,
         ending = r >= ROUNDS - 5 ? s.squad.filter((p) => p.contract <= 1).length : 0;
-      return `<section class="fixture"><div class="row"><small>Próxima partida</small><small>Rodada ${r + 1} / ${ROUNDS}</small></div><div class="vs">${team(a)}<strong>×</strong>${team(b)}</div><small>${a ? "Fora de casa · " + idArena(e.perm[a]) : idArena(e.perm[0]) + " · " + idCity(e.perm[0])} · 16h00</small><div class="odds" title="Chances estimadas"><i style="width:${w}%;background:var(--good)"></i><i style="width:${d}%;background:var(--fair)"></i><i style="width:${100 - w - d}%;background:var(--bad)"></i></div><div class="row"><small class="t-good">Vitória ${w}%</small><small>Empate ${d}%</small><small class="t-bad">Derrota ${100 - w - d}%</small></div>${tired ? `<p class="hint" style="margin-top:12px"><span>${tired} titular${tired > 1 ? "es" : ""} cansado${tired > 1 ? "s" : ""}.</span><button class="sm" onclick="autoPick();toast('Melhor time escalado');render()">Escalar melhores</button></p>` : ""}${ending ? `<p class="hint" style="margin-top:12px"><span>${ending} contrato${ending > 1 ? "s acabam" : " acaba"} no fim da temporada.</span><button class="sm" onclick="page=1;sortBy='pos';render()">Ver elenco</button></p>` : ""}${missing.length ? `<p class="hint" style="margin-top:12px"><span>Desfalques: ${missing.map((p) => `${p.name} (${p.inj > 0 ? "lesão" : "suspensão"})`).join(", ")}. O assistente escala o substituto.</span></p>` : ""}${s.world && window.ODCKits ? worldKits(a, b) : `<div class="kits"><small>Uniforme</small>${join([colors[0], "#eef2f6"].map((c, k) => `<button class="kit ${s.tac.kit === k ? "on" : ""}" aria-pressed="${s.tac.kit === k}" onclick="s.tac.kit=${k};render()">${shirt(c, "").replace("<svg", '<svg width="34"')}${k ? "Reserva" : "Titular"}</button>`))}</div>`}<div class="cta"><button class="primary" onclick="play(true)">Assistir em 2D</button><button onclick="play(false)">Jogar por lances</button></div></section>`;
+      return `<section class="fixture"><div class="row"><small>Próxima partida</small><small>Rodada ${r + 1} / ${ROUNDS}</small></div><div class="vs">${team(a)}<strong>×</strong>${team(b)}</div><small>${a ? "Fora de casa · " + idArena(e.perm[a]) : idArena(e.perm[0]) + " · " + idCity(e.perm[0])} · 16h00</small><div class="odds" title="Chances estimadas"><i style="width:${w}%;background:var(--good)"></i><i style="width:${d}%;background:var(--fair)"></i><i style="width:${100 - w - d}%;background:var(--bad)"></i></div><div class="row"><small class="t-good">Vitória ${w}%</small><small>Empate ${d}%</small><small class="t-bad">Derrota ${100 - w - d}%</small></div>${tired ? `<p class="hint" style="margin-top:12px"><span>${tired} titular${tired > 1 ? "es" : ""} cansado${tired > 1 ? "s" : ""}.</span><button class="sm" onclick="autoPick();toast('Melhor time escalado');render()">Escalar melhores</button></p>` : ""}${ending ? `<p class="hint" style="margin-top:12px"><span>${ending} contrato${ending > 1 ? "s acabam" : " acaba"} no fim da temporada.</span><button class="sm" onclick="page=1;sortBy='pos';render()">Ver elenco</button></p>` : ""}${missing.length ? `<p class="hint" style="margin-top:12px"><span>Desfalques: ${missing.map((p) => `${p.name} (${p.inj > 0 ? "lesão" : "suspensão"})`).join(", ")}. O assistente escala o substituto.</span></p>` : ""}${s.world && window.ODCKits ? worldKits(a, b) : `<div class="kits"><small>Uniforme</small>${join([colors[0], "#eef2f6"].map((c, k) => `<button class="kit ${s.tac.kit === k ? "on" : ""}" aria-pressed="${s.tac.kit === k}" onclick="s.tac.kit=${k};render()">${shirt(c, "").replace("<svg", '<svg width="34"')}${k ? "Reserva" : "Titular"}</button>`))}</div>`}${window.ODCPress ? ODCPress.card() : ""}<div class="cta"><button class="primary" onclick="play(true)">Assistir em 2D</button><button onclick="play(false)">Jogar por lances</button></div></section>`;
     }
 
     // ================= Telas =================
@@ -2471,6 +2487,7 @@
     function closeDeal(p, fee, wage, how) {
       if (!p || s.squad.length >= squadMax() || s.cash < fee) return;
       cash((how === "luvas" ? "Luvas de " : how === "empréstimo" ? "Empréstimo de " : "Compra de ") + p.name, -fee);
+      if (p.club > 0 || p.club === -2) window.ODCCareer?.unlock("reforco");
       if (p.club > 0) s.world ? worldTake(p) : (e.power[p.club] -= 0.3);
       s.market.splice(s.market.indexOf(p), 1);
       delete p.club;
@@ -2536,6 +2553,7 @@
       if (ok && p) {
         if (!minOk(p)) return toast("Elenco mínimo: 14 atletas e 2 goleiros"), e.offers.splice(i, 0, o), render();
         cash("Venda de " + p.name, o.fee);
+        if (o.fee >= 1000) window.ODCCareer?.unlock("milhao");
         removeFromSquad(p);
         if (o.abroad != null) s.market.push({ ...p, club: -2, abroad: o.abroad, listed: false });
         else if (s.world) worldGive(p, o.club);
@@ -2688,6 +2706,7 @@
       if (winners.length === 1 && !winners[0]) {
         cash("Copa da Costa", 450);
         e.titles++;
+        window.ODCCareer?.title("copa");
         e.rep = Math.min(100, e.rep + 8);
         e.board = Math.min(100, e.board + 10);
         news("A Costa é nossa! Vitória na final da copa.");
@@ -2706,19 +2725,13 @@
       Object.assign(p, { num: freeNum(), contract: 3, wage: wageFor(p.skill), morale: 75 });
       s.squad.push(p);
       cash("Promoção de " + p.name, -80);
+      window.ODCCareer?.unlock("base");
       news(p.name + " sobe para o profissional.");
-      render();
-    }
-    function interview(bold) {
-      e.interview = s.history.length;
-      e.fans = Math.min(100, e.fans + (bold ? 6 : 2));
-      e.bold = bold;
-      news(bold ? `“Vamos vencer o próximo jogo da liga”, promete ${coach()}.` : `“Vamos respeitar o adversário”, diz ${coach()}.`);
       render();
     }
     function pageClub() {
       let wage = s.squad.reduce((t, p) => t + p.wage, 0);
-      return `<div class="two"><div class="stack">${saveCard()}${window.ODCPwa ? ODCPwa.card() : ""}${modeCard()}${boardCard().replace("</section>", `<div class="actions"><button onclick="editCoach()">Editar nome</button><button class="danger" onclick="jobs(false)">Pedir demissão</button></div><p>Ao sair você escolhe entre clubes que aceitam sua reputação. Sair com a diretoria insatisfeita custa reputação.</p></section>`)}<section><h2>Financeiro</h2><div class="kpis" style="margin-top:12px"><div class="kpi"><small>Folha por rodada</small><b>${short(wage)}</b></div><div class="kpi"><small>Patrocínio</small><b>${short(income(20 + Math.floor(e.fans / 5)))}</b></div></div><table>${join(e.ledger.slice(0, 10).map(([n, v]) => `<tr><td></td><td>${n}</td><td class="${v > 0 ? "t-good" : "t-low"}">${money(v)}</td></tr>`))}</table></section><section><h2>Patrimônio</h2><p>${idArena(e.perm[0])} · ${s.world?.clubs[e.perm[0]]?.capacity ? Math.round(s.world.clubs[e.perm[0]].capacity / 1000) + " mil lugares (capacidade real)" : 10 + e.stadium * 3 + " mil lugares"}. + R$ 30 mil por nível em jogos da liga em casa.</p><p>CT nível ${e.ct} · Reduz o desgaste e acelera a evolução de jovens e da base.</p><div class="actions">${join(["stadium", "ct"].map((k, i) => `<button onclick="invest('${k}')" ${s.cash < 300 || e[k] >= 3 ? "disabled" : ""}>${i ? "CT" : "Estádio"} · ${e[k] >= 3 ? "Máximo" : "R$ 300 mil"}</button>`))}</div></section></div><div class="stack"><section><h2>Categorias de base</h2><p>Os jovens treinam a cada rodada até o potencial. A seleção se renova em janeiro.</p><div class="list">${join(e.kids.map((p, i) => `<div class="item">${posTag(p.pos)}<span><span class="name">${p.name}</span><span class="meta">${p.age} anos · POT ${potRange(p)}</span></span><span class="right">${ovr(p.skill)}<button class="sm" onclick="promote(${i})" ${s.cash < 80 || s.squad.length >= squadMax() ? "disabled" : ""}>Promover · R$ 80 mil</button></span></div>`)) || '<p class="empty">Nova turma em janeiro.</p>'}</div></section><section><small>Imprensa · Aprovação ${e.fans}%</small><h1>Voz da Torcida</h1>${e.interview !== s.history.length && s.history.length < ROUNDS ? '<p>O que esperar da próxima rodada? Prometer vitória atrai torcida, mas custa 12 pontos de apoio se o time tropeçar.</p><div class="actions"><button onclick="interview(true)">Vamos vencer!</button><button onclick="interview(false)">Um jogo por vez</button></div>' : ""}${join(e.news.map((n) => "<p>" + n + "</p>"))}</section></div></div>`;
+      return `<div class="two"><div class="stack">${saveCard()}${window.ODCPwa ? ODCPwa.card() : ""}${modeCard()}${boardCard().replace("</section>", `<div class="actions"><button onclick="editCoach()">Editar nome</button><button class="danger" onclick="jobs(false)">Pedir demissão</button></div><p>Ao sair você escolhe entre clubes que aceitam sua reputação. Sair com a diretoria insatisfeita custa reputação.</p></section>`)}<section><h2>Financeiro</h2><div class="kpis" style="margin-top:12px"><div class="kpi"><small>Folha por rodada</small><b>${short(wage)}</b></div><div class="kpi"><small>Patrocínio</small><b>${short(income(20 + Math.floor(e.fans / 5)))}</b></div></div><table>${join(e.ledger.slice(0, 10).map(([n, v]) => `<tr><td></td><td>${n}</td><td class="${v > 0 ? "t-good" : "t-low"}">${money(v)}</td></tr>`))}</table></section><section><h2>Patrimônio</h2><p>${idArena(e.perm[0])} · ${s.world?.clubs[e.perm[0]]?.capacity ? Math.round(s.world.clubs[e.perm[0]].capacity / 1000) + " mil lugares (capacidade real)" : 10 + e.stadium * 3 + " mil lugares"}. + R$ 30 mil por nível em jogos da liga em casa.</p><p>CT nível ${e.ct} · Reduz o desgaste e acelera a evolução de jovens e da base.</p><div class="actions">${join(["stadium", "ct"].map((k, i) => `<button onclick="invest('${k}')" ${s.cash < 300 || e[k] >= 3 ? "disabled" : ""}>${i ? "CT" : "Estádio"} · ${e[k] >= 3 ? "Máximo" : "R$ 300 mil"}</button>`))}</div></section></div><div class="stack">${window.ODCCareer ? careerCard() : ""}<section><h2>Categorias de base</h2><p>Os jovens treinam a cada rodada até o potencial. A seleção se renova em janeiro.</p><div class="list">${join(e.kids.map((p, i) => `<div class="item">${posTag(p.pos)}<span><span class="name">${p.name}</span><span class="meta">${p.age} anos · POT ${potRange(p)}</span></span><span class="right">${ovr(p.skill)}<button class="sm" onclick="promote(${i})" ${s.cash < 80 || s.squad.length >= squadMax() ? "disabled" : ""}>Promover · R$ 80 mil</button></span></div>`)) || '<p class="empty">Nova turma em janeiro.</p>'}</div></section><section><small>Imprensa · Aprovação ${e.fans}%</small><h1>Voz da Torcida</h1>${ODCPress.card()}${join(e.news.map((n) => "<p>" + n + "</p>"))}</section></div></div>`;
     }
 
     // ================= Carreira do técnico =================
@@ -2963,6 +2976,7 @@
         gone.push(p.name + " sobe da base para completar o elenco");
       }
       let moves = swapDivisions(order);
+      window.ODCCareer?.season(moves.me > 0);
       let [lo, hi] = s.world ? s.world.range[e.div] : RANGE[e.div],
         [lo2, hi2] = s.world ? s.world.range[3 - e.div] || [50, 90] : RANGE[3 - e.div];
       e.power = e.power.map((v, i) => (i ? clamp(v + rnd(-2, 2), lo, hi) : v));
@@ -3033,6 +3047,7 @@
       if (s.history.length === ROUNDS && ranking()[0].i === 0) {
         cash("Campeão da liga", income(750));
         e.titles++;
+        window.ODCCareer?.title("liga");
       }
       toast("Rodada de folga simulada");
       render();
@@ -3783,6 +3798,7 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
           if (m === 90 && s.history.length === ROUNDS && ranking()[0].i === 0) {
             cash("Campeão da liga", income(750));
             e.titles++;
+            window.ODCCareer?.title("liga");
           }
           boardAfterMatch(win, draw0);
           genOffers();
@@ -3807,6 +3823,7 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
           }
         }
         if (career) {
+          window.ODCCareer?.match(win, draw0, [score[me], score[ai]]);
           // Quem cumpriu suspensão (não jogou) é liberado; lesionados se recuperam
           // uma rodada por jogo, e o CT nível 2+ acelera.
           s.squad.forEach((p) => {
@@ -3875,7 +3892,7 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
     }
     function whatsNew() {
       modal.className = "";
-      modal.innerHTML = `<small>Atualização do jogo</small><h1>Novidades no Onze da Casa</h1>${e.news[0]?.includes("ampliada") ? `<p class="hint"><span>${e.news[0]}</span></p>` : ""}<h3>Instale no celular</h3><p>O Onze da Casa agora é um aplicativo instalável: abre em tela cheia pelo ícone e funciona sem internet depois da primeira visita. Veja como instalar em Clube.</p><h3>Estadual e Copa Continental</h3><p>Em Torneios: o Estadual da Costa (6 clubes, turno único e final) e, para quem termina entre os 4 da Série A ou ganha a Copa da Costa, a Copa Continental contra clubes do exterior, com grupo, semifinal e final. Jogue quando quiser na temporada; o que faltar é simulado na virada do ano.</p><h3>Ranking online e duelos verificados</h3><p>Novo atalho Ranking: escolha um apelido, jogue o desafio do dia valendo ranking e chame amigos para duelos. O servidor refaz a partida com as suas posturas e confere o placar. Uma tentativa por desafio.</p><h3>Mercado com negociação</h3><p>Negocie de verdade: o clube pede um valor, você faz a proposta e ele aceita, contrapropõe ou encerra a conversa. Depois, o salário com o atleta. Peça empréstimos até o fim da temporada, responda propostas pedindo mais e acompanhe as transferências entre clubes e com o exterior.</p><h3>Partida 2D mais viva</h3><p>Os atletas correm de verdade: o time sobe e recua com a bola, o mais próximo pressiona, a bola vai de pé em pé com passes e lançamentos, o goleiro reage ao chute e quem marca corre para comemorar. O placar não muda por assistir em 2D.</p><h3>Base mundial (opcional)</h3><p>Nova carreira mundial em Clube: escolha temporada, país, competição e clube de uma base instalada no seu aparelho, com calendário, regras de desempate e folgas da edição. Vem com uma base de demonstração fictícia. Sua carreira clássica continua salva à parte.</p><h3>Ligas nacionais de 16 clubes</h3><p>Série A (Liga do Sol) e Série B (Liga da Brisa), com 16 clubes cada e 30 rodadas em turno e returno. Os 4 últimos da A caem e os 4 primeiros da B sobem. Veja as zonas na tabela e a outra divisão em Torneios.</p><h3>Lesões, suspensões e assistente do banco</h3><p>Faltas podem lesionar; vermelho e 3 amarelos suspendem. O assistente substitui quem se machuca e cobre os desfalques antes do jogo. Status em Elenco.</p><h3>Copa da Costa com oitavas e pênaltis</h3><p>Empate vai para a disputa de pênaltis com os seus cobradores e o seu goleiro.</p><h3>Artilharia e galeria de temporadas</h3><p>Em Torneios: gols, amarelos e o histórico de cada temporada.</p><h3>Clubes e escudos próprios</h3><p>32 clubes fictícios de cidades brasileiras, com escudos e cores originais, já vêm no jogo. Nomes reais só por pacote local, em Social.</p><div class="actions"><button class="primary" id="newsGo">Ver Torneios</button><button class="ghost" id="newsOk">Fechar</button></div>`;
+      modal.innerHTML = `<small>Atualização do jogo</small><h1>Novidades no Onze da Casa</h1>${e.news[0]?.includes("ampliada") ? `<p class="hint"><span>${e.news[0]}</span></p>` : ""}<h3>Coletivas de imprensa</h3><p>Antes de cada rodada, a imprensa pergunta sobre o momento do clube: sequência ruim, liderança, artilheiro, diretoria ou adversário forte. Cada resposta mexe com torcida, diretoria e moral do elenco.</p><h3>Carreira do técnico</h3><p>Vitórias, títulos e conquistas dão experiência. Suba da Licença C até Lenda do banco e ganhe benefícios reais: mais paciência nas negociações, salários menores e diretoria mais paciente. A sala de troféus e as 18 conquistas ficam em Clube.</p><h3>Instale no celular</h3><p>O Onze da Casa agora é um aplicativo instalável: abre em tela cheia pelo ícone e funciona sem internet depois da primeira visita. Veja como instalar em Clube.</p><h3>Estadual e Copa Continental</h3><p>Em Torneios: o Estadual da Costa (6 clubes, turno único e final) e, para quem termina entre os 4 da Série A ou ganha a Copa da Costa, a Copa Continental contra clubes do exterior, com grupo, semifinal e final. Jogue quando quiser na temporada; o que faltar é simulado na virada do ano.</p><h3>Ranking online e duelos verificados</h3><p>Novo atalho Ranking: escolha um apelido, jogue o desafio do dia valendo ranking e chame amigos para duelos. O servidor refaz a partida com as suas posturas e confere o placar. Uma tentativa por desafio.</p><h3>Mercado com negociação</h3><p>Negocie de verdade: o clube pede um valor, você faz a proposta e ele aceita, contrapropõe ou encerra a conversa. Depois, o salário com o atleta. Peça empréstimos até o fim da temporada, responda propostas pedindo mais e acompanhe as transferências entre clubes e com o exterior.</p><h3>Partida 2D mais viva</h3><p>Os atletas correm de verdade: o time sobe e recua com a bola, o mais próximo pressiona, a bola vai de pé em pé com passes e lançamentos, o goleiro reage ao chute e quem marca corre para comemorar. O placar não muda por assistir em 2D.</p><h3>Base mundial (opcional)</h3><p>Nova carreira mundial em Clube: escolha temporada, país, competição e clube de uma base instalada no seu aparelho, com calendário, regras de desempate e folgas da edição. Vem com uma base de demonstração fictícia. Sua carreira clássica continua salva à parte.</p><h3>Ligas nacionais de 16 clubes</h3><p>Série A (Liga do Sol) e Série B (Liga da Brisa), com 16 clubes cada e 30 rodadas em turno e returno. Os 4 últimos da A caem e os 4 primeiros da B sobem. Veja as zonas na tabela e a outra divisão em Torneios.</p><h3>Lesões, suspensões e assistente do banco</h3><p>Faltas podem lesionar; vermelho e 3 amarelos suspendem. O assistente substitui quem se machuca e cobre os desfalques antes do jogo. Status em Elenco.</p><h3>Copa da Costa com oitavas e pênaltis</h3><p>Empate vai para a disputa de pênaltis com os seus cobradores e o seu goleiro.</p><h3>Artilharia e galeria de temporadas</h3><p>Em Torneios: gols, amarelos e o histórico de cada temporada.</p><h3>Clubes e escudos próprios</h3><p>32 clubes fictícios de cidades brasileiras, com escudos e cores originais, já vêm no jogo. Nomes reais só por pacote local, em Social.</p><div class="actions"><button class="primary" id="newsGo">Ver Torneios</button><button class="ghost" id="newsOk">Fechar</button></div>`;
       let done = (go) => {
         e.newsSeen = NEWS_VER;
         modal.close();

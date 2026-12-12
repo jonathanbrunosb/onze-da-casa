@@ -126,8 +126,8 @@ with sync_playwright() as w:
    p.screenshot(path='Mercado.png',full_page=True)
   if name=='Clube':
    p.get_by_text('Promover',exact=False).first.click()
-   p.get_by_text('Vamos vencer!').click()
-   assert 'promete Jonas Prado' in p.evaluate('s.extra.news[0]')
+   p.locator('#pressCard button',has_text='promessa').first.click()
+   assert 'Jonas Prado' in p.evaluate('s.extra.news[0]') and p.evaluate('s.extra.bold')
    p.get_by_text('Editar nome').click()
    p.fill('#coachEdit','Jonas')
    p.get_by_text('Salvar nome').click()

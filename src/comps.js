@@ -187,6 +187,7 @@ function finishKnockout(c, won) {
     if (won) {
       cash(STATE_NAME + " · título", income(250));
       e.titles++;
+      window.ODCCareer?.title("st");
       e.rep = Math.min(100, e.rep + 4);
       e.fans = Math.min(100, e.fans + 6);
     }
@@ -202,6 +203,7 @@ function finishKnockout(c, won) {
   if (won) {
     cash(CONT_NAME + " · título", income(900));
     e.titles++;
+    window.ODCCareer?.title("cn");
     e.rep = Math.min(100, e.rep + 12);
     e.board = Math.min(100, e.board + 12);
     news(`${teams[0]} é campeão da ${CONT_NAME}!`);

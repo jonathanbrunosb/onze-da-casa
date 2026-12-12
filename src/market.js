@@ -44,7 +44,8 @@ function talkOf(p) {
   let t = e.talks[p.id];
   if (!t || t.r !== r) {
     let res = askFor(p);
-    t = e.talks[p.id] = { r, res, ask: roundTo(res * 1.25), pat: 3, log: [], stage: "fee" };
+    let pat = 3 + (window.ODCCareer?.perk(1) ? 1 : 0);
+    t = e.talks[p.id] = { r, res, ask: roundTo(res * 1.25), first: roundTo(res * 1.25), pat, max: pat, log: [], stage: "fee" };
   }
   return t;
 }
@@ -73,7 +74,7 @@ function talk(id) {
   } else {
     let sug = [roundTo(t.ask * 0.8), roundTo((t.ask + t.res * 0.9) / 2), t.ask].filter((v, i, a) => a.indexOf(v) === i);
     body =
-      `<p>${seller} pede <b>${short(t.ask)}</b> por ${p.name} (valor de mercado ${short(value(p))}). Paciência: ${"●".repeat(Math.max(0, t.pat))}${"○".repeat(3 - Math.max(0, t.pat))}</p>` +
+      `<p>${seller} pede <b>${short(t.ask)}</b> por ${p.name} (valor de mercado ${short(value(p))}). Paciência: ${"●".repeat(Math.max(0, t.pat))}${"○".repeat((t.max || 3) - Math.max(0, t.pat))}</p>` +
       `<label class="tfield"><span>Sua proposta (mil)</span><input id="bid" type="number" inputmode="numeric" min="10" step="10" value="${sug[0]}" aria-label="Sua proposta"></label>` +
       `<div class="actions">${sug.map((v) => `<button class="sm" onclick="$('bid').value=${v}">${short(v)}</button>`).join("")}<button class="primary" onclick="talkBid('${p.id}')">Enviar proposta</button></div>` +
       `<p class="tip">Proposta muito baixa irrita o clube. Pagando a pedida, fecha na hora.</p>`;
@@ -86,6 +87,8 @@ function talk(id) {
   if (!modal.open) modal.showModal();
 }
 
+// Pedida salarial; com a Licença A da carreira, atletas aceitam 10% a menos.
+const askWage = (p) => Math.max(p.wage, Math.round(wageFor(p.skill) * (isAbroad(p) ? 1.25 : 1.1) * (window.ODCCareer?.perk(2) ? 0.9 : 1)));
 function talkBid(id) {
   let p = s.market.find((q) => q.id === id),
     t = p && talkOf(p),
@@ -96,7 +99,7 @@ function talkBid(id) {
   if (bid >= t.ask) {
     t.fee = bid;
     t.stage = "wage";
-    t.wage = Math.max(p.wage, Math.round(wageFor(p.skill) * (isAbroad(p) ? 1.25 : 1.1)));
+    t.wage = askWage(p);
     t.log.push(["eles", "Negócio fechado. Fale com o atleta."]);
   } else if (bid < t.res * 0.7) {
     t.pat -= 2;
@@ -108,7 +111,7 @@ function talkBid(id) {
     if (bid >= t.res && Math.random() < 0.35) {
       t.fee = bid;
       t.stage = "wage";
-      t.wage = Math.max(p.wage, Math.round(wageFor(p.skill) * (isAbroad(p) ? 1.25 : 1.1)));
+      t.wage = askWage(p);
       t.log.push(["eles", "Aceitamos. Fale com o atleta."]);
     } else t.log.push(["eles", t.pat > 0 ? `Por ${short(t.ask)} a gente conversa.` : `Última palavra: ${short(t.ask)}.`]);
   }
@@ -136,6 +139,7 @@ function talkWage(id, f) {
   }
   if (s.cash < t.fee) return toast("Caixa insuficiente");
   delete e.talks[p.id];
+  if (t.first && t.fee < t.first) window.ODCCareer?.unlock("negociador");
   closeDeal(p, t.fee, t.wage, "compra");
 }
 

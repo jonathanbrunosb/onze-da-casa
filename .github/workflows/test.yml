@@ -31,4 +31,6 @@ jobs:
       - run: python tests/test_online.py
       - run: python tests/test_comps.py
       - run: python tests/test_pwa.py
+      - run: python tests/test_career.py
+      - run: python tests/test_press.py
       - run: git diff --exit-code public/world/demo-pack.js
