@@ -31,7 +31,23 @@ with sync_playwright() as w:
  p.press('#coachNew','Enter')
  assert p.evaluate('s.extra.coach')=='Jonas Prado'
  assert 'JONAS PRADO' in p.inner_text('.club').upper() and not p.is_visible('#coachNew')
+ # Painel tático: tudo salvo no save e refletido no campo
+ p.select_option('select[aria-label="Estilo de jogo"]','4')
+ p.select_option('select[aria-label="Marcação"]','2')
+ p.select_option('select[aria-label="Concentrar ataques"]','1')
+ fk=p.evaluate('s.squad[9].id'); cap=p.evaluate('s.squad[2].id')
+ p.select_option('select[aria-label="Cobrança de faltas"]',fk)
+ p.select_option('select[aria-label="Capitão"]',cap)
+ p.get_by_text('Reserva',exact=True).click()
+ tac=p.evaluate('s.tac')
+ assert tac['style']==4 and tac['mark']==2 and tac['focus']==1 and tac['fk']==fk and tac['cap']==cap and tac['kit']==1,tac
+ assert p.evaluate('roleIdx("fk")')==9 and p.evaluate('roleIdx("cap")')==2
+ assert p.locator('.player').nth(2).locator('.badge').inner_text()=='C'
+ # Seleção automática refaz o time antes do jogo
+ p.select_option('select[aria-label="Seleção automática"]','1')
+ p.evaluate('[s.squad[5],s.squad[14]]=[s.squad[14],s.squad[5]];render()')
  p.click('.fixture .primary')
+ assert p.evaluate('s.squad.slice(0,11).map(q=>q.id).join()')==p.evaluate('(()=>{let a=s.squad.slice();autoPick();let r=s.squad.slice(0,11).map(q=>q.id).join();s.squad=a;return r})()')
  p.click('#speed')
  p.wait_for_timeout(2470)
  p.locator('dialog').screenshot(path='Partida.png')
@@ -39,6 +55,46 @@ with sync_playwright() as w:
  p.click('#pause')
  end()
  assert p.evaluate('s.squad.slice(0,11).every(q=>q.apps===1)'),'jogos dos titulares não contados'
+ # Tática no meio do jogo: pausa, muda o estilo, substitui; desgaste proporcional aos minutos
+ p.click('.fixture .primary')
+ p.wait_for_function('parseInt(document.querySelector("#clock").textContent)>=2',timeout=8000)
+ p.click('#tacbtn')
+ assert p.is_visible('#midtac')
+ clock=p.inner_text('#clock'); p.wait_for_timeout(1300)
+ assert p.inner_text('#clock')==clock,'jogo não pausou com o painel aberto'
+ p.select_option('select[aria-label="Estilo de jogo ao vivo"]','0')
+ assert p.evaluate('s.tac.style')==0
+ p.select_option('select[aria-label="Marcação ao vivo"]','0')
+ out_id=p.evaluate('s.squad[5].id'); in_id=p.evaluate('s.squad[11].id')
+ en=p.evaluate('Object.fromEntries(s.squad.map(q=>[q.id,q.energy]))')
+ apps=p.evaluate('Object.fromEntries(s.squad.map(q=>[q.id,q.apps]))')
+ p.select_option('#subOut','5'); p.select_option('#subIn','11'); p.click('#subGo')
+ assert p.evaluate('s.squad[5].id')==in_id and p.evaluate('s.squad[11].id')==out_id
+ assert '4 DE 5' in p.inner_text('#midtac').upper()
+ assert in_id not in p.evaluate('[...document.querySelectorAll("#subIn option")].map(o=>s.squad[o.value].id)')
+ p.screenshot(path='TaticaAoVivo.png')
+ p.click('#tacback')
+ assert not p.is_visible('#midtac') and p.inner_text('#pause')=='Pausar'
+ tick_log=p.inner_text('#ticker')
+ assert '🔁' in tick_log and '📋' in tick_log
+ end()
+ after=p.evaluate('Object.fromEntries(s.squad.map(q=>[q.id,[q.energy,q.apps]]))')
+ assert after[out_id][1]==apps[out_id]+1 and after[in_id][1]==apps[in_id]+1,'entrou/saiu sem contar jogo'
+ assert en[out_id]-after[out_id][0]<=1,'quem saiu cedo cansou como titular'
+ assert en[in_id]-after[in_id][0]>=2,'quem entrou não cansou'
+ # Gravar jogo: salvar explícito, exportar código e carregar de volta
+ nav('Clube')
+ p.get_by_text('Salvar jogo',exact=True).click()
+ assert 'Jogo salvo' in p.inner_text('#toast')
+ code=p.evaluate('exportCode()'); cash=p.evaluate('s.cash')
+ assert code.startswith('ODC1.')
+ p.evaluate('s.cash=1;render()')
+ p.get_by_text('Carregar jogo',exact=True).click()
+ p.fill('#saveCode','lixo'); p.click('#saveLoad')
+ assert 'inválido' in p.inner_text('#saveHint')
+ p.fill('#saveCode',code); p.click('#saveLoad')
+ assert p.evaluate('s.cash')==cash and p.evaluate('JSON.parse(localStorage["onzeCasa1.bak"]).cash')==1
+ nav('Time')
 
  # Escalação: dois toques trocam titular e reserva; "Escalar melhores" respeita o gol
  first=p.evaluate('s.squad[5].name'); bench=p.evaluate('s.squad[12].name')
@@ -96,7 +152,7 @@ with sync_playwright() as w:
     assert d.value.suggested_filename=="placar.png"
    assert scores[0]==scores[1]
  nav('Time')
- for i in range(13):
+ for i in range(12):
   p.click('[onclick="play(false)"]')
   if i==0:
    p.click('#flip')
@@ -113,6 +169,11 @@ with sync_playwright() as w:
  p.reload()
  assert p.evaluate('new Set(s.history.flat().map(g=>g.slice(0,2).join("-"))).size')==56
  ages=p.evaluate('s.squad.map(q=>q.id+":"+q.age)')
+ # Ao reabrir, a carreira salva aparece com resumo e botão de continuar
+ assert 'BEM-VINDO DE VOLTA, JONAS' in p.inner_text('#resume').upper() and '14 DE 14' in p.inner_text('#resume').upper()
+ p.screenshot(path='Continuar.png')
+ p.get_by_text('Continuar carreira').click()
+ assert not p.is_visible('#resume')
  p.click('.fixture button')
  assert 'TEMPORADA 2028' in p.inner_text('header').upper()
  assert p.is_visible('dialog[open]') and 'RESUMO DA TEMPORADA' in p.inner_text('dialog').upper()
@@ -121,7 +182,7 @@ with sync_playwright() as w:
   for old in ages:
    if old.split(':')[0]==pair.split(':')[0]:
     assert int(pair.split(':')[1])==int(old.split(':')[1])+1,'idade não avançou'
- assert p.evaluate('JSON.parse(localStorage.onzeCasa1).version')==3
+ assert p.evaluate('JSON.parse(localStorage.onzeCasa1).version')==4
  board=p.evaluate('s.extra.board')
  old=p.evaluate('teams[0]')
  p.locator('dialog .primary').click()
@@ -156,7 +217,8 @@ with sync_playwright() as w:
  q=boot(v2)
  assert 'TEMPORADA 2029' in q.inner_text('header').upper(),'save v2 perdido'
  d=q.evaluate('JSON.parse(localStorage.onzeCasa1)')
- assert d['version']==3 and 'bank' not in d
+ assert d['version']==4 and 'bank' not in d and d['tac']['style']==2 and 'mood' not in d
+ assert all(x['foot'] in 'DEA' for x in d['squad'])
  assert all(k in d['squad'][0] for k in ('id','age','pot','wage','contract','att','morale'))
  assert any(m['name']=='Livre' and m['club']==-1 for m in d['market']),'banco v2 não virou agente livre'
  assert d['extra']['titles']==2 and d['extra']['stadium']==2
@@ -164,7 +226,7 @@ with sync_playwright() as w:
  q.close()
  q=boot(p.evaluate('(()=>{let d=JSON.parse(localStorage.onzeCasa1);delete d.version;return JSON.stringify(d)})()'))
  assert 'TEMPORADA 2028' in q.inner_text('header').upper(),'save v1 perdido'
- assert q.evaluate('JSON.parse(localStorage.onzeCasa1).version')==3
+ assert q.evaluate('JSON.parse(localStorage.onzeCasa1).version')==4
  q.close()
  q=boot('{quebrado')
  assert q.evaluate('localStorage["onzeCasa1.bak"]')=='{quebrado'
@@ -174,9 +236,35 @@ with sync_playwright() as w:
  assert q.evaluate('localStorage.onzeCasa1')=='{"version":99,"year":2040}'
  assert 'versão mais nova' in q.inner_text('footer')
  q.close()
+ # Outro aparelho/endereço: navegador vazio carrega a carreira pelo código
+ code=p.evaluate('exportCode()')
+ q=boot(None)
+ assert not q.is_visible('#resume')
+ q.evaluate('page=4;render()')
+ q.get_by_text('Carregar jogo',exact=True).click()
+ q.fill('#saveCode',code); q.click('#saveLoad')
+ assert q.evaluate('teams[0]')==p.evaluate('teams[0]') and q.evaluate('s.year')==p.evaluate('s.year')
+ assert 'JONAS' in q.inner_text('.club').upper()
+ q.close()
  # Link de desafio abre direto na aba Social com o código preenchido
  q=b.new_page(); q.goto(URL+'?desafio=4242')
  assert q.input_value('#seed')=='4242'
+ q.close()
+ # Efeitos no motor (estatísticos, com semente): marcação pesada gera mais cartões e
+ # cansa mais; laterais geram mais finalizações; capitão segura a moral na derrota.
+ q=b.new_page(); q.add_init_script(SEED); q.goto(URL); q.on('pageerror',lambda e:errors.append(str(e)))
+ stats=q.evaluate('''(()=>{let snap=JSON.stringify(s),out={};
+  for(let [k,tac] of [["leve",{mark:0}],["pesada",{mark:2}],["meio",{focus:0}],["lat",{focus:1}]]){
+   let cards=0,shots=0,energy=0;
+   for(let n=0;n<40;n++){s=JSON.parse(snap);e=s.extra;Object.assign(s.tac,tac);
+    let me=fixture(0)[0].indexOf(0);play(false);$("skip").onclick();
+    let t=$("stats").textContent.match(/[0-9]+ × [0-9]+/g).map(x=>x.split(" × ").map(Number));
+    shots+=t[0][me];cards+=t[1][me]+t[2][me];energy+=s.squad[1].energy;modal.close();}
+   out[k]={cards,shots,energy};}
+  s=JSON.parse(snap);e=s.extra;return out})()''')
+ assert stats['pesada']['cards']>stats['leve']['cards'],stats
+ assert stats['pesada']['energy']<stats['leve']['energy'],stats
+ assert stats['lat']['shots']>stats['meio']['shots'],stats
  q.close()
  assert not errors,errors
  print('ok')
