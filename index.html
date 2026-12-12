@@ -1239,6 +1239,7 @@
   <script src="src/motion.js"></script>
   <script src="src/market.js"></script>
   <script src="src/sim.js"></script>
+  <script src="src/comps.js"></script>
   <script>
     // ================= Dados base =================
     const TEAMS0 = [
@@ -1561,7 +1562,7 @@
     // Versão do formato do save. Ao mudar a estrutura de s, incremente e
     // acrescente um passo em migrate().
     // Novidades: o aviso aparece uma vez para quem já tinha carreira salva antes desta versão.
-    const NEWS_VER = 11;
+    const NEWS_VER = 12;
     const SAVE_VERSION = 8,
       CLASSIC_KEY = "onzeCasa2",
       OLD_KEY = "onzeCasa1",
@@ -2590,7 +2591,7 @@
           return `<div class="cal ${k === r ? "now" : ""}"><small>${k + 1}ª</small><span class="h">${teams[a]} ${crest(a, 18)}</span><b class="lime">${x ?? ""} × ${y ?? ""}</b><span>${crest(b, 18)} ${teams[b]}</span>${res ? `<span class="res ${res}">${res}</span>` : "<span></span>"}</div>`;
         }),
       );
-      return `<div class="two"><div class="stack">${table(true)}<section><h2>Calendário</h2>${cal}</section></div><div class="stack">${cupPanel()}${scorers()}${otherCard()}<section><small>Galeria do técnico</small><h1>${e.titles} título${e.titles === 1 ? "" : "s"}</h1><p>Conclua a copa e a liga para virar a temporada.</p>${seasonsTable()}</section></div></div>`;
+      return `<div class="two"><div class="stack">${table(true)}<section><h2>Calendário</h2>${cal}</section></div><div class="stack">${s.world ? "" : compCard("st") + compCard("cn")}${cupPanel()}${scorers()}${otherCard()}<section><small>Galeria do técnico</small><h1>${e.titles} título${e.titles === 1 ? "" : "s"}</h1><p>Conclua a copa e a liga para virar a temporada.</p>${seasonsTable()}</section></div></div>`;
     }
     function otherCard() {
       let o = e.other,
@@ -2604,7 +2605,7 @@
     function seasonsTable() {
       let a = e.seasons || [];
       if (!a.length) return '<p class="empty">O histórico de temporadas começa na primeira virada de ano.</p>';
-      return `<table><tr><th>Ano</th><th>Clube</th><th>Liga</th><th>Copa</th><th>Artilheiro</th></tr>${join(a.map((x) => `<tr><td>${x.year}</td><td>${x.club}</td><td class="${x.champ ? "t-top" : x.rank <= x.goal ? "t-good" : "t-low"}">${x.rank}º ${x.lg || (x.div === 2 ? "B" : "A")}${x.champ ? " 🏆" : ""}</td><td>${x.cup}</td><td>${x.top}</td></tr>`))}</table>`;
+      return `<table><tr><th>Ano</th><th>Clube</th><th>Liga</th><th>Copa</th><th>Artilheiro</th></tr>${join(a.map((x) => `<tr><td>${x.year}</td><td>${x.club}</td><td class="${x.champ ? "t-top" : x.rank <= x.goal ? "t-good" : "t-low"}">${x.rank}º ${x.lg || (x.div === 2 ? "B" : "A")}${x.champ ? " 🏆" : ""}</td><td>${x.cup}${x.st && x.st !== "—" ? `<br><small>Est.: ${x.st}</small>` : ""}${x.cn ? `<br><small>Cont.: ${x.cn}</small>` : ""}</td><td>${x.top}</td></tr>`))}</table>`;
     }
     function cup() {
       if (e.cup.includes(0)) play(true, "cup");
@@ -2852,6 +2853,8 @@
         up = [],
         down = [],
         gone = [];
+      // Estadual e continental: completa o que faltar e define a vaga para o próximo ano.
+      let extra = compsSeasonEnd(rank);
       e.board = clamp(e.board + (met ? 15 : -(rank - e.goal) * 5) + (champ ? 10 : 0), 0, 100);
       e.rep = clamp(e.rep + (champ ? 15 : met ? 5 : -3), 0, 100);
       let lost = e.board <= 10;
@@ -2864,6 +2867,8 @@
         goal,
         champ,
         cup: e.cupRes || "—",
+        st: extra.st,
+        cn: extra.cn,
         top: top && top.goals ? `${top.name} (${top.goals})` : "—",
         pts: ranking().find((t) => !t.i).p,
         lg: s.world ? divLabel(e.div) : undefined,
@@ -3182,9 +3187,11 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
     // ================= Partida =================
     function play(visual, mode = "league", code = "", opts = {}) {
       let normal = mode === "league",
-        career = normal || mode === "cup",
+        // "extra": estadual e continental (src/comps.js). Adversário fora da liga em opts.vs.
+        vs = mode === "extra" ? opts.vs : null,
+        career = normal || mode === "cup" || !!vs,
         local = mode === "local";
-      let ids = normal ? myGame(s.history.length) : [0, mode === "cup" ? e.cup[1] : 2];
+      let ids = normal ? myGame(s.history.length) : [0, mode === "cup" ? e.cup[1] : vs ? 99 : 2];
       if (!ids) return restRound();
       let seed = Number(code),
         // Modo mundial: semente fixa por carreira, temporada e rodada. O mesmo jogo, com as
@@ -3232,8 +3239,9 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
       const liveStrength = () =>
         Math.round(s.squad.slice(0, 11).reduce((t, p, j) => t + (red[me].includes(j) ? 0 : at({ ...p, energy: tired(p) }, positions()[j][2])), 0) / (11 - red[me].length || 1));
       const label = opts.label || (normal ? leagueName() + " • R" + (s.history.length + 1) : local ? "Duelo local" : code ? "Desafio " + code : "Copa da Costa");
-      const names2 = ids.map((i) => teams[i]);
-      const strength = ids.map((i) => (!career ? 76 : i ? e.power[i] : teamStrength()));
+      const names2 = ids.map((i) => (vs && i === 99 ? vs.name : teams[i]));
+      const strength = ids.map((i) => (!career ? 76 : vs && i === 99 ? vs.power : i ? e.power[i] : teamStrength()));
+      const crest2 = (i, w) => (vs && i === 99 ? vs.crest : crest(i, w));
       const picker = (i) =>
         career && i === me
           ? '<button id="tacbtn" class="primary">Tática e substituições</button>'
@@ -3247,7 +3255,7 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
         modal.oncancel = null;
         modal.onclose = null;
       };
-      modal.innerHTML = `<div class="row"><small>${label}</small><b id="clock">0′</b><button id="sound" class="sm" aria-pressed="true" style="min-width:44px"></button><button id="flip" class="sm"></button></div><div id="board"><div>${crest(ids[0], 38)} ${names2[0]}</div><div id="score">0 × 0</div><div>${names2[1]} ${crest(ids[1], 38)}</div></div><div id="desk"><canvas width="960" height="560" id="field"></canvas><div id="ticker" aria-live="polite"></div><div id="midtac" hidden role="region" aria-label="Tática durante a partida"></div></div><div class="row"><p id="stats"></p><p id="coach"></p></div><div class="actions" id="controls">${picker(me)}${local ? picker(1) : ""}<button id="pause">Pausar</button><button id="speed">1×</button><button id="skip">Até o fim</button></div>`;
+      modal.innerHTML = `<div class="row"><small>${label}</small><b id="clock">0′</b><button id="sound" class="sm" aria-pressed="true" style="min-width:44px"></button><button id="flip" class="sm"></button></div><div id="board"><div>${crest2(ids[0], 38)} ${names2[0]}</div><div id="score">0 × 0</div><div>${names2[1]} ${crest2(ids[1], 38)}</div></div><div id="desk"><canvas width="960" height="560" id="field"></canvas><div id="ticker" aria-live="polite"></div><div id="midtac" hidden role="region" aria-label="Tática durante a partida"></div></div><div class="row"><p id="stats"></p><p id="coach"></p></div><div class="actions" id="controls">${picker(me)}${local ? picker(1) : ""}<button id="pause">Pausar</button><button id="speed">1×</button><button id="skip">Até o fim</button></div>`;
       modal.showModal();
       // Sons: torcida no gol e apitos. O toque que abriu a partida libera o áudio.
       const sfx = window.ODCSfx;
@@ -3618,7 +3626,7 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
             c.lineWidth = 2;
             c.stroke();
           }
-          let kit = mk ? (j ? (i ? mk.away.shirt : mk.home.shirt) : i ? mk.gkAway.shirt : mk.gkHome.shirt) : j ? (mine(i) ? kitColor() : colors[ids[i]]) : i ? "#fa84ee" : "#ffcf41",
+          let kit = mk ? (j ? (i ? mk.away.shirt : mk.home.shirt) : i ? mk.gkAway.shirt : mk.gkHome.shirt) : j ? (mine(i) ? kitColor() : vs && ids[i] === 99 ? vs.color : colors[ids[i]]) : i ? "#fa84ee" : "#ffcf41",
             skin = ["#b97146", "#fac094", "#81492f"][j % 3],
             step = Math.sin(ph) * 3.4 * run;
           for (let k of [-1, 1]) {
@@ -3729,6 +3737,15 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
           genOffers();
           aiTransfers();
           talksTidy();
+        } else if (vs) {
+          let pens = opts.knockout && draw0 ? shootout() : null;
+          if (pens) {
+            pensWon = pens[0] > pens[1];
+            win = pensWon;
+            draw0 = false;
+            log(`Pênaltis: ${teams[0]} ${pens[0]} × ${pens[1]} ${names2[ai]}`);
+          }
+          opts.onResult?.({ score: score.slice(), pens });
         } else if (mode === "cup") {
           let pens = draw0 ? shootout() : null;
           line = advance(score, pens);
@@ -3807,7 +3824,7 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
     }
     function whatsNew() {
       modal.className = "";
-      modal.innerHTML = `<small>Atualização do jogo</small><h1>Novidades no Onze da Casa</h1>${e.news[0]?.includes("ampliada") ? `<p class="hint"><span>${e.news[0]}</span></p>` : ""}<h3>Ranking online e duelos verificados</h3><p>Novo atalho Ranking: escolha um apelido, jogue o desafio do dia valendo ranking e chame amigos para duelos. O servidor refaz a partida com as suas posturas e confere o placar. Uma tentativa por desafio.</p><h3>Mercado com negociação</h3><p>Negocie de verdade: o clube pede um valor, você faz a proposta e ele aceita, contrapropõe ou encerra a conversa. Depois, o salário com o atleta. Peça empréstimos até o fim da temporada, responda propostas pedindo mais e acompanhe as transferências entre clubes e com o exterior.</p><h3>Partida 2D mais viva</h3><p>Os atletas correm de verdade: o time sobe e recua com a bola, o mais próximo pressiona, a bola vai de pé em pé com passes e lançamentos, o goleiro reage ao chute e quem marca corre para comemorar. O placar não muda por assistir em 2D.</p><h3>Base mundial (opcional)</h3><p>Nova carreira mundial em Clube: escolha temporada, país, competição e clube de uma base instalada no seu aparelho, com calendário, regras de desempate e folgas da edição. Vem com uma base de demonstração fictícia. Sua carreira clássica continua salva à parte.</p><h3>Ligas nacionais de 16 clubes</h3><p>Série A (Liga do Sol) e Série B (Liga da Brisa), com 16 clubes cada e 30 rodadas em turno e returno. Os 4 últimos da A caem e os 4 primeiros da B sobem. Veja as zonas na tabela e a outra divisão em Torneios.</p><h3>Lesões, suspensões e assistente do banco</h3><p>Faltas podem lesionar; vermelho e 3 amarelos suspendem. O assistente substitui quem se machuca e cobre os desfalques antes do jogo. Status em Elenco.</p><h3>Copa da Costa com oitavas e pênaltis</h3><p>Empate vai para a disputa de pênaltis com os seus cobradores e o seu goleiro.</p><h3>Artilharia e galeria de temporadas</h3><p>Em Torneios: gols, amarelos e o histórico de cada temporada.</p><h3>Clubes e escudos próprios</h3><p>32 clubes fictícios de cidades brasileiras, com escudos e cores originais, já vêm no jogo. Nomes reais só por pacote local, em Social.</p><div class="actions"><button class="primary" id="newsGo">Ver Torneios</button><button class="ghost" id="newsOk">Fechar</button></div>`;
+      modal.innerHTML = `<small>Atualização do jogo</small><h1>Novidades no Onze da Casa</h1>${e.news[0]?.includes("ampliada") ? `<p class="hint"><span>${e.news[0]}</span></p>` : ""}<h3>Estadual e Copa Continental</h3><p>Em Torneios: o Estadual da Costa (6 clubes, turno único e final) e, para quem termina entre os 4 da Série A ou ganha a Copa da Costa, a Copa Continental contra clubes do exterior, com grupo, semifinal e final. Jogue quando quiser na temporada; o que faltar é simulado na virada do ano.</p><h3>Ranking online e duelos verificados</h3><p>Novo atalho Ranking: escolha um apelido, jogue o desafio do dia valendo ranking e chame amigos para duelos. O servidor refaz a partida com as suas posturas e confere o placar. Uma tentativa por desafio.</p><h3>Mercado com negociação</h3><p>Negocie de verdade: o clube pede um valor, você faz a proposta e ele aceita, contrapropõe ou encerra a conversa. Depois, o salário com o atleta. Peça empréstimos até o fim da temporada, responda propostas pedindo mais e acompanhe as transferências entre clubes e com o exterior.</p><h3>Partida 2D mais viva</h3><p>Os atletas correm de verdade: o time sobe e recua com a bola, o mais próximo pressiona, a bola vai de pé em pé com passes e lançamentos, o goleiro reage ao chute e quem marca corre para comemorar. O placar não muda por assistir em 2D.</p><h3>Base mundial (opcional)</h3><p>Nova carreira mundial em Clube: escolha temporada, país, competição e clube de uma base instalada no seu aparelho, com calendário, regras de desempate e folgas da edição. Vem com uma base de demonstração fictícia. Sua carreira clássica continua salva à parte.</p><h3>Ligas nacionais de 16 clubes</h3><p>Série A (Liga do Sol) e Série B (Liga da Brisa), com 16 clubes cada e 30 rodadas em turno e returno. Os 4 últimos da A caem e os 4 primeiros da B sobem. Veja as zonas na tabela e a outra divisão em Torneios.</p><h3>Lesões, suspensões e assistente do banco</h3><p>Faltas podem lesionar; vermelho e 3 amarelos suspendem. O assistente substitui quem se machuca e cobre os desfalques antes do jogo. Status em Elenco.</p><h3>Copa da Costa com oitavas e pênaltis</h3><p>Empate vai para a disputa de pênaltis com os seus cobradores e o seu goleiro.</p><h3>Artilharia e galeria de temporadas</h3><p>Em Torneios: gols, amarelos e o histórico de cada temporada.</p><h3>Clubes e escudos próprios</h3><p>32 clubes fictícios de cidades brasileiras, com escudos e cores originais, já vêm no jogo. Nomes reais só por pacote local, em Social.</p><div class="actions"><button class="primary" id="newsGo">Ver Torneios</button><button class="ghost" id="newsOk">Fechar</button></div>`;
       let done = (go) => {
         e.newsSeen = NEWS_VER;
         modal.close();
