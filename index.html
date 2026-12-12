@@ -1227,6 +1227,7 @@
     <button id="daily"><b>Desafio do dia</b><span>Partida rápida</span></button>
     <button id="atlas"><b>Mundo</b><span>Ligas e dados</span></button>
     <button id="brief"><b>Vestiário</b><span>Pré-jogo</span></button>
+    <button id="online"><b>Ranking</b><span>Online e duelos</span></button>
   </div>
   <main id="app"></main>
   <dialog id="modal"></dialog>
@@ -1237,6 +1238,7 @@
   <script src="src/sfx.js"></script>
   <script src="src/motion.js"></script>
   <script src="src/market.js"></script>
+  <script src="src/sim.js"></script>
   <script>
     // ================= Dados base =================
     const TEAMS0 = [
@@ -1559,7 +1561,7 @@
     // Versão do formato do save. Ao mudar a estrutura de s, incremente e
     // acrescente um passo em migrate().
     // Novidades: o aviso aparece uma vez para quem já tinha carreira salva antes desta versão.
-    const NEWS_VER = 10;
+    const NEWS_VER = 11;
     const SAVE_VERSION = 8,
       CLASSIC_KEY = "onzeCasa2",
       OLD_KEY = "onzeCasa1",
@@ -3178,7 +3180,7 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
     }
 
     // ================= Partida =================
-    function play(visual, mode = "league", code = "") {
+    function play(visual, mode = "league", code = "", opts = {}) {
       let normal = mode === "league",
         career = normal || mode === "cup",
         local = mode === "local";
@@ -3220,7 +3222,8 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
       tactics[me] = career ? s.tac.style : 2;
       const lvl = (i) => tactics[i] / 2;
       // Desgaste por minuto em campo (id → energia perdida) e substituições da partida.
-      let drain = {},
+      let tline = [],
+        drain = {},
         subs = [],
         resumeAfter = false;
       const drainRate = () => Math.max(1, 4 + 2 * lvl(me) + [-1, 0, 2][mark[me]] - e.ct) / 90;
@@ -3228,7 +3231,7 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
       // Força ao vivo: titulares com a energia que ainda têm.
       const liveStrength = () =>
         Math.round(s.squad.slice(0, 11).reduce((t, p, j) => t + (red[me].includes(j) ? 0 : at({ ...p, energy: tired(p) }, positions()[j][2])), 0) / (11 - red[me].length || 1));
-      const label = normal ? leagueName() + " • R" + (s.history.length + 1) : local ? "Duelo local" : code ? "Desafio " + code : "Copa da Costa";
+      const label = opts.label || (normal ? leagueName() + " • R" + (s.history.length + 1) : local ? "Duelo local" : code ? "Desafio " + code : "Copa da Costa");
       const names2 = ids.map((i) => teams[i]);
       const strength = ids.map((i) => (!career ? 76 : i ? e.power[i] : teamStrength()));
       const picker = (i) =>
@@ -3454,6 +3457,9 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
         m++;
         shot = false;
         tactics[me] = career ? s.tac.style : +$("tac" + me).value;
+        // Desafio: guarda as posturas do técnico por minuto. Com a semente, elas
+        // bastam para o servidor refazer a partida e conferir o placar (src/sim.js).
+        if (code && tactics[me] !== tline.at(-1)?.[1]) tline.push([m, tactics[me]]);
         if (career) {
           for (let j = 0; j < 11; j++) if (!red[me].includes(j)) drain[s.squad[j].id] = (drain[s.squad[j].id] || 0) + drainRate();
           if (m % 5 === 0) strength[me] = liveStrength();
@@ -3755,6 +3761,7 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
         }
         log("Fim de jogo • " + line);
         update();
+        if (code) opts.onEnd?.({ code, line: tline.slice(), score: score.slice() });
         let verdict = local || me < 0 ? "Fim de jogo" : pensWon !== null ? (pensWon ? "Classificado nos pênaltis!" : "Eliminado nos pênaltis") : win ? "Vitória!" : draw0 ? "Empate" : "Derrota";
         $("controls").insertAdjacentHTML("beforebegin", `<p class="verdict ${win ? "t-top" : draw0 ? "t-fair" : "t-bad"}">${verdict}</p>`);
         $("controls").innerHTML = '<button class="primary" id="back">Voltar</button><button id="send">Compartilhar placar</button><button id="poster">Baixar card</button>';
@@ -3800,7 +3807,7 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
     }
     function whatsNew() {
       modal.className = "";
-      modal.innerHTML = `<small>Atualização do jogo</small><h1>Novidades no Onze da Casa</h1>${e.news[0]?.includes("ampliada") ? `<p class="hint"><span>${e.news[0]}</span></p>` : ""}<h3>Mercado com negociação</h3><p>Negocie de verdade: o clube pede um valor, você faz a proposta e ele aceita, contrapropõe ou encerra a conversa. Depois, o salário com o atleta. Peça empréstimos até o fim da temporada, responda propostas pedindo mais e acompanhe as transferências entre clubes e com o exterior.</p><h3>Partida 2D mais viva</h3><p>Os atletas correm de verdade: o time sobe e recua com a bola, o mais próximo pressiona, a bola vai de pé em pé com passes e lançamentos, o goleiro reage ao chute e quem marca corre para comemorar. O placar não muda por assistir em 2D.</p><h3>Base mundial (opcional)</h3><p>Nova carreira mundial em Clube: escolha temporada, país, competição e clube de uma base instalada no seu aparelho, com calendário, regras de desempate e folgas da edição. Vem com uma base de demonstração fictícia. Sua carreira clássica continua salva à parte.</p><h3>Ligas nacionais de 16 clubes</h3><p>Série A (Liga do Sol) e Série B (Liga da Brisa), com 16 clubes cada e 30 rodadas em turno e returno. Os 4 últimos da A caem e os 4 primeiros da B sobem. Veja as zonas na tabela e a outra divisão em Torneios.</p><h3>Lesões, suspensões e assistente do banco</h3><p>Faltas podem lesionar; vermelho e 3 amarelos suspendem. O assistente substitui quem se machuca e cobre os desfalques antes do jogo. Status em Elenco.</p><h3>Copa da Costa com oitavas e pênaltis</h3><p>Empate vai para a disputa de pênaltis com os seus cobradores e o seu goleiro.</p><h3>Artilharia e galeria de temporadas</h3><p>Em Torneios: gols, amarelos e o histórico de cada temporada.</p><h3>Clubes e escudos próprios</h3><p>32 clubes fictícios de cidades brasileiras, com escudos e cores originais, já vêm no jogo. Nomes reais só por pacote local, em Social.</p><div class="actions"><button class="primary" id="newsGo">Ver Torneios</button><button class="ghost" id="newsOk">Fechar</button></div>`;
+      modal.innerHTML = `<small>Atualização do jogo</small><h1>Novidades no Onze da Casa</h1>${e.news[0]?.includes("ampliada") ? `<p class="hint"><span>${e.news[0]}</span></p>` : ""}<h3>Ranking online e duelos verificados</h3><p>Novo atalho Ranking: escolha um apelido, jogue o desafio do dia valendo ranking e chame amigos para duelos. O servidor refaz a partida com as suas posturas e confere o placar. Uma tentativa por desafio.</p><h3>Mercado com negociação</h3><p>Negocie de verdade: o clube pede um valor, você faz a proposta e ele aceita, contrapropõe ou encerra a conversa. Depois, o salário com o atleta. Peça empréstimos até o fim da temporada, responda propostas pedindo mais e acompanhe as transferências entre clubes e com o exterior.</p><h3>Partida 2D mais viva</h3><p>Os atletas correm de verdade: o time sobe e recua com a bola, o mais próximo pressiona, a bola vai de pé em pé com passes e lançamentos, o goleiro reage ao chute e quem marca corre para comemorar. O placar não muda por assistir em 2D.</p><h3>Base mundial (opcional)</h3><p>Nova carreira mundial em Clube: escolha temporada, país, competição e clube de uma base instalada no seu aparelho, com calendário, regras de desempate e folgas da edição. Vem com uma base de demonstração fictícia. Sua carreira clássica continua salva à parte.</p><h3>Ligas nacionais de 16 clubes</h3><p>Série A (Liga do Sol) e Série B (Liga da Brisa), com 16 clubes cada e 30 rodadas em turno e returno. Os 4 últimos da A caem e os 4 primeiros da B sobem. Veja as zonas na tabela e a outra divisão em Torneios.</p><h3>Lesões, suspensões e assistente do banco</h3><p>Faltas podem lesionar; vermelho e 3 amarelos suspendem. O assistente substitui quem se machuca e cobre os desfalques antes do jogo. Status em Elenco.</p><h3>Copa da Costa com oitavas e pênaltis</h3><p>Empate vai para a disputa de pênaltis com os seus cobradores e o seu goleiro.</p><h3>Artilharia e galeria de temporadas</h3><p>Em Torneios: gols, amarelos e o histórico de cada temporada.</p><h3>Clubes e escudos próprios</h3><p>32 clubes fictícios de cidades brasileiras, com escudos e cores originais, já vêm no jogo. Nomes reais só por pacote local, em Social.</p><div class="actions"><button class="primary" id="newsGo">Ver Torneios</button><button class="ghost" id="newsOk">Fechar</button></div>`;
       let done = (go) => {
         e.newsSeen = NEWS_VER;
         modal.close();
@@ -3831,4 +3838,5 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
   </script>
   <script src="src/world/world.js"></script>
   <script src="src/central.js"></script>
+  <script src="src/online.js"></script>
 </html>

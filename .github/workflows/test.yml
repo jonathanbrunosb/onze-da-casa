@@ -24,4 +24,6 @@ jobs:
       - run: python tests/test_sfx.py
       - run: python tests/test_motion.py
       - run: python tests/test_market.py
+      - run: python tests/test_sim.py
+      - run: python tests/test_online.py
       - run: git diff --exit-code public/world/demo-pack.js
