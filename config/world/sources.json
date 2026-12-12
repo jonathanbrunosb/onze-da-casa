@@ -80,30 +80,33 @@
       "name": "football-logos (JoseArroyave)",
       "url": "https://github.com/JoseArroyave/football-logos",
       "kind": "git",
-      "enabled": false,
+      "enabled": true,
       "dataLicense": "Imagens de escudos de clubes reais.",
-      "distribution": "blocked",
-      "distributionReason": "Escudos são marcas dos clubes; a licença do repositório não transfere esse direito. Escudos gerados pelo jogo no lugar."
+      "distribution": "public",
+      "distributionReason": "Publicada no site por decisão do responsável em 2026-12-12 (cartão de decisão no projeto; python -m tools.world.crests), ciente do risco: escudos são marcas dos clubes (Lei 9.615/98, art. 87; Lei 9.279/96) e a licença do repositório não transfere esse direito. Arquivos em public/world/crests nomeados pelo id do clube; SVG filtrado. Clube sem correspondência segura usa o escudo gerado. Remoção rápida: apagar public/world/crests.",
+      "pin": "5ab11fed47427b3003f4b276554491fe683387b1"
     },
     {
       "id": "logos-luukhopman",
       "name": "football-logos UEFA (luukhopman)",
       "url": "https://github.com/luukhopman/football-logos",
       "kind": "git",
-      "enabled": false,
+      "enabled": true,
       "dataLicense": "Imagens de escudos de clubes reais.",
-      "distribution": "blocked",
-      "distributionReason": "Escudos são marcas dos clubes. Escudos gerados pelo jogo no lugar."
+      "distribution": "public",
+      "distributionReason": "Publicada no site por decisão do responsável em 2026-12-12 (cartão de decisão no projeto; python -m tools.world.crests), ciente do risco: escudos são marcas dos clubes (Lei 9.615/98, art. 87; Lei 9.279/96) e a licença do repositório não transfere esse direito. Arquivos em public/world/crests nomeados pelo id do clube; SVG filtrado. Clube sem correspondência segura usa o escudo gerado. Remoção rápida: apagar public/world/crests.",
+      "pin": "2a3978f0b4730645c205d855a4bda54c161183e9"
     },
     {
       "id": "logos-brasil-2026",
       "name": "Escudos dos Clubes do Brasileirão 2026 (Lobobinho)",
       "url": "https://github.com/Lobobinho/Escudos-dos-Clubes-do-Brasileirao-2026",
       "kind": "git",
-      "enabled": false,
+      "enabled": true,
       "dataLicense": "Imagens de escudos de clubes reais.",
-      "distribution": "blocked",
-      "distributionReason": "Escudos são marcas dos clubes (Lei 9.615/98, art. 87). Escudos gerados pelo jogo no lugar."
+      "distribution": "public",
+      "distributionReason": "Publicada no site por decisão do responsável em 2026-12-12 (cartão de decisão no projeto; python -m tools.world.crests), ciente do risco: escudos são marcas dos clubes (Lei 9.615/98, art. 87; Lei 9.279/96) e a licença do repositório não transfere esse direito. Arquivos em public/world/crests nomeados pelo id do clube; SVG filtrado. Clube sem correspondência segura usa o escudo gerado. Remoção rápida: apagar public/world/crests.",
+      "pin": "54b0ad490f361d202380de047dd82ff2969dec19"
     },
     {
       "id": "kits-sortitoutsi",
