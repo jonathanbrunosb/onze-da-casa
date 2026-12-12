@@ -2511,10 +2511,10 @@
     function pageSquad() {
       let a = s.squad,
         wage = a.reduce((t, p) => t + p.wage, 0);
-      return `<div class="two"><section><div class="row"><h2>Elenco</h2><small>${a.length}/22 atletas</small></div><div class="kpis" style="margin-top:12px"><div class="kpi"><small>Força XI</small><b>${teamStrength()}</b></div><div class="kpi"><small>Idade média</small><b>${(a.reduce((t, p) => t + p.age, 0) / a.length).toFixed(1)}</b></div><div class="kpi"><small>Folha/rodada</small><b>${short(wage)}</b></div></div>${filters()}<div class="list">${join(sortList(a.slice()).map((p) => playerRow(p))) || '<p class="empty">Ninguém nesta posição.</p>'}</div></section><div class="stack"><section><h2>Como funciona</h2><p>Atletas até 23 anos evoluem durante a temporada rumo ao potencial (POT); o CT acelera. Depois dos 30, perdem força a cada virada de ano e podem se aposentar a partir dos 34.</p><p>Contratos acabam na virada de temporada. Renove quem você quer manter: quem chega a zero sai de graça.</p><p>Moral sobe com vitórias e minutos em campo. Cada 10 pontos acima ou abaixo de 60 valem ±1 de força.</p><p>Lesões tiram o atleta por 1 a 4 rodadas; o CT acelera a volta. Vermelho suspende por 1 jogo (2 se for direto) e cada 3 amarelos na temporada geram 1 jogo de suspensão. Antes de cada partida o assistente troca titulares indisponíveis pelo melhor reserva.</p></section></div></div>`;
+      return `<div class="two"><section><div class="row"><h2>Elenco</h2><small>${a.length}/22 atletas</small></div><div class="kpis" style="margin-top:12px"><div class="kpi"><small>Força XI</small><b>${teamStrength()}</b></div><div class="kpi"><small>Idade média</small><b>${(a.reduce((t, p) => t + p.age, 0) / a.length).toFixed(1)}</b></div><div class="kpi"><small>Folha/rodada</small><b>${short(wage)}</b></div></div>${filters()}<div class="list">${join(sortList(a.slice()).map((p) => playerRow(p))) || '<p class="empty">Ninguém nesta posição.</p>'}</div>${lentHTML("Emprestados a outros clubes")}</section><div class="stack"><section><h2>Como funciona</h2><p>Atletas até 23 anos evoluem durante a temporada rumo ao potencial (POT); o CT acelera. Depois dos 30, perdem força a cada virada de ano e podem se aposentar a partir dos 34.</p><p>Pelo perfil do atleta você pode emprestá-lo por meia temporada ou temporada completa: o outro clube paga uma taxa e o salário, e ele volta mais experiente se jogar como titular.</p><p>Contratos acabam na virada de temporada. Renove quem você quer manter: quem chega a zero sai de graça.</p><p>Moral sobe com vitórias e minutos em campo. Cada 10 pontos acima ou abaixo de 60 valem ±1 de força.</p><p>Lesões tiram o atleta por 1 a 4 rodadas; o CT acelera a volta. Vermelho suspende por 1 jogo (2 se for direto) e cada 3 amarelos na temporada geram 1 jogo de suspensão. Antes de cada partida o assistente troca titulares indisponíveis pelo melhor reserva.</p></section></div></div>`;
     }
     function findPlayer(id) {
-      return s.squad.find((p) => p.id === id) || s.market.find((p) => p.id === id);
+      return s.squad.find((p) => p.id === id) || s.market.find((p) => p.id === id) || e.lent?.find((l) => l.p.id === id)?.p;
     }
     function profile(id) {
       let p = findPlayer(id),
@@ -2527,7 +2527,7 @@
         `<div class="profile-head">${shirt(p.pos === "G" ? "#ffce56" : mine ? colors[0] : p.club >= 0 ? colors[p.club] : "#8796a8", p.num ?? "–").replace("<svg", '<svg width="56"')}<div><small>${club}</small><h1>${p.name}</h1><div class="gap" style="margin-top:6px">${posTag(p.pos)}<span class="chip">${p.age} anos</span><span class="chip">Pé ${FEET[p.foot]}</span>${join(t.map((x) => `<span class="chip trait">${x}</span>`))}</div></div><div class="big-ovr t-${tone(p.skill)}">${p.skill}<small>POT ${mine ? p.pot : potRange(p)}</small></div></div>` +
         `<div class="attrs">${join(labels.map((n, k) => `<div class="attr"><span>${n}</span>${meter(attrVal(p, k), tone(attrVal(p, k)) === "low" ? "low" : tone(attrVal(p, k)))}<b class="t-${tone(attrVal(p, k))}">${attrVal(p, k)}</b></div>`))}</div>` +
         `<div class="facts"><div><small>Valor de mercado</small>${short(value(p))}</div><div><small>Salário</small>${short(p.wage)}/rodada</div><div><small>Contrato</small>${p.contract} temporada${p.contract === 1 ? "" : "s"}</div>${mine ? `<div><small>Moral</small>${moraleWord(p.morale)} · ${p.morale}</div><div><small>Energia</small>${p.energy}%</div><div><small>Na temporada</small>${p.apps} jogos · ${p.goals} gols · ${p.yel} 🟨</div>${out(p) ? `<div><small>Disponibilidade</small><span class="t-bad">${outText(p)}</span></div>` : ""}` : `<div><small>Pedida</small>${p.club === -1 ? "Luvas " + short(signFee(p)) : short(value(p))}</div>`}</div>` +
-        `<div class="actions">${mine ? myActions(p) : marketActions(p)}</div><div class="actions"><button class="ghost" onclick="modal.close()">Fechar</button></div>`;
+        `<div class="actions">${mine ? myActions(p) : lentOf(p) ? `<p class="t-fair">Emprestado ao ${lentOf(p).to}. Volta ${lendWhen(lentOf(p).back)}.</p>` : marketActions(p)}</div><div class="actions"><button class="ghost" onclick="modal.close()">Fechar</button></div>`;
       if (!modal.open) modal.showModal();
     }
 
@@ -2564,7 +2564,7 @@
         (renew
           ? `<button onclick="renew('${p.id}')" ${s.cash < cost ? "disabled" : ""}>Renovar +${p.age >= 33 ? 1 : 3} · luvas ${short(cost)}</button>`
           : "") +
-        (p.loan != null ? `<p class="t-fair">Emprestado pelo ${teams[p.loan]} até o fim da temporada.</p>` : `<button onclick="toggleList('${p.id}')">${p.listed ? "Retirar da venda" : "Colocar à venda"}</button>`) +
+        (p.loan != null ? `<p class="t-fair">Emprestado pelo ${teams[p.loan]} até o fim da temporada.</p>` : `<button onclick="toggleList('${p.id}')">${p.listed ? "Retirar da venda" : "Colocar à venda"}</button><button onclick="lendDialog('${p.id}')">Emprestar</button>`) +
         `<button class="danger" onclick="release('${p.id}')" ${!minOk(p) || s.cash < p.wage * 3 * p.contract ? "disabled" : ""}>Dispensar · ${short(p.wage * 3 * p.contract)}</button>`
       );
     }
@@ -2721,7 +2721,7 @@
         })
         .join("");
       let listed = s.squad.filter((p) => p.listed);
-      return `<div class="two"><div class="stack"><div class="banner ${open ? "" : "closed"}"><b>${open ? "Janela aberta" : "Janela fechada"}</b><span>${open ? s.world ? "Negocie com os clubes da liga." : "Negocie com clubes da liga e do exterior." : "Reabre na " + reopen + ". Agentes livres podem ser contratados a qualquer momento."}</span></div><section><div class="row"><h2>Propostas recebidas</h2><small>Valem até a próxima partida</small></div><div class="list">${offers || '<p class="empty">Nenhuma proposta. Coloque atletas à venda no perfil deles.</p>'}</div>${listed.length ? `<h3>À venda</h3><div class="list">${join(listed.map((p) => playerRow(p)))}</div>` : ""}</section><section><h2>Seu caixa</h2><div class="kpis" style="margin-top:12px"><div class="kpi"><small>Disponível</small><b class="lime">${short(s.cash)}</b></div><div class="kpi"><small>Elenco</small><b>${s.squad.length}/${squadMax()}</b></div></div><p>Recusas ficam marcadas até a rodada seguinte. Atletas muito acima da sua reputação não negociam.</p></section>${movesHTML()}</div><section><div class="row"><h2>Mercado de atletas</h2><small>${s.market.length} nomes</small></div>${filters()}<div class="list">${join(pool.map((p) => playerRow(p, ` · ${p.club === -1 ? '<span class="chip ok">Livre</span>' : clubOf(p)} · ${short(p.club === -1 ? signFee(p) : value(p))}`))) || '<p class="empty">Ninguém nesta posição.</p>'}</div></section></div>`;
+      return `<div class="two"><div class="stack"><div class="banner ${open ? "" : "closed"}"><b>${open ? "Janela aberta" : "Janela fechada"}</b><span>${open ? s.world ? "Negocie com os clubes da liga." : "Negocie com clubes da liga e do exterior." : "Reabre na " + reopen + ". Agentes livres podem ser contratados a qualquer momento."}</span></div><section><div class="row"><h2>Propostas recebidas</h2><small>Valem até a próxima partida</small></div><div class="list">${offers || '<p class="empty">Nenhuma proposta. Coloque atletas à venda no perfil deles.</p>'}</div>${listed.length ? `<h3>À venda</h3><div class="list">${join(listed.map((p) => playerRow(p)))}</div>` : ""}${lentHTML()}</section><section><h2>Seu caixa</h2><div class="kpis" style="margin-top:12px"><div class="kpi"><small>Disponível</small><b class="lime">${short(s.cash)}</b></div><div class="kpi"><small>Elenco</small><b>${s.squad.length}/${squadMax()}</b></div></div><p>Recusas ficam marcadas até a rodada seguinte. Atletas muito acima da sua reputação não negociam.</p></section>${movesHTML()}</div><section><div class="row"><h2>Mercado de atletas</h2><small>${s.market.length} nomes</small></div>${filters()}<div class="list">${join(pool.map((p) => playerRow(p, ` · ${p.club === -1 ? '<span class="chip ok">Livre</span>' : clubOf(p)} · ${short(p.club === -1 ? signFee(p) : value(p))}`))) || '<p class="empty">Ninguém nesta posição.</p>'}</div></section></div>`;
     }
 
     // ================= Clube, base, imprensa =================
@@ -2921,6 +2921,8 @@
         ct: rnd(0, 1),
         stadium: rnd(0, 1),
         interview: null,
+        lent: [],
+        suitors: {},
       });
       s.cash = 900 + Math.round((80 - p0) * 120);
       e.goal = objective();
@@ -3067,6 +3069,9 @@
         s.market.push({ ...p, club: p.loan, loan: undefined, listed: false });
         gone.push(p.name + " (fim do empréstimo)");
       }
+      // Seus emprestados que cumpriram o prazo voltam; os outros envelhecem lá fora.
+      gone.push(...lendTick());
+      lendSeason();
       for (let p of s.squad.slice()) {
         p.age++;
         let g =
@@ -3165,6 +3170,7 @@
       cash("Patrocínio", income(20 + Math.floor(e.fans / 5)));
       cash("Folha", -s.squad.reduce((t, p) => t + p.wage, 0));
       news(`Rodada ${r + 1}: ${teams[0]} folgou. Elenco descansou.`);
+      lendTick();
       if (s.history.length === ROUNDS && ranking()[0].i === 0) {
         cash("Campeão da liga", income(750));
         e.titles++;
@@ -3925,6 +3931,7 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
           genOffers();
           aiTransfers();
           talksTidy();
+          lendTick();
         } else if (vs) {
           let pens = opts.knockout && draw0 ? shootout() : null;
           if (pens) {
