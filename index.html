@@ -1343,6 +1343,25 @@
         padding: 0 10px;
       }
     }
+    /* Carreira entre aparelhos (src/sync.js) */
+    .sync {
+      margin-top: var(--s3);
+      padding: var(--s3);
+      border: 1px solid #cefb6140;
+      border-radius: var(--r-md);
+      background: #cefb610d;
+    }
+    .sync h3 {
+      margin: 0 0 4px;
+    }
+    .sync-code {
+      font: italic 900 clamp(34px, 11vw, 52px) / 1.1 var(--display);
+      color: var(--accent);
+      letter-spacing: 4px;
+      text-align: center;
+      margin: var(--s3) 0;
+      white-space: nowrap;
+    }
     /* Carreira do técnico (src/career.js) */
     #careerCard .xpbar { height: 10px; border-radius: 99px; background: var(--line); overflow: hidden; margin: 10px 0 6px; }
     #careerCard .xpbar span { display: block; height: 100%; background: var(--accent); }
@@ -2255,11 +2274,35 @@
         e.savedAt = Date.now();
         localStorage.setItem(SAVE_KEY, JSON.stringify(s));
         lastSave = e.savedAt;
+        window.ODCSync?.changed(saveSlot());
         return true;
       } catch {
         return false;
       }
     }
+    // Ponte para src/sync.js (carreira entre aparelhos).
+    const saveSlot = () => (SAVE_KEY === WORLD_KEY ? "mundo" : "classico");
+    window.ODCSave = {
+      slot: saveSlot,
+      key: (slot) => (slot === "mundo" ? WORLD_KEY : SAVE_KEY === WORLD_KEY ? CLASSIC_KEY : SAVE_KEY),
+      summary(slot) {
+        if (slot === saveSlot()) return `${teams[0]} · Temporada ${s.year} · ${s.history.length} de ${ROUNDS} rodadas · ${coach()}`.slice(0, 120);
+        try {
+          let d = JSON.parse(localStorage.getItem(this.key(slot)));
+          return `${slot === "mundo" ? "Carreira mundial" : "Carreira clássica"} · Temporada ${d.year} · ${d.history.length} rodadas`;
+        } catch {
+          return "";
+        }
+      },
+      coach: () => e.coach || "",
+      refresh: () => render(),
+      toast: (t) => toast(t),
+      setMode(mode) {
+        try {
+          localStorage.setItem(MODE_KEY, mode);
+        } catch {}
+      },
+    };
     // ================= Gravar jogo =================
     // Código portátil: "ODC1." + base64 do JSON (UTF-8). Serve para levar a
     // carreira entre aparelhos, navegadores ou endereços do jogo.
@@ -2376,10 +2419,12 @@
       };
     }
     function saveCard() {
-      return `<section id="savecard"><small>Gravar jogo</small><h2>Seu jogo salvo</h2><p>O jogo grava sozinho a cada ação neste navegador${lastSave ? " (último às " + hhmm(lastSave) + ")" : ""}. Para trocar de aparelho, de navegador ou de endereço, exporte o código e carregue do outro lado.</p><div class="actions"><button class="primary" onclick="saveNow()">Salvar jogo</button><button onclick="copyCode()">Copiar código</button><button onclick="exportFile()">Baixar arquivo</button><button onclick="importDialog()">Carregar jogo</button></div></section>`;
+      return `<section id="savecard"><small>Gravar jogo</small><h2>Seu jogo salvo</h2><p>O jogo grava sozinho a cada ação neste navegador${lastSave ? " (último às " + hhmm(lastSave) + ")" : ""}.</p>${window.ODCSync ? ODCSync.card() : ""}<p class="tip" style="margin-top:12px">Sem internet ou sem conta? Exporte o código e carregue do outro lado.</p><div class="actions"><button class="primary" onclick="saveNow()">Salvar jogo</button><button onclick="copyCode()">Copiar código</button><button onclick="exportFile()">Baixar arquivo</button><button onclick="importDialog()">Carregar jogo</button></div></section>`;
     }
     function render() {
       let status = writeSave() ? "Salvo automaticamente às " + hhmm(lastSave) : saveBlocked || "Salvamento indisponível neste navegador";
+      let cloud = window.ODCSync?.line();
+      if (cloud) status += " · " + cloud;
       let badge = { Mercado: e.offers.length };
       nav.innerHTML = join(
         TABS.map(
@@ -2413,7 +2458,7 @@
     }
     function welcome() {
       if (e.coach || e.namedSkip) return "";
-      return `<section class="fixture welcome" style="text-align:left"><small>Nova carreira · Técnico</small><h1>Como vão te chamar?</h1><input id="coachNew" maxlength="24" autocomplete="name" aria-label="Nome do técnico" placeholder="Ex.: Professor Jonas" onkeydown="event.key==='Enter'&&setCoach('coachNew')"><div class="actions"><button class="primary" onclick="setCoach('coachNew')">Assumir o ${teams[0]}</button><button class="ghost" onclick="e.namedSkip=1;render()">Depois</button></div>${hasWorldSave() && !s.world ? `<button class="ghost" onclick="switchMode('mundo')">Continuar carreira mundial</button>` : ""}</section>`;
+      return `<section class="fixture welcome" style="text-align:left"><small>Nova carreira · Técnico</small><h1>Como vão te chamar?</h1><input id="coachNew" maxlength="24" autocomplete="name" aria-label="Nome do técnico" placeholder="Ex.: Professor Jonas" onkeydown="event.key==='Enter'&&setCoach('coachNew')"><div class="actions"><button class="primary" onclick="setCoach('coachNew')">Assumir o ${teams[0]}</button><button class="ghost" onclick="e.namedSkip=1;render()">Depois</button></div><p class="tip" style="margin-top:10px">Já joga em outro aparelho? <button class="sm" id="useCode" onclick="ODCSync.claimDialog()">Usar código de outro aparelho</button></p>${hasWorldSave() && !s.world ? `<button class="ghost" onclick="switchMode('mundo')">Continuar carreira mundial</button>` : ""}</section>`;
     }
     function editCoach() {
       modal.className = "";
@@ -4003,5 +4048,6 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
   <script src="src/world/world.js"></script>
   <script src="src/central.js"></script>
   <script src="src/online.js"></script>
+  <script src="src/sync.js"></script>
   <script src="src/pwa.js"></script>
 </html>

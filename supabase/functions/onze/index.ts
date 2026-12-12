@@ -6,6 +6,11 @@
 // resultado. Uma tentativa por jogador e por código, com prazo de 40 minutos.
 //
 // Operações (POST JSON): register, create, start, submit, ranking.
+//
+// Carreira entre aparelhos (mesma conta do ranking): link_create gera um código de 8 dígitos
+// (10 minutos) e link_claim troca o código por uma chave nova para o outro aparelho.
+// sync_meta, sync_pull e sync_push guardam um save por modo (classico, mundo) com revisão:
+// um envio baseado numa revisão velha volta 409 para o aparelho decidir qual carreira fica.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import "./sim.js";
 
@@ -20,6 +25,9 @@ const CORS = {
   "Access-Control-Allow-Headers": "content-type, authorization, apikey, x-client-info",
 };
 const WINDOW_MIN = 40;
+const LINK_MIN = 10;
+const SAVE_MAX = 3_000_000; // bytes do JSON do save
+const SLOTS = ["classico", "mundo"];
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
@@ -47,9 +55,16 @@ async function seedFor(code: string) {
 
 async function who(token: unknown) {
   if (typeof token !== "string" || !/^[0-9a-f]{64}$/.test(token)) return null;
-  const { data } = await db.from("players").select("id, nick").eq("token_hash", await sha256(token)).maybeSingle();
-  return data;
+  const h = await sha256(token);
+  const { data } = await db.from("players").select("id, nick").eq("token_hash", h).maybeSingle();
+  if (data) return data;
+  // Aparelho ligado depois pelo código: chave própria apontando para a mesma conta.
+  const { data: d } = await db.from("devices").select("players(id, nick)").eq("token_hash", h).maybeSingle();
+  // deno-lint-ignore no-explicit-any
+  return (d as any)?.players ?? null;
 }
+const slotOf = (v: unknown) => (SLOTS.includes(String(v)) ? String(v) : null);
+const short = (v: unknown, n: number) => (typeof v === "string" ? v.slice(0, n) : null);
 
 async function board(code: string) {
   const { data } = await db
@@ -146,6 +161,77 @@ Deno.serve(async (req) => {
           .order("gols", { ascending: false })
           .limit(30);
         return json({ code, today: "D" + today(), lista: (await board(code)).slice(0, 30), geral: geral || [] });
+      }
+      case "link_create": {
+        const me = await who(body.token);
+        if (!me) return fail("Ative a sincronização primeiro", 401);
+        await db.from("link_codes").delete().lt("expires_at", new Date().toISOString());
+        const expires = new Date(Date.now() + LINK_MIN * 60000).toISOString();
+        for (let k = 0; k < 5; k++) {
+          const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1e8).padStart(8, "0");
+          const { error } = await db.from("link_codes").insert({ code, player_id: me.id, expires_at: expires });
+          if (!error) return json({ code, expires, nick: me.nick });
+        }
+        return fail("Tente de novo", 503);
+      }
+      case "link_claim": {
+        const code = String(body.code ?? "").replace(/\D/g, "");
+        if (!/^\d{8}$/.test(code)) return fail("O código tem 8 números");
+        const { data: l } = await db.from("link_codes").select("player_id, expires_at, players(nick)").eq("code", code).maybeSingle();
+        if (!l || Date.parse(l.expires_at) < Date.now()) return fail("Código inválido ou vencido. Gere outro no aparelho de origem.", 404);
+        await db.from("link_codes").delete().eq("code", code);
+        const token = hex(crypto.getRandomValues(new Uint8Array(32)).buffer);
+        const { error } = await db.from("devices").insert({ token_hash: await sha256(token), player_id: l.player_id, label: short(body.device, 40) });
+        if (error) throw error;
+        // deno-lint-ignore no-explicit-any
+        return json({ token, nick: (l as any).players?.nick ?? "" });
+      }
+      case "sync_meta": {
+        const me = await who(body.token);
+        if (!me) return fail("Ative a sincronização primeiro", 401);
+        const { data } = await db.from("saves").select("slot, rev, summary, device, updated_at").eq("player_id", me.id);
+        return json({ nick: me.nick, slots: Object.fromEntries((data || []).map((r) => [r.slot, r])) });
+      }
+      case "sync_pull": {
+        const me = await who(body.token);
+        if (!me) return fail("Ative a sincronização primeiro", 401);
+        const slot = slotOf(body.slot);
+        if (!slot) return fail("Modo inválido");
+        const { data } = await db.from("saves").select("data, rev, summary, device, updated_at").eq("player_id", me.id).eq("slot", slot).maybeSingle();
+        if (!data) return fail("Nada salvo na nuvem", 404);
+        return json(data);
+      }
+      case "sync_push": {
+        const me = await who(body.token);
+        if (!me) return fail("Ative a sincronização primeiro", 401);
+        const slot = slotOf(body.slot);
+        if (!slot) return fail("Modo inválido");
+        const save = body.data as Record<string, unknown> | null;
+        if (!save || typeof save !== "object" || !Array.isArray(save.squad) || typeof save.extra !== "object") return fail("Save inválido");
+        if (JSON.stringify(save).length > SAVE_MAX) return fail("Save grande demais", 413);
+        const base = body.base == null ? null : Number(body.base);
+        const meta = { summary: short(body.summary, 120), device: short(body.device, 40), updated_at: new Date().toISOString() };
+        const { data: cur } = await db.from("saves").select("rev, summary, device, updated_at").eq("player_id", me.id).eq("slot", slot).maybeSingle();
+        if (cur && !body.force && base !== cur.rev) return json({ error: "Outro aparelho salvou depois", conflict: cur }, 409);
+        if (!cur) {
+          const { error } = await db.from("saves").insert({ player_id: me.id, slot, data: save, rev: 1, ...meta });
+          if (error) {
+            if (error.code === "23505") return fail("Outro aparelho salvou agora; tente de novo", 409);
+            throw error;
+          }
+          return json({ rev: 1, updated_at: meta.updated_at });
+        }
+        // Grava só se a revisão não mudou entre a leitura e a escrita.
+        const { data: up, error } = await db
+          .from("saves")
+          .update({ data: save, rev: cur.rev + 1, ...meta })
+          .eq("player_id", me.id)
+          .eq("slot", slot)
+          .eq("rev", cur.rev)
+          .select("rev");
+        if (error) throw error;
+        if (!up?.length) return fail("Outro aparelho salvou agora; tente de novo", 409);
+        return json({ rev: cur.rev + 1, updated_at: meta.updated_at });
       }
       default:
         return fail("Operação desconhecida");
