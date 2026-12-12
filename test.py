@@ -182,7 +182,11 @@ with sync_playwright() as w:
   for old in ages:
    if old.split(':')[0]==pair.split(':')[0]:
     assert int(pair.split(':')[1])==int(old.split(':')[1])+1,'idade não avançou'
- assert p.evaluate('JSON.parse(localStorage.onzeCasa1).version')==4
+ assert p.evaluate('JSON.parse(localStorage.onzeCasa1).version')==5
+ seasons=p.evaluate('s.extra.seasons')
+ assert len(seasons)==1 and seasons[0]['year']==2027 and seasons[0]['rank']>=1,seasons
+ assert 'Galeria' in p.evaluate('pageComps()') and '2027' in p.evaluate('seasonsTable()')
+ assert p.evaluate('s.squad.every(q=>q.yel===0&&q.inj===0&&q.goals===0)'),'estatísticas não zeraram na virada'
  board=p.evaluate('s.extra.board')
  old=p.evaluate('teams[0]')
  p.locator('dialog .primary').click()
@@ -217,7 +221,7 @@ with sync_playwright() as w:
  q=boot(v2)
  assert 'TEMPORADA 2029' in q.inner_text('header').upper(),'save v2 perdido'
  d=q.evaluate('JSON.parse(localStorage.onzeCasa1)')
- assert d['version']==4 and 'bank' not in d and d['tac']['style']==2 and 'mood' not in d
+ assert d['version']==5 and d['extra']['seasons']==[] and all(x['inj']==0 and x['ban']==0 and x['yel']==0 for x in d['squad']) and 'bank' not in d and d['tac']['style']==2 and 'mood' not in d
  assert all(x['foot'] in 'DEA' for x in d['squad'])
  assert all(k in d['squad'][0] for k in ('id','age','pot','wage','contract','att','morale'))
  assert any(m['name']=='Livre' and m['club']==-1 for m in d['market']),'banco v2 não virou agente livre'
@@ -226,7 +230,7 @@ with sync_playwright() as w:
  q.close()
  q=boot(p.evaluate('(()=>{let d=JSON.parse(localStorage.onzeCasa1);delete d.version;return JSON.stringify(d)})()'))
  assert 'TEMPORADA 2028' in q.inner_text('header').upper(),'save v1 perdido'
- assert q.evaluate('JSON.parse(localStorage.onzeCasa1).version')==4
+ assert q.evaluate('JSON.parse(localStorage.onzeCasa1).version')==5
  q.close()
  q=boot('{quebrado')
  assert q.evaluate('localStorage["onzeCasa1.bak"]')=='{quebrado'
@@ -265,6 +269,27 @@ with sync_playwright() as w:
  assert stats['pesada']['cards']>stats['leve']['cards'],stats
  assert stats['pesada']['energy']<stats['leve']['energy'],stats
  assert stats['lat']['shots']>stats['meio']['shots'],stats
+ # Lesões, suspensões e assistente: indisponível sai do onze; amarelos acumulam;
+ # empate na copa vai para os pênaltis e o vencedor da disputa avança.
+ avail=q.evaluate('''(()=>{let snap=JSON.stringify(s),r={};
+  s.squad[3].inj=2;s.squad[5].ban=1;let a=s.squad[3].id,b=s.squad[5].id,lines=cover();
+  r.cover=lines.length===2&&!s.squad.slice(0,11).some(out)&&s.squad.findIndex(q=>q.id===a)>=11;
+  autoPick();r.pick=!s.squad.slice(0,11).some(out);
+  play(false);$("skip").onclick();modal.close();
+  r.served=findPlayer(b).ban===0&&findPlayer(a).inj===1;
+  let yel=0,inj=0,ban=0,pens=0,ok=true;s=JSON.parse(snap);e=s.extra;s.tac.mark=2;
+  for(let n=0;n<60;n++){s.squad.forEach(q=>{q.energy=100;q.inj=0;q.ban=0});
+   play(false);$("skip").onclick();
+   yel+=s.squad.reduce((t,q)=>t+q.yel,0);inj+=s.squad.filter(q=>q.inj>0).length;ban+=s.squad.filter(q=>q.ban>0).length;modal.close();}
+  for(let n=0;n<80&&pens<3;n++){s=JSON.parse(snap);e=s.extra;play(false,"cup");$("skip").onclick();
+   let v=document.querySelector(".verdict").textContent;
+   if(/pênaltis/.test(v)){pens++;ok=ok&&(/Classificado/.test(v)===e.cup.includes(0))&&/×/.test(e.rounds[0]);}
+   modal.close();}
+  r.yel=yel;r.inj=inj;r.ban=ban;r.pens=pens;r.ok=ok;
+  s=JSON.parse(snap);e=s.extra;return r})()''')
+ assert avail['cover'] and avail['pick'] and avail['served'],avail
+ assert avail['yel']>0 and avail['inj']>0 and avail['ban']>0,avail
+ assert avail['pens']>0 and avail['ok'],avail
  q.close()
  assert not errors,errors
  print('ok')
