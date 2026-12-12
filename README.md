@@ -1,6 +1,6 @@
 # Onze da Casa
 
-[▶ Jogar no navegador](https://jonathanbrunosb.github.io/onze-da-casa/)
+[▶ Jogar no navegador](https://onze-da-casa.jonathanbezerra.com.br/)
 
 Jogo brasileiro de gestão de futebol sob licença MIT. Abra index.html em um navegador moderno, sem cadastro ou instalação. O progresso fica no navegador, quando permitido. Recarregar no meio do jogo volta ao começo da partida.
 
