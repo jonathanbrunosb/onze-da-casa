@@ -1228,6 +1228,7 @@
   <!-- Modo mundial (opcional): sem estes arquivos o modo clássico funciona igual. -->
   <script src="src/world/engine.js"></script>
   <script src="src/world/kits.js"></script>
+  <script src="src/sfx.js"></script>
   <script>
     // ================= Dados base =================
     const TEAMS0 = [
@@ -3218,8 +3219,26 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
         modal.oncancel = null;
         modal.onclose = null;
       };
-      modal.innerHTML = `<div class="row"><small>${label}</small><b id="clock">0′</b><button id="flip" class="sm"></button></div><div id="board"><div>${crest(ids[0], 38)} ${names2[0]}</div><div id="score">0 × 0</div><div>${names2[1]} ${crest(ids[1], 38)}</div></div><div id="desk"><canvas width="960" height="560" id="field"></canvas><div id="ticker" aria-live="polite"></div><div id="midtac" hidden role="region" aria-label="Tática durante a partida"></div></div><div class="row"><p id="stats"></p><p id="coach"></p></div><div class="actions" id="controls">${picker(me)}${local ? picker(1) : ""}<button id="pause">Pausar</button><button id="speed">1×</button><button id="skip">Até o fim</button></div>`;
+      modal.innerHTML = `<div class="row"><small>${label}</small><b id="clock">0′</b><button id="sound" class="sm" aria-pressed="true" style="min-width:44px"></button><button id="flip" class="sm"></button></div><div id="board"><div>${crest(ids[0], 38)} ${names2[0]}</div><div id="score">0 × 0</div><div>${names2[1]} ${crest(ids[1], 38)}</div></div><div id="desk"><canvas width="960" height="560" id="field"></canvas><div id="ticker" aria-live="polite"></div><div id="midtac" hidden role="region" aria-label="Tática durante a partida"></div></div><div class="row"><p id="stats"></p><p id="coach"></p></div><div class="actions" id="controls">${picker(me)}${local ? picker(1) : ""}<button id="pause">Pausar</button><button id="speed">1×</button><button id="skip">Até o fim</button></div>`;
       modal.showModal();
+      // Sons: torcida no gol e apitos. O toque que abriu a partida libera o áudio.
+      const sfx = window.ODCSfx;
+      function soundBtn() {
+        let b = $("sound");
+        if (!b) return;
+        b.hidden = !sfx;
+        let v = !!sfx?.on();
+        b.textContent = v ? "🔊" : "🔇";
+        b.setAttribute("aria-pressed", v);
+        b.title = v ? "Desligar os sons da partida" : "Ligar os sons da partida";
+        b.setAttribute("aria-label", b.title);
+      }
+      sfx?.unlock();
+      soundBtn();
+      $("sound").onclick = () => {
+        sfx?.set(!sfx.on());
+        soundBtn();
+      };
       function flip() {
         modal.classList.toggle("text", !visual);
         $("flip").textContent = visual ? "Jogar por lances" : "Assistir em 2D";
@@ -3335,6 +3354,7 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
         $("desk").append(d);
         setTimeout(() => d.remove(), 1700);
         navigator.vibrate?.(mine ? [60, 40, 120] : 40);
+        sfx?.crowd(mine || local);
       }
       function update() {
         $("score").textContent = score.join(" × ");
@@ -3479,7 +3499,10 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
           log((goal ? "⚽ GOL! " : "Defesa do goleiro! ") + player(side, owner) + (pen ? " na cobrança de pênalti." : free ? (goal ? " na cobrança de falta!" : " cobra a falta.") : goal ? " acerta o canto!" : " finalizou."));
         } else if (!foul && m % 4 === 0)
           log(player(side, owner) + [" abre na direita.", " recebe entre as linhas.", " inverte a jogada.", " acelera pelo meio."][Math.floor(rand() * 4)]);
-        if (m === 45) log("Intervalo • " + score.join(" × "));
+        if (m === 45) {
+          log("Intervalo • " + score.join(" × "));
+          if (!fast) sfx?.whistle("intervalo");
+        }
         dest = shape.map((team, i) =>
           team.map(([x, y], j) =>
             j === 0
@@ -3608,6 +3631,7 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
       function finish() {
         if (done) return;
         done = true;
+        sfx?.whistle("fim");
         let line = names2[0] + " " + score.join(" × ") + " " + names2[1];
         let win = score[me] > score[ai],
           draw0 = score[me] === score[ai],

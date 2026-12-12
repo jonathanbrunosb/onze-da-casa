@@ -21,4 +21,5 @@ jobs:
       - run: node tests/world/test_engine.mjs && node tests/world/test_kits.mjs
       - run: python -m unittest tests/world/test_pipeline.py
       - run: python tests/world/test_world_e2e.py
+      - run: python tests/test_sfx.py
       - run: git diff --exit-code public/world/demo-pack.js
