@@ -22,4 +22,5 @@ jobs:
       - run: python -m unittest tests/world/test_pipeline.py
       - run: python tests/world/test_world_e2e.py
       - run: python tests/test_sfx.py
+      - run: python tests/test_motion.py
       - run: git diff --exit-code public/world/demo-pack.js
