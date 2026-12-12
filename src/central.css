@@ -39,3 +39,25 @@
  #app .fixture:has(#coachNew) .actions {display:grid;grid-template-columns:1fr auto;gap:6px}
  #app .fixture:has(#coachNew) button{font-size:12px;padding-inline:8px}
 }
+#app .welcome {
+  background:radial-gradient(circle at 95% 30%,transparent 0 65px,#91e9de18 66px 67px,transparent 68px),
+    linear-gradient(120deg,#153734,#122531);
+  border:1px solid #2c5959;
+}
+#app .welcome small {color:#8ce0ca}
+#app .welcome h1 {margin:5px 0 12px;font-size:21px}
+#app .welcome .actions {margin-top:9px}
+#app .welcome .primary {flex:1}
+#invitation {scroll-margin-top:90px}
+.quickLeagues {margin:10px 0 14px}
+.quickLeagues button {font-size:13px;padding:8px 12px}
+#wList .wrow {border-inline-start:3px solid #427083}
+#wList .wrow:has(.ok) {border-inline-start-color:var(--good)}
+#wList .wrow:has(.warn) {border-inline-start-color:var(--fair)}
+@media(max-width:540px){
+ #app .welcome {padding:12px}
+ #app .club {margin-bottom:10px}
+ #app .welcome h1 {font-size:18px}
+ #app .fixture:has(.vs) .cta {display:grid;grid-template-columns:1fr 1fr;gap:7px}
+ #app .fixture:has(.vs) .cta button {font-size:13px;padding-inline:5px}
+}

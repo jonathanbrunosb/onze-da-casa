@@ -1,6 +1,6 @@
 # Central do técnico
 
-Na aba Time, **Desafio do dia** abre uma partida com forças iguais, código diário de Brasília e placar pessoal no aparelho. O critério é saldo, depois gols marcados. A partida não vale pontos na carreira. O convite abre a aba Social do amigo com o código preenchido. A comparação é informal, sem ranking ou verificação de servidor.
+Na aba Time, **Desafio do dia** abre uma partida com forças iguais, código diário de Brasília e placar pessoal no aparelho. O critério é saldo, depois gols marcados. A partida não vale pontos na carreira. O convite abre a aba Social do amigo com o código preenchido. A entrada só aceita de um a oito dígitos. A comparação é informal, sem ranking ou verificação de servidor.
 
 **Vestiário** lê apenas os titulares. Revise lesões e suspensões antes do desgaste e dos improvisos. O alerta de 70% é uma sugestão. O treinador decide as trocas.
 
@@ -37,7 +37,7 @@ OpenFootballBase e openfootball alimentam a base local. O conteúdo comercial, a
 
 Prioridades para uma revisão com autorização do responsável pelo jogo
 
-1. Revisar o tratamento do código recebido por link antes de exibi-lo e restringir o campo aos dígitos aceitos pelo desafio.
+1. Avaliar se novos jogadores encontram os filtros Brasil e Elencos reais no catálogo.
 2. Dar ao convite uma tela com o placar a superar e revanche direta. Medir adesão antes de investir em ranking online.
 3. Encurtrar o cadastro inicial e retomar partidas interrompidas com relógio, escalações e estado da simulação preservados.
 4. Ampliar a cobertura nacional com regras eliminatórias e controle de datas. Validar acessos, descensos e clubes que disputam mais de uma competição.

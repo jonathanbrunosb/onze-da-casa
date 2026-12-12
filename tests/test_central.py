@@ -35,11 +35,20 @@ with sync_playwright() as w:
             p.wait_for_function("document.querySelector('#hubStatus').textContent.includes('verificada')")
             p.click("#catalogue")
             p.wait_for_selector("#wList")
-            p.select_option("#wSit","real")
+            p.click("#wBrazil")
+            assert p.locator(".wrow").count() >= 1
+            assert p.input_value("#wSeason")==""
+            p.click("#wReal")
+            assert p.input_value("#wSit")=="real"
             assert p.locator(".wrow").count()
         else:
             p.click("#catalogue")
             p.wait_for_selector("#wDemo")
+        url = p.url.split("?")[0]
+        p.goto(url+"?desafio=0057")
+        assert p.input_value("#seed") == "0057"
+        p.goto(url+"?desafio=abc")
+        assert p.locator("#seed").count()==0
         assert not errors, errors
         print(width, "ok")
         p.close()
