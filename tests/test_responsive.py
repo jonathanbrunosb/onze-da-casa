@@ -15,7 +15,7 @@ URL = (Path(__file__).resolve().parents[1] / "index.html").as_uri()
 SEED = "(()=>{let x=777;Math.random=()=>(x=x*48271%2147483647)/2147483647})()"
 TABS = ["Elenco", "Mercado", "Torneios", "Clube", "Social"]
 # (nome, largura, altura, celular)
-SIZES = [("320", 320, 568, True), ("360", 360, 740, True), ("390", 390, 844, True),
+SIZES = [("320", 320, 568, True), ("360", 360, 740, True), ("390", 390, 844, True), ("430", 430, 932, True),
          ("768", 768, 1024, True), ("1024", 1024, 768, False), ("1366", 1366, 800, False)]
 # Elementos que passam da borda da tela sem estarem dentro de uma área com rolagem própria.
 OVERFLOW = """() => {
@@ -47,6 +47,34 @@ def check(name, cond, detail=""):
 def no_overflow(p, where):
     bad = p.evaluate(OVERFLOW)
     check(f"{where}: sem rolagem lateral", not bad, bad)
+
+
+# Texto de uma célula/elemento em quantas linhas visuais.
+LINES = "el => { const r = document.createRange(); r.selectNodeContents(el); return new Set([...r.getClientRects()].filter(q => q.width > 1).map(q => Math.round(q.top))).size }"
+
+
+def standings_ok(p, where):
+    """Classificação legível: números, posição e sequência em uma linha só."""
+    # Pior caso de meio de temporada: posição e saldo com dois dígitos e sequência completa.
+    bad = p.evaluate(f"""() => {{ const lines = {LINES}, out = [];
+      for (const tr of [...document.querySelectorAll('table')].filter(x => /PTS/i.test(x.rows[0]?.textContent)).flatMap(x => [...x.rows])) {{
+        const td = tr.querySelectorAll('td');
+        if (td.length) {{
+          td[0].textContent = '20'; td[2].textContent = '38'; td[5].textContent = '-14'; td[6].textContent = '100';
+          if (td[7]) td[7].innerHTML = '<span class="res V">V</span><span class="res E">E</span><span class="res D">D</span>';
+        }}
+        for (const td of tr.querySelectorAll('td:not(:nth-child(2)):not(:has(.res)), th'))
+          if (getComputedStyle(td).display !== 'none' && td.textContent.trim() && lines(td) > 1) out.push(td.textContent.trim());
+        const tops = new Set([...tr.querySelectorAll('.res')].map(x => Math.round(x.getBoundingClientRect().top)));
+        if (tops.size > 1) out.push('sequência em 2 linhas');
+      }}
+      return out.slice(0, 5) }}""")
+    check(f"{where}: classificação sem quebra em números e sequência", not bad, bad)
+
+
+def header_ok(p, where):
+    lines = p.evaluate(f"({LINES})(document.querySelector('.club h1'))")
+    check(f"{where}: nome do clube em até 2 linhas", lines <= 2, lines)
 
 
 def match_header(p, where):
@@ -86,6 +114,8 @@ with sync_playwright() as w:
         for t in TABS:
             nav(t)
             no_overflow(p, f"{name} {t}")
+            if t == "Torneios":
+                standings_ok(p, f"{name} clássico")
         nav("Time")
         match_header(p, f"{name} clássico")
         # Modo mundial com a base fictícia de demonstração
@@ -105,9 +135,12 @@ with sync_playwright() as w:
         p.wait_for_function("typeof s!=='undefined' && !!s.world")
         p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
         no_overflow(p, f"{name} mundial Time")
+        header_ok(p, f"{name} mundial")
         for t in TABS:
             nav(t)
             no_overflow(p, f"{name} mundial {t}")
+            if t == "Torneios":
+                standings_ok(p, f"{name} mundial")
         nav("Time")
         match_header(p, f"{name} mundial")
         check(f"{name}: sem erros de JavaScript", not errors, errors)

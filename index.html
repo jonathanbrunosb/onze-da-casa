@@ -181,7 +181,7 @@
       border-radius: var(--r-lg);
       padding: var(--s4);
       min-width: 0;
-      overflow-wrap: anywhere;
+      overflow-wrap: break-word;
     }
     .row {
       display: flex;
@@ -620,6 +620,12 @@
       height: 94%;
       opacity: 0.35;
     }
+    @media (max-width: 599px) {
+      /* Pontas mais para dentro: o nome não corta na borda do campo. */
+      .pitch .player {
+        left: calc(10% + var(--x) * 0.8%) !important;
+      }
+    }
     .player {
       position: absolute;
       transform: translate(-50%, -50%);
@@ -748,7 +754,13 @@
     .kit {
       white-space: nowrap;
     }
-    @media (max-width: 420px) {
+    @media (max-width: 599px) {
+      .club h1 {
+        font-size: clamp(20px, 6vw, 24px);
+        line-height: 1.1;
+      }
+    }
+    @media (max-width: 599px) {
       .club {
         flex-wrap: wrap;
       }
@@ -780,6 +792,14 @@
       min-height: 52px;
       padding: 8px 10px;
       gap: 8px;
+    }
+    @media (max-width: 479px) {
+      .bench {
+        grid-template-columns: 1fr;
+      }
+      .bench .item {
+        min-height: 48px;
+      }
     }
     .bench .item.sel,
     .item.sel {
@@ -921,6 +941,52 @@
     }
     .res.D {
       background: var(--bad);
+    }
+    /* Classificação: números e sequência nunca quebram; o nome do clube usa o resto. */
+    .standings th,
+    .standings td:not(:nth-child(2)) {
+      white-space: nowrap;
+    }
+    .standings td:nth-child(2) {
+      width: 100%;
+      line-height: 1.25;
+    }
+    .standings .form {
+      display: flex;
+      gap: 3px;
+      justify-content: center;
+    }
+    @media (max-width: 599px) {
+      .standings {
+        font-size: var(--fs-xs);
+      }
+      .standings td,
+      .standings th {
+        padding: 7px 2px;
+      }
+      .standings th {
+        letter-spacing: 0;
+      }
+      /* V e E saem no celular: J, SG e PTS contam a história. */
+      .standings th:nth-child(4),
+      .standings td:nth-child(4),
+      .standings th:nth-child(5),
+      .standings td:nth-child(5) {
+        display: none;
+      }
+      .standings td svg {
+        width: 16px;
+        margin-right: 4px;
+      }
+      .res {
+        width: 17px;
+        height: 17px;
+        border-radius: 4px;
+        font-size: 9px;
+      }
+      .standings .form {
+        gap: 2px;
+      }
     }
     .cal {
       display: grid;
@@ -1256,10 +1322,20 @@
       #score {
         font-size: 24px;
       }
+      #board > div:not(#score) {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        line-height: 1.2;
+      }
+      #board > div:last-child svg {
+        order: -1;
+      }
       #board svg {
         width: 28px;
         display: block;
-        margin: auto;
+        margin: 0 auto;
       }
       #controls button,
       #controls select {
@@ -2045,7 +2121,7 @@
           positions().map(([x, y, r], i) => {
             let p = s.squad[i],
               v = effective(p, i);
-            return `<button class="player ${r !== p.pos ? "off" : ""} ${sel === i ? "sel" : ""}" style="left:${x}%;top:${y}%" onclick="pick(${i})" aria-label="${p.name}, ${role[p.pos]} jogando como ${role[r]}, força ${v}">${shirt(i ? kitColor() : "#ffce56", p.num)}<span class="tag">${i === roleIdx("cap") ? '<i class="badge">C</i>' : ""}${i === roleIdx("fk") ? '<i class="badge fk">F</i>' : ""}${out(p) ? (p.inj > 0 ? "🩹" : "🟥") : ""}${p.name}<b class="t-${r !== p.pos ? "bad" : tone(v)}">${v}</b></span><span class="en">${meter(p.energy)}<small>${p.energy}%</small></span></button>`;
+            return `<button class="player ${r !== p.pos ? "off" : ""} ${sel === i ? "sel" : ""}" style="--x:${x};left:${x}%;top:${y}%" onclick="pick(${i})" aria-label="${p.name}, ${role[p.pos]} jogando como ${role[r]}, força ${v}">${shirt(i ? kitColor() : "#ffce56", p.num)}<span class="tag">${i === roleIdx("cap") ? '<i class="badge">C</i>' : ""}${i === roleIdx("fk") ? '<i class="badge fk">F</i>' : ""}${out(p) ? (p.inj > 0 ? "🩹" : "🟥") : ""}${p.name}<b class="t-${r !== p.pos ? "bad" : tone(v)}">${v}</b></span><span class="en">${meter(p.energy)}<small>${p.energy}%</small></span></button>`;
           }),
         ) +
         "</div>"
@@ -2129,11 +2205,11 @@
     function table(full) {
       let n = s.history.length;
       return (
-        `<section><div class="row"><h2>${leagueName()}</h2><small>${divLabel(e.div)} · Meta: top ${e.goal}</small></div><table><tr><th>#</th><th>Clube</th><th>J</th><th>V</th><th>E</th><th>SG</th><th>PTS</th>${full ? "<th>Últimos</th>" : ""}</tr>` +
+        `<section><div class="row"><h2>${leagueName()}</h2><small>${divLabel(e.div)} · Meta: top ${e.goal}</small></div><table class="standings"><tr><th>#</th><th>Clube</th><th>J</th><th>V</th><th>E</th><th>SG</th><th>PTS</th>${full ? "<th>Últimos</th>" : ""}</tr>` +
         join(
           ranking().map(
             (t, j) =>
-              `<tr class="${t.i ? "" : "mine"} ${j + 1 === e.goal ? "cut" : ""} ${zone(j)}"><td>${n ? j + 1 : "–"}</td><td>${crest(t.i, 18)}${t.name}</td><td>${n}</td><td>${t.v}</td><td>${t.e}</td><td>${t.d}</td><td><b>${t.p}</b></td>${full ? `<td>${join(t.form.slice(-3).map((f) => `<span class="res ${f}">${f}</span> `))}</td>` : ""}</tr>`,
+              `<tr class="${t.i ? "" : "mine"} ${j + 1 === e.goal ? "cut" : ""} ${zone(j)}"><td>${n ? j + 1 : "–"}</td><td>${crest(t.i, 18)}${t.name}</td><td>${n}</td><td>${t.v}</td><td>${t.e}</td><td>${t.d}</td><td><b>${t.p}</b></td>${full ? `<td class="form">${join(t.form.slice(-3).map((f) => `<span class="res ${f}">${f}</span>`))}</td>` : ""}</tr>`,
           ),
         ) +
         "</table></section>"
