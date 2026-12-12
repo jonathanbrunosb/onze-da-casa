@@ -1236,6 +1236,7 @@
   <script src="src/world/kits.js"></script>
   <script src="src/sfx.js"></script>
   <script src="src/motion.js"></script>
+  <script src="src/market.js"></script>
   <script>
     // ================= Dados base =================
     const TEAMS0 = [
@@ -1558,7 +1559,7 @@
     // Versão do formato do save. Ao mudar a estrutura de s, incremente e
     // acrescente um passo em migrate().
     // Novidades: o aviso aparece uma vez para quem já tinha carreira salva antes desta versão.
-    const NEWS_VER = 9;
+    const NEWS_VER = 10;
     const SAVE_VERSION = 8,
       CLASSIC_KEY = "onzeCasa2",
       OLD_KEY = "onzeCasa1",
@@ -1668,6 +1669,8 @@
       x.board ??= 60;
       x.rep ??= 40;
       x.offers ??= [];
+      x.moves ??= [];
+      x.talks ??= {};
       x.kids ??= [];
       // v6: divisão atual e a outra divisão (identidades e força), simulada em segundo plano.
       x.div ??= 1;
@@ -2327,12 +2330,12 @@
         mine = s.squad.includes(p),
         labels = ATTR[p.pos === "G" ? "G" : "F"],
         t = traits(p);
-      let club = mine ? teams[0] : p.club >= 0 ? teams[p.club] : "Sem clube";
+      let club = clubOf(p);
       modal.className = "";
       modal.innerHTML =
         `<div class="profile-head">${shirt(p.pos === "G" ? "#ffce56" : mine ? colors[0] : p.club >= 0 ? colors[p.club] : "#8796a8", p.num ?? "–").replace("<svg", '<svg width="56"')}<div><small>${club}</small><h1>${p.name}</h1><div class="gap" style="margin-top:6px">${posTag(p.pos)}<span class="chip">${p.age} anos</span><span class="chip">Pé ${FEET[p.foot]}</span>${join(t.map((x) => `<span class="chip trait">${x}</span>`))}</div></div><div class="big-ovr t-${tone(p.skill)}">${p.skill}<small>POT ${mine ? p.pot : potRange(p)}</small></div></div>` +
         `<div class="attrs">${join(labels.map((n, k) => `<div class="attr"><span>${n}</span>${meter(attrVal(p, k), tone(attrVal(p, k)) === "low" ? "low" : tone(attrVal(p, k)))}<b class="t-${tone(attrVal(p, k))}">${attrVal(p, k)}</b></div>`))}</div>` +
-        `<div class="facts"><div><small>Valor de mercado</small>${short(value(p))}</div><div><small>Salário</small>${short(p.wage)}/rodada</div><div><small>Contrato</small>${p.contract} temporada${p.contract === 1 ? "" : "s"}</div>${mine ? `<div><small>Moral</small>${moraleWord(p.morale)} · ${p.morale}</div><div><small>Energia</small>${p.energy}%</div><div><small>Na temporada</small>${p.apps} jogos · ${p.goals} gols · ${p.yel} 🟨</div>${out(p) ? `<div><small>Disponibilidade</small><span class="t-bad">${outText(p)}</span></div>` : ""}` : `<div><small>Pedida</small>${p.club < 0 ? "Luvas " + short(signFee(p)) : short(value(p))}</div>`}</div>` +
+        `<div class="facts"><div><small>Valor de mercado</small>${short(value(p))}</div><div><small>Salário</small>${short(p.wage)}/rodada</div><div><small>Contrato</small>${p.contract} temporada${p.contract === 1 ? "" : "s"}</div>${mine ? `<div><small>Moral</small>${moraleWord(p.morale)} · ${p.morale}</div><div><small>Energia</small>${p.energy}%</div><div><small>Na temporada</small>${p.apps} jogos · ${p.goals} gols · ${p.yel} 🟨</div>${out(p) ? `<div><small>Disponibilidade</small><span class="t-bad">${outText(p)}</span></div>` : ""}` : `<div><small>Pedida</small>${p.club === -1 ? "Luvas " + short(signFee(p)) : short(value(p))}</div>`}</div>` +
         `<div class="actions">${mine ? myActions(p) : marketActions(p)}</div><div class="actions"><button class="ghost" onclick="modal.close()">Fechar</button></div>`;
       if (!modal.open) modal.showModal();
     }
@@ -2359,18 +2362,18 @@
         used.push(p.name);
         a.push({ ...p, club: -1 });
       }
-      return a;
+      return a.concat(abroadPlayers(used));
     }
     const minOk = (p) =>
       s.squad.length > 14 && (p.pos !== "G" || s.squad.filter((q) => q.pos === "G").length > 2);
     function myActions(p) {
-      let renew = p.contract <= 2,
+      let renew = p.contract <= 2 && p.loan == null,
         cost = p.wage * 6;
       return (
         (renew
           ? `<button onclick="renew('${p.id}')" ${s.cash < cost ? "disabled" : ""}>Renovar +${p.age >= 33 ? 1 : 3} · luvas ${short(cost)}</button>`
           : "") +
-        `<button onclick="toggleList('${p.id}')">${p.listed ? "Retirar da venda" : "Colocar à venda"}</button>` +
+        (p.loan != null ? `<p class="t-fair">Emprestado pelo ${teams[p.loan]} até o fim da temporada.</p>` : `<button onclick="toggleList('${p.id}')">${p.listed ? "Retirar da venda" : "Colocar à venda"}</button>`) +
         `<button class="danger" onclick="release('${p.id}')" ${!minOk(p) || s.cash < p.wage * 3 * p.contract ? "disabled" : ""}>Dispensar · ${short(p.wage * 3 * p.contract)}</button>`
       );
     }
@@ -2380,21 +2383,15 @@
       if (full) return `<p class="t-fair">Elenco cheio (${squadMax()}). Venda ou dispense alguém antes.</p>`;
       if (p.skill > 78 + e.rep / 5)
         return `<p class="t-fair">${p.name} não quer trabalhar com um técnico de reputação ${Math.round(e.rep)}. Conquiste títulos para atrair nomes maiores.</p>`;
-      if (p.club < 0)
+      if (p.club === -1)
         return `<button class="primary" onclick="buy('${p.id}',0)" ${s.cash < signFee(p) ? "disabled" : ""}>Contratar agente livre · ${short(signFee(p))}</button>`;
       if (!windowOpen())
         return `<p class="t-fair">Janela fechada. Contratações de outros clubes só nas rodadas 1 a 3 e ${Math.floor(ROUNDS / 2) + 1} a ${Math.floor(ROUNDS / 2) + 2}, ou entre temporadas.</p>`;
       if (p.refused === r)
-        return `<p class="t-fair">O ${teams[p.club]} recusou sua proposta. Tente de novo depois da próxima rodada.</p>`;
-      return join(
-        [
-          [0.85, "Pechinchar"],
-          [1, "Valor justo"],
-          [1.2, "Irrecusável"],
-        ].map(
-          ([f, n]) =>
-            `<button class="${f === 1 ? "primary" : ""}" onclick="buy('${p.id}',${f})" ${s.cash < Math.round(value(p) * f) ? "disabled" : ""}>${n} · ${short(Math.round((value(p) * f) / 10) * 10)}</button>`,
-        ),
+        return `<p class="t-fair">O ${clubOf(p)} não quer negociar agora. Tente de novo depois da próxima rodada.</p>`;
+      return (
+        `<button class="primary" onclick="talk('${p.id}')">Negociar com ${clubOf(p)}</button>` +
+        (loanable(p) ? `<button onclick="loanIn('${p.id}')" ${s.cash < loanFee(p) ? "disabled" : ""}>Pedir empréstimo · ${short(loanFee(p))}</button>` : "")
       );
     }
     function freeNum() {
@@ -2414,16 +2411,22 @@
         news(`${teams[p.club]} recusa ${short(fee)} por ${p.name}.`);
         return profile(id), render();
       }
-      cash(f ? "Compra de " + p.name : "Luvas de " + p.name, -fee);
+      closeDeal(p, fee, wageFor(p.skill), f ? "compra" : "luvas");
+    }
+    // Conclui uma contratação já acertada (compra, luvas ou empréstimo).
+    function closeDeal(p, fee, wage, how) {
+      if (!p || s.squad.length >= squadMax() || s.cash < fee) return;
+      cash((how === "luvas" ? "Luvas de " : how === "empréstimo" ? "Empréstimo de " : "Compra de ") + p.name, -fee);
       if (p.club > 0) s.world ? worldTake(p) : (e.power[p.club] -= 0.3);
       s.market.splice(s.market.indexOf(p), 1);
       delete p.club;
+      delete p.abroad;
       delete p.refused;
-      Object.assign(p, { num: freeNum(), morale: 72, contract: 3, energy: 100, wage: wageFor(p.skill) });
+      Object.assign(p, { num: freeNum(), morale: 72, contract: how === "empréstimo" ? 1 : 3, energy: 100, wage });
       s.squad.push(p);
-      news(`${p.name} é o novo reforço do ${teams[0]}${f ? " por " + short(fee) : ""}.`);
+      news(`${p.name} é o novo reforço do ${teams[0]}${how === "empréstimo" ? " por empréstimo" : how === "compra" ? " por " + short(fee) : ""}.`);
       modal.close();
-      toast(p.name + " contratado!");
+      toast(p.name + (how === "empréstimo" ? " chega por empréstimo!" : " contratado!"));
       render();
     }
     // Tira um atleta do elenco sem bagunçar a escalação: se era titular,
@@ -2480,12 +2483,13 @@
         if (!minOk(p)) return toast("Elenco mínimo: 14 atletas e 2 goleiros"), e.offers.splice(i, 0, o), render();
         cash("Venda de " + p.name, o.fee);
         removeFromSquad(p);
-        if (s.world) worldGive(p, o.club);
+        if (o.abroad != null) s.market.push({ ...p, club: -2, abroad: o.abroad, listed: false });
+        else if (s.world) worldGive(p, o.club);
         else {
           e.power[o.club] += 0.3;
           s.market.push({ ...p, club: o.club, listed: false });
         }
-        news(`${p.name} vendido ao ${teams[o.club]} por ${short(o.fee)}.`);
+        news(`${p.name} vendido ao ${o.abroad != null ? abroadName(o.abroad) : teams[o.club]} por ${short(o.fee)}.`);
         toast("Venda concluída");
       } else if (p) {
         p.morale = clamp(p.morale + (p.listed ? -6 : 4), 0, 100);
@@ -2495,13 +2499,19 @@
     function genOffers() {
       e.offers = [];
       for (let p of s.squad) {
-        if (p.listed && Math.random() < 0.5)
+        if (p.listed && p.loan == null && Math.random() < 0.5)
           e.offers.push({ id: p.id, club: rnd(1, NT - 1), fee: Math.round((value(p) * (0.8 + Math.random() * 0.3)) / 10) * 10 });
       }
-      let star = s.squad.slice(0, 11).filter((p) => p.skill >= 80 && !p.listed);
+      let star = s.squad.slice(0, 11).filter((p) => p.skill >= 80 && !p.listed && p.loan == null);
       if (star.length && Math.random() < 0.12) {
         let p = star[rnd(0, star.length - 1)];
         e.offers.push({ id: p.id, club: rnd(1, NT - 1), fee: Math.round((value(p) * (1.1 + Math.random() * 0.3)) / 10) * 10, bold: 1 });
+      }
+      // Clubes do exterior olham os destaques e pagam mais (só no modo clássico).
+      let shine = s.squad.filter((p) => p.skill >= 78 && p.loan == null && !e.offers.some((o) => o.id === p.id));
+      if (!s.world && shine.length && Math.random() < 0.1) {
+        let p = shine[rnd(0, shine.length - 1)];
+        e.offers.push({ id: p.id, club: 0, abroad: rnd(0, ABROAD.length - 1), fee: Math.round((value(p) * (1.25 + Math.random() * 0.3)) / 10) * 10, bold: 1 });
       }
     }
     function pageMarket() {
@@ -2513,12 +2523,12 @@
         .map((o, i) => {
           let p = s.squad.find((q) => q.id === o.id);
           return p
-            ? `<div class="item" style="grid-template-columns:auto 1fr">${crest(o.club, 34)}<span><span class="name">${teams[o.club]} oferece ${short(o.fee)}</span><span class="meta">por ${p.name} · ${role[p.pos]} ${p.skill} · valor ${short(value(p))}${o.bold ? ' · <span class="chip warn">Proposta não solicitada</span>' : ""}</span><span class="actions" style="margin-top:8px"><button class="primary sm" onclick="answer(${i},true)">Aceitar</button><button class="sm" onclick="answer(${i},false)">Recusar</button></span></span></div>`
+            ? `<div class="item" style="grid-template-columns:auto 1fr">${o.abroad != null ? abroadCrest(o.abroad) : crest(o.club, 34)}<span><span class="name">${o.abroad != null ? abroadName(o.abroad) : teams[o.club]} oferece ${short(o.fee)}</span><span class="meta">por ${p.name} · ${role[p.pos]} ${p.skill} · valor ${short(value(p))}${o.bold ? ' · <span class="chip warn">Proposta não solicitada</span>' : ""}</span><span class="actions" style="margin-top:8px"><button class="primary sm" onclick="answer(${i},true)">Aceitar</button><button class="sm" onclick="answer(${i},false)">Recusar</button>${o.countered ? "" : `<button class="sm" onclick="counter(${i})">Pedir ${short(Math.round((o.fee * 1.2) / 10) * 10)}</button>`}</span></span></div>`
             : "";
         })
         .join("");
       let listed = s.squad.filter((p) => p.listed);
-      return `<div class="two"><div class="stack"><div class="banner ${open ? "" : "closed"}"><b>${open ? "Janela aberta" : "Janela fechada"}</b><span>${open ? "Faça propostas aos clubes da liga." : "Reabre na " + reopen + ". Agentes livres podem ser contratados a qualquer momento."}</span></div><section><div class="row"><h2>Propostas recebidas</h2><small>Valem até a próxima partida</small></div><div class="list">${offers || '<p class="empty">Nenhuma proposta. Coloque atletas à venda no perfil deles.</p>'}</div>${listed.length ? `<h3>À venda</h3><div class="list">${join(listed.map((p) => playerRow(p)))}</div>` : ""}</section><section><h2>Seu caixa</h2><div class="kpis" style="margin-top:12px"><div class="kpi"><small>Disponível</small><b class="lime">${short(s.cash)}</b></div><div class="kpi"><small>Elenco</small><b>${s.squad.length}/${squadMax()}</b></div></div><p>Recusas ficam marcadas até a rodada seguinte. Atletas muito acima da sua reputação não negociam.</p></section></div><section><div class="row"><h2>Mercado de atletas</h2><small>${s.market.length} nomes</small></div>${filters()}<div class="list">${join(pool.map((p) => playerRow(p, ` · ${p.club >= 0 ? teams[p.club] : '<span class="chip ok">Livre</span>'} · ${short(p.club >= 0 ? value(p) : signFee(p))}`))) || '<p class="empty">Ninguém nesta posição.</p>'}</div></section></div>`;
+      return `<div class="two"><div class="stack"><div class="banner ${open ? "" : "closed"}"><b>${open ? "Janela aberta" : "Janela fechada"}</b><span>${open ? s.world ? "Negocie com os clubes da liga." : "Negocie com clubes da liga e do exterior." : "Reabre na " + reopen + ". Agentes livres podem ser contratados a qualquer momento."}</span></div><section><div class="row"><h2>Propostas recebidas</h2><small>Valem até a próxima partida</small></div><div class="list">${offers || '<p class="empty">Nenhuma proposta. Coloque atletas à venda no perfil deles.</p>'}</div>${listed.length ? `<h3>À venda</h3><div class="list">${join(listed.map((p) => playerRow(p)))}</div>` : ""}</section><section><h2>Seu caixa</h2><div class="kpis" style="margin-top:12px"><div class="kpi"><small>Disponível</small><b class="lime">${short(s.cash)}</b></div><div class="kpi"><small>Elenco</small><b>${s.squad.length}/${squadMax()}</b></div></div><p>Recusas ficam marcadas até a rodada seguinte. Atletas muito acima da sua reputação não negociam.</p></section>${movesHTML()}</div><section><div class="row"><h2>Mercado de atletas</h2><small>${s.market.length} nomes</small></div>${filters()}<div class="list">${join(pool.map((p) => playerRow(p, ` · ${p.club === -1 ? '<span class="chip ok">Livre</span>' : clubOf(p)} · ${short(p.club === -1 ? signFee(p) : value(p))}`))) || '<p class="empty">Ninguém nesta posição.</p>'}</div></section></div>`;
     }
 
     // ================= Clube, base, imprensa =================
@@ -2859,6 +2869,12 @@
       e.seasons = e.seasons.slice(0, 30);
       s.year++;
       s.history = [];
+      // Emprestados voltam ao clube de origem.
+      for (let p of s.squad.filter((q) => q.loan != null)) {
+        removeFromSquad(p);
+        s.market.push({ ...p, club: p.loan, loan: undefined, listed: false });
+        gone.push(p.name + " (fim do empréstimo)");
+      }
       for (let p of s.squad.slice()) {
         p.age++;
         let g =
@@ -2895,7 +2911,7 @@
       e.other.power = e.other.power.map((v) => clamp(v + rnd(-2, 2), lo2, hi2));
       cash("Verba anual", income(500));
       if (moves.me) cash(moves.me > 0 ? "Prêmio de acesso" : "Queda de receitas", moves.me > 0 ? 400 : -150);
-      s.market = s.market.filter((p) => p.club < 0 && p.age < 35).slice(-4).concat(genMarket());
+      s.market = s.market.filter((p) => p.club === -1 && p.age < 35).slice(-4).concat(genMarket());
       Object.assign(e, { kids: kids(), cup: s.world ? [] : cupDraw(), rounds: [], interview: null, offers: [], cupRes: null, cards: {} });
       if (s.world) worldSeasonRollover();
       e.goal = objective();
@@ -3705,6 +3721,8 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
           }
           boardAfterMatch(win, draw0);
           genOffers();
+          aiTransfers();
+          talksTidy();
         } else if (mode === "cup") {
           let pens = draw0 ? shootout() : null;
           line = advance(score, pens);
@@ -3782,7 +3800,7 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
     }
     function whatsNew() {
       modal.className = "";
-      modal.innerHTML = `<small>Atualização do jogo</small><h1>Novidades no Onze da Casa</h1>${e.news[0]?.includes("ampliada") ? `<p class="hint"><span>${e.news[0]}</span></p>` : ""}<h3>Partida 2D mais viva</h3><p>Os atletas correm de verdade: o time sobe e recua com a bola, o mais próximo pressiona, a bola vai de pé em pé com passes e lançamentos, o goleiro reage ao chute e quem marca corre para comemorar. O placar não muda por assistir em 2D.</p><h3>Base mundial (opcional)</h3><p>Nova carreira mundial em Clube: escolha temporada, país, competição e clube de uma base instalada no seu aparelho, com calendário, regras de desempate e folgas da edição. Vem com uma base de demonstração fictícia. Sua carreira clássica continua salva à parte.</p><h3>Ligas nacionais de 16 clubes</h3><p>Série A (Liga do Sol) e Série B (Liga da Brisa), com 16 clubes cada e 30 rodadas em turno e returno. Os 4 últimos da A caem e os 4 primeiros da B sobem. Veja as zonas na tabela e a outra divisão em Torneios.</p><h3>Lesões, suspensões e assistente do banco</h3><p>Faltas podem lesionar; vermelho e 3 amarelos suspendem. O assistente substitui quem se machuca e cobre os desfalques antes do jogo. Status em Elenco.</p><h3>Copa da Costa com oitavas e pênaltis</h3><p>Empate vai para a disputa de pênaltis com os seus cobradores e o seu goleiro.</p><h3>Artilharia e galeria de temporadas</h3><p>Em Torneios: gols, amarelos e o histórico de cada temporada.</p><h3>Clubes e escudos próprios</h3><p>32 clubes fictícios de cidades brasileiras, com escudos e cores originais, já vêm no jogo. Nomes reais só por pacote local, em Social.</p><div class="actions"><button class="primary" id="newsGo">Ver Torneios</button><button class="ghost" id="newsOk">Fechar</button></div>`;
+      modal.innerHTML = `<small>Atualização do jogo</small><h1>Novidades no Onze da Casa</h1>${e.news[0]?.includes("ampliada") ? `<p class="hint"><span>${e.news[0]}</span></p>` : ""}<h3>Mercado com negociação</h3><p>Negocie de verdade: o clube pede um valor, você faz a proposta e ele aceita, contrapropõe ou encerra a conversa. Depois, o salário com o atleta. Peça empréstimos até o fim da temporada, responda propostas pedindo mais e acompanhe as transferências entre clubes e com o exterior.</p><h3>Partida 2D mais viva</h3><p>Os atletas correm de verdade: o time sobe e recua com a bola, o mais próximo pressiona, a bola vai de pé em pé com passes e lançamentos, o goleiro reage ao chute e quem marca corre para comemorar. O placar não muda por assistir em 2D.</p><h3>Base mundial (opcional)</h3><p>Nova carreira mundial em Clube: escolha temporada, país, competição e clube de uma base instalada no seu aparelho, com calendário, regras de desempate e folgas da edição. Vem com uma base de demonstração fictícia. Sua carreira clássica continua salva à parte.</p><h3>Ligas nacionais de 16 clubes</h3><p>Série A (Liga do Sol) e Série B (Liga da Brisa), com 16 clubes cada e 30 rodadas em turno e returno. Os 4 últimos da A caem e os 4 primeiros da B sobem. Veja as zonas na tabela e a outra divisão em Torneios.</p><h3>Lesões, suspensões e assistente do banco</h3><p>Faltas podem lesionar; vermelho e 3 amarelos suspendem. O assistente substitui quem se machuca e cobre os desfalques antes do jogo. Status em Elenco.</p><h3>Copa da Costa com oitavas e pênaltis</h3><p>Empate vai para a disputa de pênaltis com os seus cobradores e o seu goleiro.</p><h3>Artilharia e galeria de temporadas</h3><p>Em Torneios: gols, amarelos e o histórico de cada temporada.</p><h3>Clubes e escudos próprios</h3><p>32 clubes fictícios de cidades brasileiras, com escudos e cores originais, já vêm no jogo. Nomes reais só por pacote local, em Social.</p><div class="actions"><button class="primary" id="newsGo">Ver Torneios</button><button class="ghost" id="newsOk">Fechar</button></div>`;
       let done = (go) => {
         e.newsSeen = NEWS_VER;
         modal.close();
