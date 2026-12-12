@@ -1008,6 +1008,7 @@
     }
     /* ============ Partida ao vivo ============ */
     .live {
+      position: relative;
       width: min(96vw, 1000px);
       max-height: 96dvh;
       padding: var(--s3);
@@ -1077,6 +1078,30 @@
     }
     #clock {
       color: var(--accent);
+    }
+    #midtac {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      overflow: auto;
+      background: #0d1520;
+      padding: var(--s3);
+      border-radius: var(--r-md);
+    }
+    #midtac[hidden] {
+      display: none;
+    }
+    #midtac .subs {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: var(--s2);
+      align-items: end;
+      margin-top: var(--s3);
+    }
+    @media (max-width: 560px) {
+      #midtac .subs {
+        grid-template-columns: 1fr;
+      }
     }
     #controls {
       position: sticky;
@@ -1310,7 +1335,9 @@
     // acrescente um passo em migrate().
     const SAVE_VERSION = 4,
       SAVE_KEY = "onzeCasa1";
-    let saveBlocked = "";
+    let saveBlocked = "",
+      hadSave = false,
+      lastSave = 0;
     function baseExtra() {
       return {
         ct: 0,
@@ -1422,6 +1449,7 @@
           saveBlocked = "Save de versão mais nova, não alterado";
           return fresh();
         }
+        hadSave = true;
         return migrate(data);
       } catch {
         try {
@@ -1437,6 +1465,9 @@
       sortBy = "pos";
     s.version = SAVE_VERSION;
     let e = s.extra;
+    // Pede ao navegador para não apagar o save por falta de espaço ou desuso.
+    navigator.storage?.persist?.().catch(() => {});
+    let resumeOpen = hadSave;
     function refreshTeams() {
       let custom = e.names;
       e.perm.forEach((k, i) => {
@@ -1682,13 +1713,117 @@
       Social: "M4 5h16v11H8l-4 4zM8 9h8M8 12h5",
     };
     const TABS = Object.keys(ICONS);
-    function render() {
-      let status = saveBlocked || "Progresso salvo neste navegador";
+    const hhmm = (t) => new Date(t).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    function writeSave() {
+      if (saveBlocked) return false;
       try {
-        if (!saveBlocked) localStorage.setItem(SAVE_KEY, JSON.stringify(s));
+        e.savedAt = Date.now();
+        localStorage.setItem(SAVE_KEY, JSON.stringify(s));
+        lastSave = e.savedAt;
+        return true;
       } catch {
-        status = "Salvamento indisponível";
+        return false;
       }
+    }
+    // ================= Gravar jogo =================
+    // Código portátil: "ODC1." + base64 do JSON (UTF-8). Serve para levar a
+    // carreira entre aparelhos, navegadores ou endereços do jogo.
+    function exportCode() {
+      writeSave();
+      let bytes = new TextEncoder().encode(JSON.stringify(s)),
+        bin = "";
+      bytes.forEach((b) => (bin += String.fromCharCode(b)));
+      return "ODC1." + btoa(bin);
+    }
+    function parseSave(text) {
+      text = (text || "").trim();
+      let json = text;
+      if (text.startsWith("ODC1.")) {
+        let bin = atob(text.slice(5).replace(/\s+/g, ""));
+        json = new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
+      }
+      let data = JSON.parse(json);
+      if (!data || typeof data !== "object" || !Array.isArray(data.squad) || !data.extra) throw new Error("formato");
+      if (data.version > SAVE_VERSION) throw new Error("versão");
+      return migrate(data);
+    }
+    function saveNow() {
+      if (writeSave()) toast("Jogo salvo às " + hhmm(lastSave) + " ✓");
+      else toast(saveBlocked || "Este navegador não permite salvar. Exporte o código.");
+      render();
+    }
+    function exportFile() {
+      let a = document.createElement("a");
+      a.download = `onze-da-casa-${teams[0].toLowerCase().replace(/[^a-z0-9]+/g, "-")}-t${s.year}.txt`;
+      a.href = URL.createObjectURL(new Blob([exportCode()], { type: "text/plain" }));
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      toast("Arquivo do save baixado");
+    }
+    async function copyCode() {
+      let code = exportCode();
+      try {
+        await navigator.clipboard.writeText(code);
+        toast("Código do save copiado");
+      } catch {
+        importDialog(code);
+      }
+    }
+    function importDialog(code = "") {
+      modal.className = "";
+      modal.innerHTML = `<small>Gravar jogo</small><h1>${code ? "Seu código de save" : "Carregar jogo salvo"}</h1><p>${code ? "Copie e guarde este código. Para continuar em outro aparelho, use Carregar jogo." : "Cole o código ou escolha o arquivo exportado. A carreira atual é substituída (fica uma cópia de segurança)."}</p><textarea id="saveCode" rows="5" aria-label="Código do save" ${code ? "readonly" : ""}>${code}</textarea>${code ? "" : '<input type="file" id="saveFile" accept=".txt,.json,text/plain,application/json" aria-label="Arquivo do save">'}<p id="saveHint"></p><div class="actions">${code ? "" : '<button class="primary" id="saveLoad">Carregar</button>'}<button class="ghost" onclick="modal.close()">${code ? "Fechar" : "Cancelar"}</button></div>`;
+      modal.showModal();
+      if (code) return $("saveCode").select();
+      $("saveFile").onchange = async (ev) => ($("saveCode").value = (await ev.target.files[0]?.text()) || "");
+      $("saveLoad").onclick = () => importSave($("saveCode").value);
+    }
+    function importSave(text) {
+      let data;
+      try {
+        data = parseSave(text);
+      } catch (err) {
+        $("saveHint").className = "t-bad";
+        $("saveHint").textContent = err.message === "versão" ? "Este save é de uma versão mais nova do jogo. Atualize a página." : "Código ou arquivo inválido.";
+        return;
+      }
+      try {
+        localStorage.setItem(SAVE_KEY + ".bak", JSON.stringify(s));
+      } catch {}
+      s = data;
+      s.version = SAVE_VERSION;
+      e = s.extra;
+      refreshTeams();
+      page = 0;
+      resumeOpen = false;
+      modal.close();
+      writeSave();
+      toast(`Carreira carregada: ${teams[0]}, temporada ${s.year}`);
+      render();
+    }
+    function resumeCard() {
+      if (!resumeOpen) return "";
+      let when = e.savedAt ? new Date(e.savedAt).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
+      return `<section class="fixture" style="text-align:left" id="resume"><small>Carreira salva${when ? " · " + when : ""}</small><h1>Bem-vindo de volta, ${coach()}</h1><p>${teams[0]} · Temporada ${s.year} · ${s.history.length} de 14 rodadas${s.history.length ? " · " + myRank() + "º lugar" : ""} · Caixa ${short(s.cash)}</p><div class="actions"><button class="primary" onclick="resumeOpen=false;render()">Continuar carreira</button><button class="ghost" onclick="newCareer()">Nova carreira</button></div></section>`;
+    }
+    function newCareer() {
+      modal.className = "";
+      modal.innerHTML = `<small>Nova carreira</small><h1>Começar do zero?</h1><p>A carreira atual (${teams[0]}, temporada ${s.year}) será substituída. Exporte o código antes se quiser guardá-la.</p><div class="actions"><button class="danger" id="wipe">Começar do zero</button><button onclick="modal.close();copyCode()">Exportar antes</button><button class="ghost" onclick="modal.close()">Cancelar</button></div>`;
+      modal.showModal();
+      $("wipe").onclick = () => {
+        try {
+          localStorage.setItem(SAVE_KEY + ".bak", JSON.stringify(s));
+        } catch {}
+        restart();
+        resumeOpen = false;
+        toast("Nova carreira, mesmo técnico");
+        render();
+      };
+    }
+    function saveCard() {
+      return `<section id="savecard"><small>Gravar jogo</small><h2>Seu jogo salvo</h2><p>O jogo grava sozinho a cada ação neste navegador${lastSave ? " (último às " + hhmm(lastSave) + ")" : ""}. Para trocar de aparelho, de navegador ou de endereço, exporte o código e carregue do outro lado.</p><div class="actions"><button class="primary" onclick="saveNow()">Salvar jogo</button><button onclick="copyCode()">Copiar código</button><button onclick="exportFile()">Baixar arquivo</button><button onclick="importDialog()">Carregar jogo</button></div></section>`;
+    }
+    function render() {
+      let status = writeSave() ? "Salvo automaticamente às " + hhmm(lastSave) : saveBlocked || "Salvamento indisponível neste navegador";
       let badge = { Mercado: e.offers.length };
       nav.innerHTML = join(
         TABS.map(
@@ -1737,7 +1872,7 @@
     }
     function pageTeam() {
       let bench = s.squad.slice(11);
-      return `<div class="layout"><section class="squad"><div class="row"><h2>Escalação</h2></div>${tacticsPanel()}<div class="row" style="margin-top:10px"><span>Força do time ${ovr(teamStrength())}</span><button class="sm" onclick="autoPick();toast('Melhor time escalado');render()">Escalar melhores</button></div>${pitch()}${swapHint()}<h3>Banco · ${bench.length}</h3><div class="bench">${join(bench.map((p, j) => benchCard(p, j + 11)))}</div></section><aside>${welcome()}${match()}${boardCard()}${table()}</aside></div>`;
+      return `<div class="layout"><section class="squad"><div class="row"><h2>Escalação</h2></div>${tacticsPanel()}<div class="row" style="margin-top:10px"><span>Força do time ${ovr(teamStrength())}</span><button class="sm" onclick="autoPick();toast('Melhor time escalado');render()">Escalar melhores</button></div>${pitch()}${swapHint()}<h3>Banco · ${bench.length}</h3><div class="bench">${join(bench.map((p, j) => benchCard(p, j + 11)))}</div></section><aside>${resumeCard()}${welcome()}${match()}${boardCard()}${table()}</aside></div>`;
     }
     function sortList(list) {
       let o = { G: 0, D: 1, M: 2, A: 3 };
@@ -2079,7 +2214,7 @@
     }
     function pageClub() {
       let wage = s.squad.reduce((t, p) => t + p.wage, 0);
-      return `<div class="two"><div class="stack">${boardCard().replace("</section>", `<div class="actions"><button onclick="editCoach()">Editar nome</button><button class="danger" onclick="jobs(false)">Pedir demissão</button></div><p>Ao sair você escolhe entre clubes que aceitam sua reputação. Sair com a diretoria insatisfeita custa reputação.</p></section>`)}<section><h2>Financeiro</h2><div class="kpis" style="margin-top:12px"><div class="kpi"><small>Folha por rodada</small><b>${short(wage)}</b></div><div class="kpi"><small>Patrocínio</small><b>${short(20 + Math.floor(e.fans / 5))}</b></div></div><table>${join(e.ledger.slice(0, 10).map(([n, v]) => `<tr><td></td><td>${n}</td><td class="${v > 0 ? "t-good" : "t-low"}">${money(v)}</td></tr>`))}</table></section><section><h2>Patrimônio</h2><p>${ARENAS0[e.perm[0]]} · ${10 + e.stadium * 3} mil lugares. + R$ 30 mil por nível em jogos da liga em casa.</p><p>CT nível ${e.ct} · Reduz o desgaste e acelera a evolução de jovens e da base.</p><div class="actions">${join(["stadium", "ct"].map((k, i) => `<button onclick="invest('${k}')" ${s.cash < 300 || e[k] >= 3 ? "disabled" : ""}>${i ? "CT" : "Estádio"} · ${e[k] >= 3 ? "Máximo" : "R$ 300 mil"}</button>`))}</div></section></div><div class="stack"><section><h2>Categorias de base</h2><p>Os jovens treinam a cada rodada até o potencial. A seleção se renova em janeiro.</p><div class="list">${join(e.kids.map((p, i) => `<div class="item">${posTag(p.pos)}<span><span class="name">${p.name}</span><span class="meta">${p.age} anos · POT ${potRange(p)}</span></span><span class="right">${ovr(p.skill)}<button class="sm" onclick="promote(${i})" ${s.cash < 80 || s.squad.length >= 22 ? "disabled" : ""}>Promover · R$ 80 mil</button></span></div>`)) || '<p class="empty">Nova turma em janeiro.</p>'}</div></section><section><small>Imprensa · Aprovação ${e.fans}%</small><h1>Voz da Torcida</h1>${e.interview !== s.history.length && s.history.length < 14 ? '<p>O que esperar da próxima rodada? Prometer vitória atrai torcida, mas custa 12 pontos de apoio se o time tropeçar.</p><div class="actions"><button onclick="interview(true)">Vamos vencer!</button><button onclick="interview(false)">Um jogo por vez</button></div>' : ""}${join(e.news.map((n) => "<p>" + n + "</p>"))}</section></div></div>`;
+      return `<div class="two"><div class="stack">${saveCard()}${boardCard().replace("</section>", `<div class="actions"><button onclick="editCoach()">Editar nome</button><button class="danger" onclick="jobs(false)">Pedir demissão</button></div><p>Ao sair você escolhe entre clubes que aceitam sua reputação. Sair com a diretoria insatisfeita custa reputação.</p></section>`)}<section><h2>Financeiro</h2><div class="kpis" style="margin-top:12px"><div class="kpi"><small>Folha por rodada</small><b>${short(wage)}</b></div><div class="kpi"><small>Patrocínio</small><b>${short(20 + Math.floor(e.fans / 5))}</b></div></div><table>${join(e.ledger.slice(0, 10).map(([n, v]) => `<tr><td></td><td>${n}</td><td class="${v > 0 ? "t-good" : "t-low"}">${money(v)}</td></tr>`))}</table></section><section><h2>Patrimônio</h2><p>${ARENAS0[e.perm[0]]} · ${10 + e.stadium * 3} mil lugares. + R$ 30 mil por nível em jogos da liga em casa.</p><p>CT nível ${e.ct} · Reduz o desgaste e acelera a evolução de jovens e da base.</p><div class="actions">${join(["stadium", "ct"].map((k, i) => `<button onclick="invest('${k}')" ${s.cash < 300 || e[k] >= 3 ? "disabled" : ""}>${i ? "CT" : "Estádio"} · ${e[k] >= 3 ? "Máximo" : "R$ 300 mil"}</button>`))}</div></section></div><div class="stack"><section><h2>Categorias de base</h2><p>Os jovens treinam a cada rodada até o potencial. A seleção se renova em janeiro.</p><div class="list">${join(e.kids.map((p, i) => `<div class="item">${posTag(p.pos)}<span><span class="name">${p.name}</span><span class="meta">${p.age} anos · POT ${potRange(p)}</span></span><span class="right">${ovr(p.skill)}<button class="sm" onclick="promote(${i})" ${s.cash < 80 || s.squad.length >= 22 ? "disabled" : ""}>Promover · R$ 80 mil</button></span></div>`)) || '<p class="empty">Nova turma em janeiro.</p>'}</div></section><section><small>Imprensa · Aprovação ${e.fans}%</small><h1>Voz da Torcida</h1>${e.interview !== s.history.length && s.history.length < 14 ? '<p>O que esperar da próxima rodada? Prometer vitória atrai torcida, mas custa 12 pontos de apoio se o time tropeçar.</p><div class="actions"><button onclick="interview(true)">Vamos vencer!</button><button onclick="interview(false)">Um jogo por vez</button></div>' : ""}${join(e.news.map((n) => "<p>" + n + "</p>"))}</section></div></div>`;
     }
 
     // ================= Carreira do técnico =================
@@ -2326,11 +2461,22 @@
         wide = career ? wideFit() : 0;
       tactics[me] = career ? s.tac.style : 2;
       const lvl = (i) => tactics[i] / 2;
+      // Desgaste por minuto em campo (id → energia perdida) e substituições da partida.
+      let drain = {},
+        subs = [],
+        resumeAfter = false;
+      const drainRate = () => Math.max(1, 4 + 2 * lvl(me) + [-1, 0, 2][mark[me]] - e.ct) / 90;
+      const tired = (p) => Math.round(p.energy - (drain[p.id] || 0));
+      // Força ao vivo: titulares com a energia que ainda têm.
+      const liveStrength = () =>
+        Math.round(s.squad.slice(0, 11).reduce((t, p, j) => t + (red[me].includes(j) ? 0 : at({ ...p, energy: tired(p) }, positions()[j][2])), 0) / (11 - red[me].length || 1));
       const label = normal ? "Liga do Sol • R" + (s.history.length + 1) : local ? "Duelo local" : code ? "Desafio " + code : "Copa da Costa";
       const names2 = ids.map((i) => teams[i]);
       const strength = ids.map((i) => (!career ? 76 : i ? e.power[i] : teamStrength()));
       const picker = (i) =>
-        `<label>${local ? "P" + (i + 1) : "Tática"} <select id="tac${i}">${join(moods.map((name, j) => `<option value="${j}" ${tactics[i] === j ? "selected" : ""}>${name}</option>`))}</select></label>`;
+        career && i === me
+          ? '<button id="tacbtn" class="primary">Tática e substituições</button>'
+          : `<label>${local ? "P" + (i + 1) : "Tática"} <select id="tac${i}">${join(moods.map((name, j) => `<option value="${j}" ${tactics[i] === j ? "selected" : ""}>${name}</option>`))}</select></label>`;
       modal.className = "live" + (visual ? "" : " text");
       modal.oncancel = (ev) => {
         if (!done) ev.preventDefault();
@@ -2340,7 +2486,7 @@
         modal.oncancel = null;
         modal.onclose = null;
       };
-      modal.innerHTML = `<div class="row"><small>${label}</small><b id="clock">0′</b><button id="flip" class="sm"></button></div><div id="board"><div>${crest(ids[0], 38)} ${names2[0]}</div><div id="score">0 × 0</div><div>${names2[1]} ${crest(ids[1], 38)}</div></div><div id="desk"><canvas width="960" height="560" id="field"></canvas><div id="ticker" aria-live="polite"></div></div><div class="row"><p id="stats"></p><p id="coach"></p></div><div class="actions" id="controls">${picker(me)}${local ? picker(1) : ""}<button id="pause">Pausar</button><button id="speed">1×</button><button id="skip">Até o fim</button></div>`;
+      modal.innerHTML = `<div class="row"><small>${label}</small><b id="clock">0′</b><button id="flip" class="sm"></button></div><div id="board"><div>${crest(ids[0], 38)} ${names2[0]}</div><div id="score">0 × 0</div><div>${names2[1]} ${crest(ids[1], 38)}</div></div><div id="desk"><canvas width="960" height="560" id="field"></canvas><div id="ticker" aria-live="polite"></div><div id="midtac" hidden role="region" aria-label="Tática durante a partida"></div></div><div class="row"><p id="stats"></p><p id="coach"></p></div><div class="actions" id="controls">${picker(me)}${local ? picker(1) : ""}<button id="pause">Pausar</button><button id="speed">1×</button><button id="skip">Até o fim</button></div>`;
       modal.showModal();
       function flip() {
         modal.classList.toggle("text", !visual);
@@ -2353,6 +2499,10 @@
         draw(performance.now());
       };
       $("pause").onclick = () => {
+        if (!$("midtac").hidden) {
+          resumeAfter = true;
+          return closeTac();
+        }
         paused = !paused;
         $("pause").textContent = paused ? "Continuar" : "Pausar";
       };
@@ -2361,9 +2511,87 @@
         $("speed").textContent = rate + "×";
       };
       $("skip").onclick = () => {
+        closeTac();
         while (m < 90) tick(true);
         finish();
       };
+      // Painel tático ao vivo: pausa o jogo e vale do minuto atual em diante.
+      function openTac() {
+        resumeAfter = !paused;
+        paused = true;
+        $("pause").textContent = "Continuar";
+        renderTac();
+        $("midtac").hidden = false;
+      }
+      function closeTac() {
+        if (!$("midtac") || $("midtac").hidden) return;
+        $("midtac").hidden = true;
+        if (resumeAfter) {
+          paused = false;
+          $("pause").textContent = "Pausar";
+        }
+      }
+      function refreshSide() {
+        mark[me] = s.tac.mark;
+        focus[me] = s.tac.focus;
+        tactics[me] = s.tac.style;
+        cap = roleIdx("cap");
+        fk = roleIdx("fk");
+        wide = wideFit();
+        strength[me] = liveStrength();
+        shape[me] = shapeOf(0, me);
+        dest[me] = shape[me].map((v) => v.slice());
+        update();
+      }
+      function liveSet(k, v) {
+        let names = { plan: ["Formação", plans], style: ["Estilo", moods], mark: ["Marcação", MARKS], focus: ["Ataques", FOCUS] };
+        if (k === "plan") s.plan = v;
+        else s.tac[k] = v;
+        refreshSide();
+        log(`📋 ${coach()} muda: ${names[k][0].toLowerCase()} ${names[k][1][v].toLowerCase()}.`);
+        renderTac();
+      }
+      function substitute() {
+        let j = +$("subOut").value,
+          k = +$("subIn").value,
+          a = s.squad;
+        if (!(j >= 0 && k >= 11)) return toast("Escolha quem sai e quem entra");
+        if ((a[j].pos === "G") !== (a[k].pos === "G") && j === 0) return toast("No gol só entra goleiro");
+        let out = a[j],
+          inn = a[k];
+        [a[j], a[k]] = [inn, out];
+        subs.push(out.id);
+        delete cards[me][j];
+        drain[inn.id] = drain[inn.id] || 0;
+        refreshSide();
+        log(`🔁 Sai ${out.name} (${tired(out)}%), entra ${inn.name}.`);
+        toast(inn.name + " entra em campo");
+        renderTac();
+      }
+      function renderTac() {
+        let sel2 = (label, k, list, cur) =>
+          `<label class="tfield"><span>${label}</span><select aria-label="${label} ao vivo" data-k="${k}">${join(list.map((n, i) => `<option value="${i}" ${cur === i ? "selected" : ""}>${n}</option>`))}</select></label>`;
+        let left = 5 - subs.length,
+          xi = s.squad
+            .slice(0, 11)
+            .map((p, j) => [p, j])
+            .filter(([, j]) => !red[me].includes(j))
+            .sort(([p, j], [q, k]) => !j - !k || tired(p) - tired(q)),
+          bench = s.squad.map((p, j) => [p, j]).filter(([p, j]) => j >= 11 && !subs.includes(p.id));
+        $("midtac").innerHTML =
+          `<div class="row"><h2>Tática · ${m}′</h2><button class="primary" id="tacback">Voltar ao jogo</button></div><p class="tip">O jogo fica pausado. As mudanças valem do minuto atual em diante e ficam como padrão para os próximos jogos.</p>` +
+          `<div class="tactics">${sel2("Formação", "plan", plans, s.plan)}${sel2("Estilo de jogo", "style", moods, s.tac.style)}${sel2("Marcação", "mark", MARKS, s.tac.mark)}${sel2("Concentrar ataques", "focus", FOCUS, s.tac.focus)}</div>` +
+          `<p style="margin-top:12px">Força em campo ${ovr(liveStrength())} · ${["Cansaço baixo", "Cansaço normal", "Cansaço alto"][mark[me]]} por minuto</p>` +
+          `<h3 style="margin-top:12px">Substituições · ${left} de 5 restantes</h3>` +
+          (left > 0 && bench.length
+            ? `<div class="subs"><label class="tfield"><span>Sai</span><select id="subOut" aria-label="Sai">${join(xi.map(([p, j]) => `<option value="${j}">${p.name} · ${p.pos} · ${tired(p)}%</option>`))}</select></label><label class="tfield"><span>Entra</span><select id="subIn" aria-label="Entra">${join(bench.map(([p, j]) => `<option value="${j}">${p.name} · ${p.pos} · ${ovr0(p)} · ${p.energy}%</option>`))}</select></label><button id="subGo">Substituir</button></div>`
+            : `<p class="empty">${left > 0 ? "Sem atletas no banco." : "Você já fez as 5 substituições."}</p>`);
+        $("midtac").querySelectorAll("select[data-k]").forEach((el) => (el.onchange = () => liveSet(el.dataset.k, +el.value)));
+        $("tacback").onclick = closeTac;
+        if ($("subGo")) $("subGo").onclick = substitute;
+      }
+      if (career) $("tacbtn").onclick = openTac;
+      const ovr0 = (p) => p.skill;
       function log(text) {
         $("ticker").insertAdjacentHTML("afterbegin", `<p><b>${m}′</b>　${text}</p>`);
         $("ticker").scrollTop = 0;
@@ -2390,15 +2618,15 @@
       }
       log("Bola rolando!");
       update();
-      let shape = ids.map((id, i) =>
+      const shapeOf = (id, i) =>
         positions().map(([x, y], j) => {
           if (!career || id) {
             x = [50, 14, 38, 62, 86, 22, 50, 78, 19, 50, 81][j];
             y = [94, 73, 77, 77, 73, 49, 55, 49, 25, 20, 25][j];
           }
           return [i ? 26 + y * 9.08 : 934 - y * 9.08, 25 + x * 5.1];
-        }),
-      );
+        });
+      let shape = ids.map(shapeOf);
       let loc = structuredClone(shape),
         dest = structuredClone(shape);
       function alive(i, min = 1) {
@@ -2421,7 +2649,11 @@
         m++;
         start = ball.slice();
         shot = false;
-        tactics[me] = +$("tac" + me).value;
+        tactics[me] = career ? s.tac.style : +$("tac" + me).value;
+        if (career) {
+          for (let j = 0; j < 11; j++) if (!red[me].includes(j)) drain[s.squad[j].id] = (drain[s.squad[j].id] || 0) + drainRate();
+          if (m % 5 === 0) strength[me] = liveStrength();
+        }
         if (local) tactics[1] = +$("tac1").value;
         else if (m % 10 === 0) {
           let old = tactics[ai];
@@ -2639,10 +2871,10 @@
           genOffers();
         } else if (mode === "cup") line = advance(score);
         if (career) {
-          s.squad.forEach((p, i) => {
-            if (i < 11) {
+          s.squad.forEach((p) => {
+            if (p.id in drain) {
               p.apps++;
-              p.energy = Math.max(60, p.energy - Math.max(1, 4 + 2 * lvl(me) + [-1, 0, 2][mark[me]] - e.ct));
+              p.energy = Math.max(60, p.energy - Math.max(1, Math.round(drain[p.id])));
               // Com o capitão em campo a derrota pesa menos no vestiário.
               p.morale = clamp(p.morale + (win ? 3 : draw0 ? 0 : cap >= 0 && !red[me].includes(cap) ? -1 : -3), 0, 100);
             } else {
