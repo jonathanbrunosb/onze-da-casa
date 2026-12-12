@@ -182,7 +182,7 @@ with sync_playwright() as w:
   for old in ages:
    if old.split(':')[0]==pair.split(':')[0]:
     assert int(pair.split(':')[1])==int(old.split(':')[1])+1,'idade não avançou'
- assert p.evaluate('JSON.parse(localStorage.onzeCasa1).version')==5
+ assert p.evaluate('JSON.parse(localStorage.onzeCasa1).version')==6
  seasons=p.evaluate('s.extra.seasons')
  assert len(seasons)==1 and seasons[0]['year']==2027 and seasons[0]['rank']>=1,seasons
  assert 'Galeria' in p.evaluate('pageComps()') and '2027' in p.evaluate('seasonsTable()')
@@ -221,7 +221,7 @@ with sync_playwright() as w:
  q=boot(v2)
  assert 'TEMPORADA 2029' in q.inner_text('header').upper(),'save v2 perdido'
  d=q.evaluate('JSON.parse(localStorage.onzeCasa1)')
- assert d['version']==5 and d['extra']['seasons']==[] and all(x['inj']==0 and x['ban']==0 and x['yel']==0 for x in d['squad']) and 'bank' not in d and d['tac']['style']==2 and 'mood' not in d
+ assert d['version']==6 and d['extra']['div']==1 and len(d['extra']['other']['ids'])==8 and d['extra']['seasons']==[] and all(x['inj']==0 and x['ban']==0 and x['yel']==0 for x in d['squad']) and 'bank' not in d and d['tac']['style']==2 and 'mood' not in d
  assert all(x['foot'] in 'DEA' for x in d['squad'])
  assert all(k in d['squad'][0] for k in ('id','age','pot','wage','contract','att','morale'))
  assert any(m['name']=='Livre' and m['club']==-1 for m in d['market']),'banco v2 não virou agente livre'
@@ -230,7 +230,7 @@ with sync_playwright() as w:
  q.close()
  q=boot(p.evaluate('(()=>{let d=JSON.parse(localStorage.onzeCasa1);delete d.version;return JSON.stringify(d)})()'))
  assert 'TEMPORADA 2028' in q.inner_text('header').upper(),'save v1 perdido'
- assert q.evaluate('JSON.parse(localStorage.onzeCasa1).version')==5
+ assert q.evaluate('JSON.parse(localStorage.onzeCasa1).version')==6
  q.close()
  q=boot('{quebrado')
  assert q.evaluate('localStorage["onzeCasa1.bak"]')=='{quebrado'
@@ -290,6 +290,22 @@ with sync_playwright() as w:
  assert avail['cover'] and avail['pick'] and avail['served'],avail
  assert avail['yel']>0 and avail['inj']>0 and avail['ban']>0,avail
  assert avail['pens']>0 and avail['ok'],avail
+ # Acesso e rebaixamento: lanterna cai para a Série B com o vice-lanterna; campeão da
+ # Série B volta. As 16 identidades seguem divididas entre as duas divisões.
+ div=q.evaluate('''(()=>{let snap=JSON.stringify(s),r={};
+  const season=(me)=>{s.history=[];for(let k=0;k<14;k++){s.history.push(fixture(k).map(([a,b])=>[a,b,a===0?me[0]:b===0?me[1]:a,b===0?me[0]:a===0?me[1]:b]))}
+   e.cup=[e.cup[1]];next();modal.close();};
+  const part=()=>[...e.perm,...e.other.ids].sort((a,b)=>a-b).join()==="0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15";
+  let club=teams[0];
+  season([0,5]);
+  r.down=e.div===2&&teams[0]===club&&e.perm[0]===0&&e.perm.filter(k=>k>=8).length===6&&part()&&/Série B/.test(table())&&e.seasons[0].div===1;
+  r.text=document.querySelector("footer").textContent.includes("Série B");
+  season([6,0]);
+  r.up=e.div===1&&teams[0]===club&&part()&&e.perm.filter(k=>k>=8).length===1;
+  season([3,1]);
+  r.stay=e.div===1&&part()&&e.perm[0]===0;
+  s=JSON.parse(snap);e=s.extra;refreshTeams();return r})()''')
+ assert all(div.values()),div
  q.close()
  assert not errors,errors
  print('ok')

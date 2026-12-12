@@ -867,6 +867,12 @@
       color: var(--accent);
       background: #cefb6110;
     }
+    tr.up td:first-child {
+      box-shadow: inset 3px 0 var(--good);
+    }
+    tr.down td:first-child {
+      box-shadow: inset 3px 0 var(--bad);
+    }
     tr.cut td {
       border-bottom: 2px dashed #cefb6155;
     }
@@ -1203,6 +1209,15 @@
       "Estrela Sul",
       "Cais Dourado",
       "Rubro Norte",
+      // Série B (v6): clubes da divisão de acesso.
+      "Serra Negra",
+      "Canoa FC",
+      "Ribeirinho",
+      "Delta Azul",
+      "Ventania",
+      "Agreste FC",
+      "Tabuleiro",
+      "Carnaúba",
     ];
     const COLORS0 = [
       "#1bbcc9",
@@ -1213,8 +1228,16 @@
       "#e04880",
       "#dfb52b",
       "#e54943",
+      "#5f6f86",
+      "#f08a5d",
+      "#3fa9f5",
+      "#2e6fd8",
+      "#9bbf3a",
+      "#c0763a",
+      "#b04fc4",
+      "#3c9b5a",
     ];
-    const BADGES0 = ["MA", "SF", "FA", "US", "VV", "ES", "CD", "RN"];
+    const BADGES0 = ["MA", "SF", "FA", "US", "VV", "ES", "CD", "RN", "SN", "CF", "RB", "DA", "VE", "AG", "TB", "CN"];
     const CITIES0 = [
       "Maceió",
       "Petrolina",
@@ -1224,6 +1247,14 @@
       "Pelotas",
       "Ilhéus",
       "Boa Vista",
+      "Garanhuns",
+      "Aracati",
+      "Penedo",
+      "Parnaíba",
+      "Campina Grande",
+      "Caruaru",
+      "Arapiraca",
+      "Sobral",
     ];
     const ARENAS0 = [
       "Arena das Ondas",
@@ -1234,9 +1265,24 @@
       "Estádio Austral",
       "Porto Dourado",
       "Fortaleza Rubra",
+      "Estádio da Serra",
+      "Estádio das Falésias",
+      "Estádio Ribeira",
+      "Arena do Delta",
+      "Estádio dos Ventos",
+      "Agrestão",
+      "Tabuleirão",
+      "Estádio Carnaubal",
     ];
     // Força média dos clubes da IA, na ordem original.
     const POWER0 = [76, 74, 78, 72, 76, 73, 80, 77];
+    // Série B: identidades 8–15 e força inicial; faixas de força por divisão.
+    const POWER_B = [70, 66, 72, 64, 68, 71, 65, 69],
+      RANGE = { 1: [68, 84], 2: [60, 76] },
+      LEAGUE = { 1: "Liga do Sol · Série A", 2: "Liga da Brisa · Série B" },
+      leagueName = () => LEAGUE[e.div].split(" · ")[0],
+      // Receitas da Série B valem 70% da Série A.
+      income = (v) => Math.round(v * (e.div === 2 ? 0.7 : 1));
     const teams = [],
       colors = [],
       badges = [];
@@ -1337,7 +1383,7 @@
     // ================= Save =================
     // Versão do formato do save. Ao mudar a estrutura de s, incremente e
     // acrescente um passo em migrate().
-    const SAVE_VERSION = 5,
+    const SAVE_VERSION = 6,
       SAVE_KEY = "onzeCasa1";
     let saveBlocked = "",
       hadSave = false,
@@ -1403,6 +1449,9 @@
       x.rep ??= 40;
       x.offers ??= [];
       x.kids ??= [];
+      // v6: divisão atual e a outra divisão (identidades e força), simulada em segundo plano.
+      x.div ??= 1;
+      x.other ??= { ids: [8, 9, 10, 11, 12, 13, 14, 15], power: POWER_B.slice() };
       x.kids.forEach((k) => {
         k.age ??= 17;
         enrich(k);
@@ -1443,6 +1492,12 @@
         [...data.squad, ...(data.market || []), ...(data.extra?.kids || [])].forEach(enrich);
         data.extra.seasons ??= [];
         data.version = 5;
+      }
+      if (data.version === 5) {
+        // v6: Série B com acesso e rebaixamento; carreiras antigas seguem na Série A.
+        data.extra.div ??= 1;
+        data.extra.other ??= { ids: [8, 9, 10, 11, 12, 13, 14, 15], power: POWER_B.slice() };
+        data.version = 6;
       }
       return data;
     }
@@ -1713,16 +1768,18 @@
     function table(full) {
       let n = s.history.length;
       return (
-        `<section><div class="row"><h2>Liga do Sol</h2><small>Meta: top ${e.goal}</small></div><table><tr><th>#</th><th>Clube</th><th>J</th><th>V</th><th>E</th><th>SG</th><th>PTS</th>${full ? "<th>Últimos</th>" : ""}</tr>` +
+        `<section><div class="row"><h2>${leagueName()}</h2><small>${e.div === 2 ? "Série B" : "Série A"} · Meta: top ${e.goal}</small></div><table><tr><th>#</th><th>Clube</th><th>J</th><th>V</th><th>E</th><th>SG</th><th>PTS</th>${full ? "<th>Últimos</th>" : ""}</tr>` +
         join(
           ranking().map(
             (t, j) =>
-              `<tr class="${t.i ? "" : "mine"} ${j + 1 === e.goal ? "cut" : ""}"><td>${n ? j + 1 : "–"}</td><td>${crest(t.i, 18)}${t.name}</td><td>${n}</td><td>${t.v}</td><td>${t.e}</td><td>${t.d}</td><td><b>${t.p}</b></td>${full ? `<td>${join(t.form.slice(-3).map((f) => `<span class="res ${f}">${f}</span> `))}</td>` : ""}</tr>`,
+              `<tr class="${t.i ? "" : "mine"} ${j + 1 === e.goal ? "cut" : ""} ${zone(j)}"><td>${n ? j + 1 : "–"}</td><td>${crest(t.i, 18)}${t.name}</td><td>${n}</td><td>${t.v}</td><td>${t.e}</td><td>${t.d}</td><td><b>${t.p}</b></td>${full ? `<td>${join(t.form.slice(-3).map((f) => `<span class="res ${f}">${f}</span> `))}</td>` : ""}</tr>`,
           ),
         ) +
         "</table></section>"
       );
     }
+    // Zonas: Série A rebaixa 7º e 8º; Série B promove 1º e 2º.
+    const zone = (j) => (e.div === 1 ? (j >= 6 ? "down" : "") : j <= 1 ? "up" : "");
     function team(i) {
       return "<div>" + crest(i, 56) + teams[i] + `<br><small>${i ? "Força " + Math.round(e.power[i]) : "Força " + teamStrength()}</small></div>`;
     }
@@ -1875,7 +1932,7 @@
       app.innerHTML =
         `<div class="club">${crest(0, 50)}<div><small>${CITIES0[e.perm[0]]} · Téc. ${coach()}</small><h1>${teams[0]}</h1></div><div class="kchips"><span class="chip ${e.board < 30 ? "bad" : e.board < 50 ? "warn" : "ok"}">Diretoria ${Math.round(e.board)}%</span><span class="chip">Torcida ${e.fans}%</span></div></div>` +
         [pageTeam, pageSquad, pageMarket, pageComps, pageClub, community][page]() +
-        `<footer>${status} · Liga do Sol · ${s.history.length} de 14 rodadas disputadas</footer>`;
+        `<footer>${status} · ${LEAGUE[e.div]} · ${s.history.length} de 14 rodadas disputadas</footer>`;
     }
     // Nome do técnico: pedido no início da carreira e editável no Clube.
     // Campo opcional no save (e.coach); saves antigos usam "Professor".
@@ -2175,9 +2232,18 @@
         .sort((a, b) => b.skill - a.skill)
         .slice(0, 11)
         .reduce((t, p) => t + p.skill, 0) / 11;
-      return clamp(1 + e.power.slice(1).filter((v) => v > mine).length, 1, 7);
+      let g = clamp(1 + e.power.slice(1).filter((v) => v > mine).length, 1, 6);
+      // Na Série B, time forte tem a meta de subir.
+      return e.div === 2 && g <= 3 ? Math.min(g, 2) : g;
     }
-    const goalText = () => (e.goal === 1 ? "ser campeão da liga" : `terminar entre os ${e.goal} primeiros`);
+    const goalText = () =>
+      e.goal === 1
+        ? "ser campeão da " + leagueName()
+        : e.div === 2 && e.goal === 2
+          ? "conquistar o acesso à Série A"
+          : e.div === 1 && e.goal >= 6
+            ? "escapar do rebaixamento"
+            : `terminar entre os ${e.goal} primeiros`;
     function cupPanel() {
       let live = e.cup.length > 1,
         mine = e.cup.includes(0),
@@ -2194,7 +2260,12 @@
           return `<div class="cal ${k === r ? "now" : ""}"><small>${k + 1}ª</small><span class="h">${teams[a]} ${crest(a, 18)}</span><b class="lime">${x ?? ""} × ${y ?? ""}</b><span>${crest(b, 18)} ${teams[b]}</span>${res ? `<span class="res ${res}">${res}</span>` : "<span></span>"}</div>`;
         }),
       );
-      return `<div class="two"><div class="stack">${table(true)}<section><h2>Calendário</h2>${cal}</section></div><div class="stack">${cupPanel()}${scorers()}<section><small>Galeria do técnico</small><h1>${e.titles} título${e.titles === 1 ? "" : "s"}</h1><p>Conclua a copa e a liga para virar a temporada.</p>${seasonsTable()}</section></div></div>`;
+      return `<div class="two"><div class="stack">${table(true)}<section><h2>Calendário</h2>${cal}</section></div><div class="stack">${cupPanel()}${scorers()}${otherCard()}<section><small>Galeria do técnico</small><h1>${e.titles} título${e.titles === 1 ? "" : "s"}</h1><p>Conclua a copa e a liga para virar a temporada.</p>${seasonsTable()}</section></div></div>`;
+    }
+    function otherCard() {
+      let o = e.other,
+        a = o.ids.map((k, j) => [k, o.power[j]]).sort((x, y) => y[1] - x[1]);
+      return `<section><small>${e.div === 1 ? "Quem pode subir" : "Seu objetivo maior"}</small><h2>${LEAGUE[3 - e.div]}</h2><p>${e.div === 1 ? "Os dois piores da Série A caem e os dois melhores da Série B sobem na virada de temporada." : "Os dois melhores da Série B sobem para a Série A; os dois piores de lá caem."}</p><table><tr><th>Clube</th><th>Cidade</th><th>Força</th></tr>${join(a.map(([k, v]) => `<tr><td>${e.names?.[k] ?? TEAMS0[k]}</td><td>${CITIES0[k]}</td><td>${Math.round(v)}</td></tr>`))}</table></section>`;
     }
     function scorers() {
       let a = s.squad.filter((p) => p.goals || p.yel || out(p)).sort((x, y) => y.goals - x.goals || y.apps - x.apps).slice(0, 6);
@@ -2203,7 +2274,7 @@
     function seasonsTable() {
       let a = e.seasons || [];
       if (!a.length) return '<p class="empty">O histórico de temporadas começa na primeira virada de ano.</p>';
-      return `<table><tr><th>Ano</th><th>Clube</th><th>Liga</th><th>Copa</th><th>Artilheiro</th></tr>${join(a.map((x) => `<tr><td>${x.year}</td><td>${x.club}</td><td class="${x.champ ? "t-top" : x.rank <= x.goal ? "t-good" : "t-low"}">${x.rank}º${x.champ ? " 🏆" : ""}</td><td>${x.cup}</td><td>${x.top}</td></tr>`))}</table>`;
+      return `<table><tr><th>Ano</th><th>Clube</th><th>Liga</th><th>Copa</th><th>Artilheiro</th></tr>${join(a.map((x) => `<tr><td>${x.year}</td><td>${x.club}</td><td class="${x.champ ? "t-top" : x.rank <= x.goal ? "t-good" : "t-low"}">${x.rank}º ${x.div === 2 ? "B" : "A"}${x.champ ? " 🏆" : ""}</td><td>${x.cup}</td><td>${x.top}</td></tr>`))}</table>`;
     }
     function cup() {
       if (e.cup.includes(0)) play(true, "cup");
@@ -2265,7 +2336,7 @@
     }
     function pageClub() {
       let wage = s.squad.reduce((t, p) => t + p.wage, 0);
-      return `<div class="two"><div class="stack">${saveCard()}${boardCard().replace("</section>", `<div class="actions"><button onclick="editCoach()">Editar nome</button><button class="danger" onclick="jobs(false)">Pedir demissão</button></div><p>Ao sair você escolhe entre clubes que aceitam sua reputação. Sair com a diretoria insatisfeita custa reputação.</p></section>`)}<section><h2>Financeiro</h2><div class="kpis" style="margin-top:12px"><div class="kpi"><small>Folha por rodada</small><b>${short(wage)}</b></div><div class="kpi"><small>Patrocínio</small><b>${short(20 + Math.floor(e.fans / 5))}</b></div></div><table>${join(e.ledger.slice(0, 10).map(([n, v]) => `<tr><td></td><td>${n}</td><td class="${v > 0 ? "t-good" : "t-low"}">${money(v)}</td></tr>`))}</table></section><section><h2>Patrimônio</h2><p>${ARENAS0[e.perm[0]]} · ${10 + e.stadium * 3} mil lugares. + R$ 30 mil por nível em jogos da liga em casa.</p><p>CT nível ${e.ct} · Reduz o desgaste e acelera a evolução de jovens e da base.</p><div class="actions">${join(["stadium", "ct"].map((k, i) => `<button onclick="invest('${k}')" ${s.cash < 300 || e[k] >= 3 ? "disabled" : ""}>${i ? "CT" : "Estádio"} · ${e[k] >= 3 ? "Máximo" : "R$ 300 mil"}</button>`))}</div></section></div><div class="stack"><section><h2>Categorias de base</h2><p>Os jovens treinam a cada rodada até o potencial. A seleção se renova em janeiro.</p><div class="list">${join(e.kids.map((p, i) => `<div class="item">${posTag(p.pos)}<span><span class="name">${p.name}</span><span class="meta">${p.age} anos · POT ${potRange(p)}</span></span><span class="right">${ovr(p.skill)}<button class="sm" onclick="promote(${i})" ${s.cash < 80 || s.squad.length >= 22 ? "disabled" : ""}>Promover · R$ 80 mil</button></span></div>`)) || '<p class="empty">Nova turma em janeiro.</p>'}</div></section><section><small>Imprensa · Aprovação ${e.fans}%</small><h1>Voz da Torcida</h1>${e.interview !== s.history.length && s.history.length < 14 ? '<p>O que esperar da próxima rodada? Prometer vitória atrai torcida, mas custa 12 pontos de apoio se o time tropeçar.</p><div class="actions"><button onclick="interview(true)">Vamos vencer!</button><button onclick="interview(false)">Um jogo por vez</button></div>' : ""}${join(e.news.map((n) => "<p>" + n + "</p>"))}</section></div></div>`;
+      return `<div class="two"><div class="stack">${saveCard()}${boardCard().replace("</section>", `<div class="actions"><button onclick="editCoach()">Editar nome</button><button class="danger" onclick="jobs(false)">Pedir demissão</button></div><p>Ao sair você escolhe entre clubes que aceitam sua reputação. Sair com a diretoria insatisfeita custa reputação.</p></section>`)}<section><h2>Financeiro</h2><div class="kpis" style="margin-top:12px"><div class="kpi"><small>Folha por rodada</small><b>${short(wage)}</b></div><div class="kpi"><small>Patrocínio</small><b>${short(income(20 + Math.floor(e.fans / 5)))}</b></div></div><table>${join(e.ledger.slice(0, 10).map(([n, v]) => `<tr><td></td><td>${n}</td><td class="${v > 0 ? "t-good" : "t-low"}">${money(v)}</td></tr>`))}</table></section><section><h2>Patrimônio</h2><p>${ARENAS0[e.perm[0]]} · ${10 + e.stadium * 3} mil lugares. + R$ 30 mil por nível em jogos da liga em casa.</p><p>CT nível ${e.ct} · Reduz o desgaste e acelera a evolução de jovens e da base.</p><div class="actions">${join(["stadium", "ct"].map((k, i) => `<button onclick="invest('${k}')" ${s.cash < 300 || e[k] >= 3 ? "disabled" : ""}>${i ? "CT" : "Estádio"} · ${e[k] >= 3 ? "Máximo" : "R$ 300 mil"}</button>`))}</div></section></div><div class="stack"><section><h2>Categorias de base</h2><p>Os jovens treinam a cada rodada até o potencial. A seleção se renova em janeiro.</p><div class="list">${join(e.kids.map((p, i) => `<div class="item">${posTag(p.pos)}<span><span class="name">${p.name}</span><span class="meta">${p.age} anos · POT ${potRange(p)}</span></span><span class="right">${ovr(p.skill)}<button class="sm" onclick="promote(${i})" ${s.cash < 80 || s.squad.length >= 22 ? "disabled" : ""}>Promover · R$ 80 mil</button></span></div>`)) || '<p class="empty">Nova turma em janeiro.</p>'}</div></section><section><small>Imprensa · Aprovação ${e.fans}%</small><h1>Voz da Torcida</h1>${e.interview !== s.history.length && s.history.length < 14 ? '<p>O que esperar da próxima rodada? Prometer vitória atrai torcida, mas custa 12 pontos de apoio se o time tropeçar.</p><div class="actions"><button onclick="interview(true)">Vamos vencer!</button><button onclick="interview(false)">Um jogo por vez</button></div>' : ""}${join(e.news.map((n) => "<p>" + n + "</p>"))}</section></div></div>`;
     }
 
     // ================= Carreira do técnico =================
@@ -2368,10 +2439,70 @@
       }
       if (e.offers.length) toast(`${e.offers.length} proposta${e.offers.length > 1 ? "s" : ""} no Mercado`);
     }
+    // Classificação simulada da outra divisão: turno e returno pela força.
+    function simTable(power) {
+      let pts = power.map(() => 0);
+      for (let a = 0; a < 8; a++)
+        for (let b = 0; b < 8; b++) {
+          if (a === b) continue;
+          let d = power[a] + 2 - power[b],
+            r = Math.random(),
+            w = clamp(0.38 + d * 0.032, 0.08, 0.8),
+            l = clamp(0.34 - d * 0.032, 0.08, 0.8);
+          if (r < w) pts[a] += 3;
+          else if (r < w + Math.max(0.1, 1 - w - l)) (pts[a]++, pts[b]++);
+          else pts[b] += 3;
+        }
+      return power.map((_, i) => i).sort((x, y) => pts[y] - pts[x] || power[y] - power[x]);
+    }
+    // Acesso e rebaixamento: dois sobem e dois descem. Se o seu clube muda de divisão,
+    // a outra divisão vira a sua (slot 0 continua sendo o seu clube).
+    function swapDivisions(mine) {
+      let o = e.other,
+        other = simTable(o.power),
+        name = (k) => e.names?.[k] ?? TEAMS0[k];
+      // Da sua liga saem os dois de baixo (Série A) ou de cima (Série B); da outra, o inverso.
+      let leave = e.div === 1 ? mine.slice(6) : mine.slice(0, 2),
+        come = e.div === 1 ? other.slice(0, 2) : other.slice(6);
+      let leaveIds = leave.map((i) => e.perm[i]),
+        comeIds = come.map((j) => o.ids[j]),
+        up = e.div === 1 ? comeIds : leaveIds,
+        down = e.div === 1 ? leaveIds : comeIds,
+        text = `Sobem para a Série A: ${up.map(name).join(" e ")}. Caem para a Série B: ${down.map(name).join(" e ")}.`;
+      let me = leave.includes(0) ? (e.div === 1 ? -1 : 1) : 0;
+      if (!me) {
+        leave.forEach((i, n) => {
+          let j = come[n];
+          [e.perm[i], o.ids[j]] = [o.ids[j], e.perm[i]];
+          // Quem sobe se reforça um pouco; quem cai perde força.
+          [e.power[i], o.power[j]] = [o.power[j] + (e.div === 1 ? 2 : -2), e.power[i] + (e.div === 1 ? -2 : 2)];
+        });
+      } else {
+        let mate = leave.find((i) => i),
+          stay = other.filter((j) => !come.includes(j)),
+          keep = mine.filter((i) => !leave.includes(i));
+        let perm = [e.perm[0], e.perm[mate], ...stay.map((j) => o.ids[j])],
+          power = [e.power[0], e.power[mate] + (me > 0 ? 2 : -2), ...stay.map((j) => o.power[j])];
+        e.other = {
+          ids: [...keep.map((i) => e.perm[i]), ...come.map((j) => o.ids[j])],
+          power: [...keep.map((i) => e.power[i]), ...come.map((j) => o.power[j] + (me > 0 ? -2 : 2))],
+        };
+        e.perm = perm;
+        e.power = power;
+        e.div = me > 0 ? 1 : 2;
+        e.board = clamp(e.board + (me > 0 ? 20 : -15), 0, 100);
+        e.rep = clamp(e.rep + (me > 0 ? 8 : -6), 0, 100);
+        e.fans = clamp(e.fans + (me > 0 ? 15 : -10), 0, 100);
+      }
+      refreshTeams();
+      if (me) news(me > 0 ? `Acesso! ${teams[0]} volta à Série A.` : `${teams[0]} é rebaixado para a Série B.`);
+      return { me, text };
+    }
     // Virada de temporada: idade, evolução, contratos, aposentadorias e diretoria.
     function next() {
       if (e.cup.length > 1) return;
-      let rank = myRank(),
+      let order = ranking().map((t) => t.i),
+        rank = myRank(),
         goal = e.goal,
         met = rank <= e.goal,
         champ = rank === 1,
@@ -2386,6 +2517,7 @@
       (e.seasons ??= []).unshift({
         year: s.year,
         club: teams[0],
+        div: e.div,
         rank,
         goal,
         champ,
@@ -2425,8 +2557,13 @@
         s.squad.push(p);
         gone.push(p.name + " sobe da base para completar o elenco");
       }
-      e.power = e.power.map((v, i) => (i ? clamp(v + rnd(-2, 2), 68, 84) : v));
-      cash("Verba anual", 500);
+      let moves = swapDivisions(order);
+      let [lo, hi] = RANGE[e.div],
+        [lo2, hi2] = RANGE[3 - e.div];
+      e.power = e.power.map((v, i) => (i ? clamp(v + rnd(-2, 2), lo, hi) : v));
+      e.other.power = e.other.power.map((v) => clamp(v + rnd(-2, 2), lo2, hi2));
+      cash("Verba anual", income(500));
+      if (moves.me) cash(moves.me > 0 ? "Prêmio de acesso" : "Queda de receitas", moves.me > 0 ? 400 : -150);
       s.market = s.market.filter((p) => p.club < 0 && p.age < 35).slice(-4).concat(genMarket());
       Object.assign(e, { kids: kids(), cup: [0, 3, 2, 5, 1, 6, 4, 7], rounds: [], interview: null, offers: [], cupRes: null });
       e.goal = objective();
@@ -2436,10 +2573,11 @@
         up.length ? `<h3>Evoluíram</h3><p class="t-good">${up.join(" · ")}</p>` : "",
         down.length ? `<h3>Perderam força</h3><p class="t-low">${down.join(" · ")}</p>` : "",
         gone.length ? `<h3>Movimentações</h3><p>${gone.join(" · ")}</p>` : "",
+        `<h3>Acesso e rebaixamento</h3><p>${moves.text}</p>`,
       );
       render();
       modal.className = "";
-      modal.innerHTML = `<small>Resumo da temporada ${s.year - 1} · ${coach()}</small><h1>${met ? "Temporada positiva" : "Ano difícil"}</h1>${lines.join("")}<p>Confiança da diretoria: <b>${Math.round(e.board)}%</b> · Reputação: <b>${Math.round(e.rep)}</b></p><div class="actions">${lost ? '<button class="primary" onclick="e.rep=Math.max(0,e.rep-10);jobs(true)">Continuar</button>' : `<button class="primary" onclick="modal.close()">Começar ${s.year}</button>`}</div>`;
+      modal.innerHTML = `<small>Resumo da temporada ${s.year - 1} · ${coach()}</small><h1>${moves.me > 0 ? "Acesso conquistado!" : moves.me < 0 ? "Rebaixado" : met ? "Temporada positiva" : "Ano difícil"}</h1>${lines.join("")}<p>Confiança da diretoria: <b>${Math.round(e.board)}%</b> · Reputação: <b>${Math.round(e.rep)}</b></p><div class="actions">${lost ? '<button class="primary" onclick="e.rep=Math.max(0,e.rep-10);jobs(true)">Continuar</button>' : `<button class="primary" onclick="modal.close()">Começar ${s.year}</button>`}</div>`;
       if (!modal.open) modal.showModal();
     }
 
@@ -2538,7 +2676,7 @@
       // Força ao vivo: titulares com a energia que ainda têm.
       const liveStrength = () =>
         Math.round(s.squad.slice(0, 11).reduce((t, p, j) => t + (red[me].includes(j) ? 0 : at({ ...p, energy: tired(p) }, positions()[j][2])), 0) / (11 - red[me].length || 1));
-      const label = normal ? "Liga do Sol • R" + (s.history.length + 1) : local ? "Duelo local" : code ? "Desafio " + code : "Copa da Costa";
+      const label = normal ? leagueName() + " • R" + (s.history.length + 1) : local ? "Duelo local" : code ? "Desafio " + code : "Copa da Costa";
       const names2 = ids.map((i) => teams[i]);
       const strength = ids.map((i) => (!career ? 76 : i ? e.power[i] : teamStrength()));
       const picker = (i) =>
@@ -2979,8 +3117,8 @@
           s.history.push(games);
           e.fans = Math.min(100, Math.max(0, e.fans + (win ? 5 : e.bold ? -12 : draw0 ? 0 : -3)));
           e.bold = false;
-          if (!me) cash("Bilheteria", 110 + 30 * e.stadium);
-          cash("Patrocínio", 20 + Math.floor(e.fans / 5));
+          if (!me) cash("Bilheteria", income(110 + 30 * e.stadium));
+          cash("Patrocínio", income(20 + Math.floor(e.fans / 5)));
           cash("Folha", -s.squad.reduce((t, p) => t + p.wage, 0));
           e.kids.forEach((p) => (p.skill = Math.min(p.pot, p.skill + 1 + Math.floor(e.ct / 2))));
           // Jovens do elenco evoluem durante a temporada; o CT acelera.
@@ -2991,7 +3129,7 @@
             }
           });
           if (m === 90 && s.history.length === 14 && ranking()[0].i === 0) {
-            cash("Campeão da liga", 750);
+            cash("Campeão da liga", income(750));
             e.titles++;
           }
           boardAfterMatch(win, draw0);
