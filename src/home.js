@@ -42,21 +42,23 @@
       return "";
     }
   }
+  // O Manda11 abre com a base completa (clubes, ligas e escudos reais): a carreira clássica,
+  // com clubes genéricos, não aparece mais aqui.
+  const playing = () => !!s.world && hadSave;
   function body() {
-    const world = !!s.world;
-    const other = world ? true : hasWorldSave();
     let html = "";
-    if (hadSave) {
+    if (playing()) {
       const when = e.savedAt ? new Date(e.savedAt).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
-      html += `<button class="hitem hcont" id="hContinue"><span class="hico hcrest">${crest(0, 40)}</span><span class="htxt"><small class="hkick">Continuar${world ? " · mundial" : ""}</small><b>${esc(teams[0])}</b><small>Téc. ${esc(coach())} · Temporada ${s.year}${when ? " · salvo " + when : ""}</small><small class="hnext">${nextLine()}</small></span><span class="hchev" aria-hidden="true">›</span></button>`;
+      html += `<button class="hitem hcont" id="hContinue"><span class="hico hcrest">${crest(0, 40)}</span><span class="htxt"><small class="hkick">Continuar</small><b>${esc(teams[0])}</b><small>Téc. ${esc(coach())} · ${esc(s.world.label || "Temporada " + s.year)}${when ? " · salvo " + when : ""}</small><small class="hnext">${nextLine()}</small></span><span class="hchev" aria-hidden="true">›</span></button>`;
+    } else if (hasWorldSave()) {
+      html += item("hResume", svg("play"), "Continuar", "Sua carreira salva", "hprimary");
     }
-    if (other) html += item("hOther", svg("swap"), world ? "Carreira clássica" : "Continuar carreira mundial", world ? "Ligas fictícias do Manda11" : "Sua carreira com a base mundial");
-    html += item("hNew", svg("plus"), "Novo jogo", hadSave ? "Começar outra carreira (a atual fica em cópia)" : "Escolha seu nome e assuma o Maré Alta", hadSave ? "" : "hprimary");
-    html += item("hWorld", svg("globe"), "Carreira mundial", "Ligas e clubes da base mundial");
+    const fresh = !playing() && !hasWorldSave();
+    html += item("hNew", svg("plus"), "Novo jogo", "Escolha liga e clube reais, com escudos atualizados" + (fresh ? "" : " (a atual fica em cópia)"), fresh ? "hprimary" : "");
     html += item("hLoad", svg("load"), "Carregar jogo", "Código ou arquivo de save");
     html += item("hCloud", svg("cloud"), "Continuar de outro aparelho", window.ODCSync?.state?.().on ? "Sincronização ligada: buscar a última versão" : "Use o código do celular ou do computador");
     html += item("hOnline", svg("trophy"), "Desafio do dia e ranking", "Partida rápida e duelos online");
-    html += item("hSettings", svg("gear"), "Configurações", "Técnico, som, save e instalar no celular");
+    if (playing()) html += item("hSettings", svg("gear"), "Configurações", "Técnico, som, save e instalar no celular");
     return html;
   }
   function render_() {
@@ -69,18 +71,16 @@
       el.setAttribute("aria-label", "Manda11, tela inicial");
       document.body.appendChild(el);
     }
-    el.innerHTML = `<div class="hwrap"><div class="hbrand"><img class="hword" src="public/brand/manda11-horizontal.png" alt="Manda11" width="240" height="60"><p>Escale. Negocie. Desafie.</p></div><div class="hmenu" role="group" aria-label="Menu inicial">${body()}</div><small class="hfoot">Clubes e atletas fictícios · v${NEWS_VER}</small></div>`;
+    el.innerHTML = `<div class="hwrap"><div class="hbrand"><img class="hword" src="public/brand/manda11-horizontal.png" alt="Manda11" width="240" height="60"><p>Escale. Negocie. Desafie.</p></div><div class="hmenu" role="group" aria-label="Menu inicial">${body()}</div><small class="hfoot">Clubes, ligas e atletas de fontes abertas · v${NEWS_VER}</small></div>`;
     const on = (id, fn) => get(id) && (get(id).onclick = fn);
     on("hContinue", () => close());
-    on("hOther", () => switchMode(s.world ? "classico" : "mundo"));
+    on("hResume", () => switchMode("mundo"));
     on("hNew", () => {
       close();
-      if (hadSave) newCareer();
-      else get("coachNew")?.focus();
-    });
-    on("hWorld", () => {
-      close();
-      window.ODCWorldUI?.open();
+      if (!window.ODCWorldUI?.openPublic) return render_();
+      // Fechou sem criar a carreira (Voltar): a tela inicial volta.
+      modal.addEventListener("close", () => setTimeout(() => !modal.open && render_(), 0), { once: true });
+      ODCWorldUI.openPublic();
     });
     on("hLoad", () => {
       close();
@@ -102,7 +102,7 @@
       scrollTo(0, 0);
     });
     document.documentElement.classList.add("homeopen");
-    (get("hContinue") || get("hNew"))?.focus({ preventScroll: true });
+    (get("hContinue") || get("hResume") || get("hNew"))?.focus({ preventScroll: true });
   }
   function close() {
     get("home")?.remove();
@@ -113,5 +113,7 @@
   render();
   render_();
   // O aviso de novidades (se houver) abre por cima da tela inicial, como um diálogo.
+  // Escudos oficiais chegam depois do primeiro desenho: redesenha o Continuar.
+  addEventListener("odc-crests", () => get("home") && render_());
   window.ODCHome = { open: render_, close };
 })();

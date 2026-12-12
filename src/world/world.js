@@ -227,6 +227,18 @@
     ui.ed = ui.pack = ui.club = null;
     home();
   }
+  // Novo jogo do Manda11: vai direto para a base completa (clubes, escudos e ligas reais),
+  // sem passar pela escolha de base. Se a base não carregar, cai na escolha com o erro.
+  async function openPublic() {
+    ui.ed = ui.pack = ui.club = null;
+    show(`<small>Novo jogo</small><h1>Carregando clubes e ligas…</h1><p>Base completa com escudos atualizados. Leva alguns segundos na primeira vez.</p>`);
+    try {
+      useSource(await loadPublic());
+    } catch (err) {
+      await loadLocal();
+      home(err.message);
+    }
+  }
   function home(msg = "") {
     let L = local,
       c = L?.index?.counts;
@@ -693,7 +705,7 @@
     let d = buildSave(src, pack, x, ed, cid, { coach, seed });
     return d;
   }
-  window.ODCWorldUI = { open, credits, home, importFiles, loadDemo, loadLocal, loadPublic, packFor, buildSave, commit, quickStart };
+  window.ODCWorldUI = { open, openPublic, credits, home, importFiles, loadDemo, loadLocal, loadPublic, packFor, buildSave, commit, quickStart };
   // O jogo já renderizou antes deste arquivo: redesenha para mostrar os botões do modo mundial.
   try {
     render();
