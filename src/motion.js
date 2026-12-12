@@ -219,6 +219,9 @@
     // Avança o desenho: t é a fração do minuto (0 a 1), dt o tempo de jogo em segundos.
     function step(t, dt) {
       moveBall(t);
+      // O primeiro quadro pode chegar com tempo negativo (o relógio do quadro começa antes
+      // da partida). Sem tempo a avançar, ninguém se move.
+      if (!(dt > 0)) return;
       // Pressão: o adversário mais próximo da bola vai nela; perto da área, dois.
       let def = 1 - poss,
         press = new Set();
@@ -259,7 +262,7 @@
               }
             let acc = Math.hypot(ax, ay),
               lim = 520 * h;
-            if (acc > lim) (ax *= lim / acc), (ay *= lim / acc);
+            if (acc > lim && acc > 0) (ax *= lim / acc), (ay *= lim / acc);
             p.vx += ax;
             p.vy += ay;
             p.x = clamp(p.x + p.vx * h, 20, W - 20);
