@@ -3,6 +3,8 @@
   max-width:1240px; margin:auto; padding:12px 16px 0;
 }
 #central:not(:has(~ #app .layout)){display:none}
+/* Mesmas margens laterais do conteúdo (main) para os atalhos alinharem com os cartões. */
+@media(min-width:900px){#central{padding:16px 24px 0}}
 #central button {
   display:grid; justify-content:start; text-align:left; gap:2px;
   padding:10px clamp(7px,2vw,18px); min-width:0; min-height:54px;
