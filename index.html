@@ -3879,8 +3879,11 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
         [label, 470, 48, "#64dce4"],
         [line, 705, 96, "white"],
         ["Consegue superar?", 1010, 64, "#cefb61"],
-        [code ? "Código " + code + " · #OnzeDaCasa" : "#OnzeDaCasa", 1180, 42, "white"],
+        [code ? "Código " + code + " · #OnzeDaCasa" : "#OnzeDaCasa", 1165, 42, "white"],
+        // Endereço no card: quem vê a imagem sabe onde jogar (e qual desafio abrir).
+        [/^https?:/.test(location.protocol) ? link(code).replace(/^https?:\/\//, "").replace("index.html", "").replace(/\/$/, "") : "", 1240, 34, "#64dce4"],
       ]) {
+        if (!txt) continue;
         g.fillStyle = color;
         g.font = "bold italic " + size + "px Arial";
         g.fillText(txt, 540, y, 935);
