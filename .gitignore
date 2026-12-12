@@ -4,4 +4,5 @@ __pycache__/
 data/
 dist/
 !public/icons/*.png
+!public/brand/*.png
 !public/world/crests/*.png

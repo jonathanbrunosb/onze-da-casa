@@ -1,4 +1,4 @@
-// Motor de competições do modo mundial do Onze da Casa.
+// Motor de competições do modo mundial do Manda11.
 // Funções puras e determinísticas: calendário (com folga para número ímpar),
 // classificação com critérios ordenados, simulação em lote com semente e
 // mata-mata com folgas. Funciona no navegador (window.ODCWorld) e no Node.

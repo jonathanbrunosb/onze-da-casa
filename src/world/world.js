@@ -1,4 +1,4 @@
-// Modo mundial do Onze da Casa: bases instaladas, catálogo e início da carreira.
+// Modo mundial do Manda11: bases instaladas, catálogo e início da carreira.
 // Carregado depois do jogo (mesmo escopo global). Sem rede: a base de demonstração vem
 // em public/world/demo-pack.js e a base local entra por seletor de arquivo e fica no
 // IndexedDB deste aparelho. Conteúdo de pacote é tratado só como dados.
@@ -185,7 +185,7 @@
       ix = find("index.json");
     if (!mf || !ix) throw new Error("Selecione a pasta da base (ou os arquivos manifest.json, index.json e os pacotes .odcpack.json.gz).");
     let manifest = JSON.parse(await mf.text());
-    if (manifest.kind !== "onze-da-casa/world-manifest") throw new Error("manifest.json não é de uma base do Onze da Casa.");
+    if (manifest.kind !== "onze-da-casa/world-manifest") throw new Error("manifest.json não é de uma base do Manda11.");
     if (manifest.schemaVersion > SCHEMA) throw new Error("Base de versão mais nova que este jogo. Atualize a página.");
     let ibuf = await ix.arrayBuffer();
     if ((await sha256(ibuf)) !== manifest.index?.sha256) throw new Error("index.json não confere com o manifesto (arquivo alterado ou de outra versão).");
@@ -226,6 +226,18 @@
     await loadLocal();
     ui.ed = ui.pack = ui.club = null;
     home();
+  }
+  // Novo jogo do Manda11: vai direto para a base completa (clubes, escudos e ligas reais),
+  // sem passar pela escolha de base. Se a base não carregar, cai na escolha com o erro.
+  async function openPublic() {
+    ui.ed = ui.pack = ui.club = null;
+    show(`<small>Novo jogo</small><h1>Carregando clubes e ligas…</h1><p>Base completa com escudos atualizados. Leva alguns segundos na primeira vez.</p>`);
+    try {
+      useSource(await loadPublic());
+    } catch (err) {
+      await loadLocal();
+      home(err.message);
+    }
   }
   function home(msg = "") {
     let L = local,
@@ -678,7 +690,7 @@
               )
               .join("")
           : "<section><p>Nenhuma base carregada neste aparelho.</p></section>") +
-        `<section><h2>Jogo</h2><p>Onze da Casa · código MIT. Ligas clássicas, clubes, escudos e atletas do modo clássico são fictícios.</p></section><div class="actions">${w ? "" : '<button id="wOpen">Nova carreira mundial</button>'}<button class="ghost" onclick="modal.close()">Fechar</button></div>`,
+        `<section><h2>Jogo</h2><p>Manda11 · código MIT. Ligas clássicas, clubes, escudos e atletas do modo clássico são fictícios.</p></section><div class="actions">${w ? "" : '<button id="wOpen">Nova carreira mundial</button>'}<button class="ghost" onclick="modal.close()">Fechar</button></div>`,
     );
     if (el("wOpen")) el("wOpen").onclick = open;
   }
@@ -693,7 +705,7 @@
     let d = buildSave(src, pack, x, ed, cid, { coach, seed });
     return d;
   }
-  window.ODCWorldUI = { open, credits, home, importFiles, loadDemo, loadLocal, loadPublic, packFor, buildSave, commit, quickStart };
+  window.ODCWorldUI = { open, openPublic, credits, home, importFiles, loadDemo, loadLocal, loadPublic, packFor, buildSave, commit, quickStart };
   // O jogo já renderizou antes deste arquivo: redesenha para mostrar os botões do modo mundial.
   try {
     render();

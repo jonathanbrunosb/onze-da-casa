@@ -270,7 +270,7 @@
     game().toast("Sincronização desligada neste aparelho");
   }
   const linkUrl = (code) =>
-    (location.protocol === "file:" ? "https://onze-da-casa.jonathanbezerra.com.br/" : location.href.split(/[?#]/)[0]) + "?conectar=" + code;
+    (location.protocol === "file:" ? "https://manda11.jonathanbezerra.com.br/" : location.href.split(/[?#]/)[0]) + "?conectar=" + code;
   async function pair() {
     const acc = account();
     if (!acc || !st.on) return enable();
@@ -281,7 +281,7 @@
       const pretty = r.code.slice(0, 4) + " " + r.code.slice(4);
       d.querySelector("p").outerHTML =
         `<p>Envie o link para o outro aparelho e abra lá. Ou, no outro aparelho, toque em <b>Usar código de outro aparelho</b> (na tela inicial ou em Clube) e digite:</p><p class="sync-code" id="syncCode">${pretty}</p><div class="actions"><button class="primary" id="syncShare">Enviar link</button><button id="syncCopy">Copiar código</button></div><p class="tip">Vale por 10 minutos e funciona uma vez. Depois de conectado, o outro aparelho continua exatamente de onde você parou aqui.</p>`;
-      get("syncShare").onclick = () => share("Onze da Casa • continuar minha carreira neste aparelho: " + linkUrl(r.code));
+      get("syncShare").onclick = () => share("Manda11 • continuar minha carreira neste aparelho: " + linkUrl(r.code));
       get("syncCopy").onclick = async () => {
         try {
           await navigator.clipboard.writeText(r.code);

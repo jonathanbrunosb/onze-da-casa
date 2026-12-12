@@ -3,27 +3,27 @@
   <meta charset="utf-8" /><meta
     name="viewport"
     content="width=device-width, initial-scale=1, viewport-fit=cover"
-  /><meta name="theme-color" content="#0a0f16" /><link rel="manifest" href="manifest.webmanifest" /><link rel="icon" href="public/icons/icon-192.png" /><link rel="apple-touch-icon" href="public/icons/apple-180.png" /><meta name="apple-mobile-web-app-capable" content="yes" /><meta name="apple-mobile-web-app-title" content="Onze da Casa" /><title>Onze da Casa • Liga do Sol</title>
+  /><meta name="theme-color" content="#041226" /><link rel="manifest" href="manifest.webmanifest" /><link rel="icon" type="image/png" sizes="48x48" href="public/icons/favicon-48.png" /><link rel="icon" type="image/png" sizes="192x192" href="public/icons/icon-192.png" /><link rel="apple-touch-icon" href="public/icons/apple-180.png" /><meta name="apple-mobile-web-app-capable" content="yes" /><meta name="apple-mobile-web-app-title" content="Manda11" /><title>Manda11 • Jogo de técnico de futebol</title><meta name="description" content="Manda11: jogo de técnico de futebol. Escale, negocie, dispute a liga e desafie amigos." /><meta property="og:type" content="website" /><meta property="og:site_name" content="Manda11" /><meta property="og:title" content="Manda11 • Jogo de técnico de futebol" /><meta property="og:description" content="Escale, negocie, dispute a liga e desafie amigos. Grátis no navegador." /><meta property="og:url" content="https://manda11.jonathanbezerra.com.br/" /><meta property="og:image" content="https://manda11.jonathanbezerra.com.br/public/brand/og.png" /><meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" /><meta name="twitter:card" content="summary_large_image" /><script src="src/ponte.js"></script>
   <style>
     /* ============ Design system: tokens ============
        Cor por função, nunca por aparência. Valores avaliados (força, energia,
        moral) usam os tons --top/--good/--fair/--low e sempre vêm com o número. */
     :root {
-      --bg: #0a0f16;
-      --bg-2: #0e151f;
-      --surface: #131c28;
-      --surface-2: #1a2533;
-      --surface-3: #233245;
-      --line: #223042;
-      --line-strong: #31435a;
+      --bg: #041226;
+      --bg-2: #071a33;
+      --surface: #0c223f;
+      --surface-2: #12294a;
+      --surface-3: #1a3559;
+      --line: #1a3152;
+      --line-strong: #2a4770;
       --text: #f3f6fb;
       --muted: #a3b3c6;
       --subtle: #71839a;
-      --accent: #cefb61;
-      --accent-ink: #12200b;
+      --accent: #cafb0b;
+      --accent-ink: #041226;
       --accent-2: #4fd6e0;
       --turf: #17845b;
-      --top: #cefb61;
+      --top: #cafb0b;
       --good: #6fe39a;
       --fair: #f2c94c;
       --low: #ff9b6b;
@@ -66,7 +66,7 @@
       font: 400 var(--fs-md) / 1.45 var(--font);
       background:
         radial-gradient(900px 500px at 0% -10%, #1b3d5a55, transparent),
-        radial-gradient(700px 400px at 100% 0%, #cefb6112, transparent),
+        radial-gradient(700px 400px at 100% 0%, #cafb0b12, transparent),
         var(--bg);
       padding-bottom: calc(78px + env(safe-area-inset-bottom));
       font-variant-numeric: tabular-nums;
@@ -258,7 +258,7 @@
       color: var(--bad);
     }
     .ovr.t-top {
-      background: #cefb6122;
+      background: #cafb0b22;
     }
     .ovr.t-good {
       background: #6fe39a1f;
@@ -434,17 +434,25 @@
       gap: var(--s3);
       padding: 10px var(--s4);
       padding-top: max(10px, env(safe-area-inset-top));
-      background: #0a0f16e8;
+      background: #041226e8;
       backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--line);
     }
     .brand {
-      font: italic 900 19px/1 var(--display);
-      letter-spacing: -0.5px;
-      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      flex: none;
     }
-    .brand em {
-      font-style: inherit;
+    .herologo {
+      display: block;
+      height: 40px;
+      width: auto;
+      margin-bottom: var(--s3);
+    }
+    .brand img {
+      display: block;
+      height: 26px;
+      width: auto;
     }
     .top .cash {
       margin-left: auto;
@@ -490,7 +498,7 @@
     }
     nav button.on {
       color: var(--accent);
-      background: #cefb610f;
+      background: #cafb0b0f;
     }
     nav button:hover:not(:disabled) {
       background: var(--surface-2);
@@ -780,7 +788,7 @@
     }
     .kit.on {
       border-color: var(--accent);
-      background: #cefb6114;
+      background: #cafb0b14;
     }
     .bench {
       display: grid;
@@ -804,7 +812,7 @@
     .bench .item.sel,
     .item.sel {
       border-color: var(--accent);
-      background: #cefb6114;
+      background: #cafb0b14;
     }
     .hint {
       display: flex;
@@ -813,8 +821,8 @@
       gap: var(--s2);
       padding: 10px var(--s3);
       border-radius: var(--r-md);
-      background: #cefb6114;
-      border: 1px solid #cefb6140;
+      background: #cafb0b14;
+      border: 1px solid #cafb0b40;
       font-size: var(--fs-sm);
       flex-wrap: wrap;
     }
@@ -837,7 +845,7 @@
     .fixture {
       text-align: center;
       background:
-        radial-gradient(500px 200px at 50% 0%, #cefb6118, transparent),
+        radial-gradient(500px 200px at 50% 0%, #cafb0b18, transparent),
         linear-gradient(160deg, #1d3349, var(--surface) 70%);
     }
     .vs {
@@ -946,7 +954,7 @@
     }
     tr.mine {
       color: var(--accent);
-      background: #cefb6110;
+      background: #cafb0b10;
     }
     tr.up td:first-child {
       box-shadow: inset 3px 0 var(--good);
@@ -955,7 +963,7 @@
       box-shadow: inset 3px 0 var(--bad);
     }
     tr.cut td {
-      border-bottom: 2px dashed #cefb6155;
+      border-bottom: 2px dashed #cafb0b55;
     }
     td svg {
       margin-right: 6px;
@@ -1318,7 +1326,7 @@
       color: var(--accent);
       text-shadow:
         0 6px 0 #0b1420,
-        0 0 40px #cefb6199;
+        0 0 40px #cafb0b99;
       animation: goal 1.6s var(--ease) forwards;
     }
     .goal.them {
@@ -1391,9 +1399,9 @@
     .sync {
       margin-top: var(--s3);
       padding: var(--s3);
-      border: 1px solid #cefb6140;
+      border: 1px solid #cafb0b40;
       border-radius: var(--r-md);
-      background: #cefb610d;
+      background: #cafb0b0d;
     }
     .sync h3 {
       margin: 0 0 4px;
@@ -1422,8 +1430,9 @@
     .ach span { font-size: 1.3rem; }
   </style>
   <link rel="stylesheet" href="src/central.css">
+  <link rel="stylesheet" href="src/home.css">
   <header class="top">
-    <span class="brand"><em>11</em> ONZE DA CASA</span>
+    <span class="brand"><img src="public/brand/manda11-horizontal.png" alt="Manda11" width="104" height="26" /></span>
     <nav id="nav" aria-label="Seções"></nav>
     <span class="cash"><small id="year"></small><b id="cashTop"></b></span>
   </header>
@@ -1768,7 +1777,7 @@
     // Versão do formato do save. Ao mudar a estrutura de s, incremente e
     // acrescente um passo em migrate().
     // Novidades: o aviso aparece uma vez para quem já tinha carreira salva antes desta versão.
-    const NEWS_VER = 14;
+    const NEWS_VER = 15;
     const SAVE_VERSION = 8,
       CLASSIC_KEY = "onzeCasa2",
       OLD_KEY = "onzeCasa1",
@@ -2446,7 +2455,7 @@
     function resumeCard() {
       if (!resumeOpen) return "";
       let when = e.savedAt ? new Date(e.savedAt).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
-      return `<section class="fixture" style="text-align:left" id="resume"><small>Carreira salva${when ? " · " + when : ""}</small><h1>Bem-vindo de volta, ${coach()}</h1><p>${teams[0]} · Temporada ${s.year} · ${s.history.length} de ${ROUNDS} rodadas${s.history.length ? " · " + myRank() + "º lugar" : ""} · Caixa ${short(s.cash)}</p><div class="actions"><button class="primary" onclick="resumeOpen=false;render()">Continuar carreira</button>${s.world ? `<button class="ghost" onclick="switchMode('classico')">Modo clássico</button>` : `<button class="ghost" onclick="newCareer()">Nova carreira</button>`}${modeButtons()}</div></section>`;
+      return `<section class="fixture" style="text-align:left" id="resume"><img class="herologo" src="public/brand/manda11-horizontal.png" alt="Manda11" width="160" height="40" /><small>Carreira salva${when ? " · " + when : ""}</small><h1>Bem-vindo de volta, ${coach()}</h1><p>${teams[0]} · Temporada ${s.year} · ${s.history.length} de ${ROUNDS} rodadas${s.history.length ? " · " + myRank() + "º lugar" : ""} · Caixa ${short(s.cash)}</p><div class="actions"><button class="primary" onclick="resumeOpen=false;render()">Continuar carreira</button>${s.world ? `<button class="ghost" onclick="switchMode('classico')">Modo clássico</button>` : `<button class="ghost" onclick="newCareer()">Nova carreira</button>`}${modeButtons()}</div></section>`;
     }
     function newCareer() {
       modal.className = "";
@@ -2504,7 +2513,7 @@
     }
     function welcome() {
       if (e.coach || e.namedSkip) return "";
-      return `<section class="fixture welcome" style="text-align:left"><small>Nova carreira · Técnico</small><h1>Como vão te chamar?</h1><input id="coachNew" maxlength="24" autocomplete="name" aria-label="Nome do técnico" placeholder="Ex.: Professor Jonas" onkeydown="event.key==='Enter'&&setCoach('coachNew')"><div class="actions"><button class="primary" onclick="setCoach('coachNew')">Assumir o ${teams[0]}</button><button class="ghost" onclick="e.namedSkip=1;render()">Depois</button></div><p class="tip" style="margin-top:10px">Já joga em outro aparelho? <button class="sm" id="useCode" onclick="ODCSync.claimDialog()">Usar código de outro aparelho</button></p>${hasWorldSave() && !s.world ? `<button class="ghost" onclick="switchMode('mundo')">Continuar carreira mundial</button>` : ""}</section>`;
+      return `<section class="fixture welcome" style="text-align:left"><img class="herologo" src="public/brand/manda11-horizontal.png" alt="Manda11" width="160" height="40" /><small>Nova carreira · Técnico</small><h1>Como vão te chamar?</h1><input id="coachNew" maxlength="24" autocomplete="name" aria-label="Nome do técnico" placeholder="Ex.: Professor Jonas" onkeydown="event.key==='Enter'&&setCoach('coachNew')"><div class="actions"><button class="primary" onclick="setCoach('coachNew')">Assumir o ${teams[0]}</button><button class="ghost" onclick="e.namedSkip=1;render()">Depois</button></div><p class="tip" style="margin-top:10px">Já joga em outro aparelho? <button class="sm" id="useCode" onclick="ODCSync.claimDialog()">Usar código de outro aparelho</button></p>${hasWorldSave() && !s.world ? `<button class="ghost" onclick="switchMode('mundo')">Continuar carreira mundial</button>` : ""}</section>`;
     }
     function editCoach() {
       modal.className = "";
@@ -3334,12 +3343,12 @@
     }
     function community() {
       return `<div class="two"><div class="stack"><section><h2>Duelo de técnicos</h2><p>Dois técnicos no mesmo aparelho. Cada um controla a postura de um time durante o amistoso.</p><div class="actions"><button class="primary" onclick="play(true,'local')">Duelo de técnicos</button></div></section>
-<section id="invitation"><h2>${inviteCode() ? "Você recebeu um desafio" : "Desafio por código"}</h2><p>Envie o link a um amigo. Os dois enfrentam a mesma sequência de lances com times padronizados. Comparem os placares.</p><input id="seed" maxlength="8" inputmode="numeric" aria-label="Código do desafio" value="${inviteCode() || new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Maceio"}).format(new Date()).replaceAll("-", "")}"><div class="actions"><button class="primary" onclick="challenge()">Jogar desafio</button><button onclick="share('Desafio Onze da Casa • código '+$('seed').value+' • '+link($('seed').value))">Compartilhar link</button></div></section></div>
+<section id="invitation"><h2>${inviteCode() ? "Você recebeu um desafio" : "Desafio por código"}</h2><p>Envie o link a um amigo. Os dois enfrentam a mesma sequência de lances com times padronizados. Comparem os placares.</p><input id="seed" maxlength="8" inputmode="numeric" aria-label="Código do desafio" value="${inviteCode() || new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Maceio"}).format(new Date()).replaceAll("-", "")}"><div class="actions"><button class="primary" onclick="challenge()">Jogar desafio</button><button onclick="share('Desafio Manda11 • código '+$('seed').value+' • '+link($('seed').value))">Compartilhar link</button></div></section></div>
 ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Compartilhe esta lista com outros técnicos ou cole a deles aqui.</p><textarea id="clubs" rows="16" aria-label="Nomes dos clubes">${teams.join("\n")}</textarea><div class="actions"><button onclick="renameTeams()">Aplicar nomes</button><button onclick="share($('clubs').value)">Compartilhar lista</button></div><p id="hint"></p></section>${packSection()}`}</div>`;
     }
     function packSection() {
       let n = pack ? Object.keys(pack.clubes).length : 0;
-      return `<section><h2>Pacote local de dados</h2><p>Quer nomes, cores, escudos e elenco do seu jeito? Baixe o modelo, preencha e carregue o arquivo. O pacote fica só neste aparelho: o jogo não envia, não publica e não inclui ele no código do save.</p><p class="hint"><span>Nomes e escudos de clubes reais são marcas, e nomes de atletas são direito de imagem deles. O Onze da Casa não traz nenhum. Se você usar, use só para jogar, e não divulgue pacotes com material de terceiros.</span></p>${pack ? `<p>Ativo: <b>${pack.nome}</b> · ${n} clube${n === 1 ? "" : "s"}${pack.elenco.length ? ` · ${pack.elenco.length} nomes de elenco` : ""}</p>` : ""}<input type="file" id="packFile" hidden accept=".json,application/json" aria-label="Arquivo do pacote" onchange="loadPack(this.files[0])"><div class="actions"><button onclick="$('packFile').click()">${pack ? "Trocar pacote" : "Carregar pacote"}</button><button onclick="packTemplate()">Baixar modelo</button>${pack?.elenco.length ? '<button onclick="applyRoster()">Usar nomes no meu elenco</button>' : ""}${pack ? '<button onclick="dropPack()">Remover pacote</button>' : ""}</div><p id="packHint"></p></section>`;
+      return `<section><h2>Pacote local de dados</h2><p>Quer nomes, cores, escudos e elenco do seu jeito? Baixe o modelo, preencha e carregue o arquivo. O pacote fica só neste aparelho: o jogo não envia, não publica e não inclui ele no código do save.</p><p class="hint"><span>Nomes e escudos de clubes reais são marcas, e nomes de atletas são direito de imagem deles. O Manda11 não traz nenhum. Se você usar, use só para jogar, e não divulgue pacotes com material de terceiros.</span></p>${pack ? `<p>Ativo: <b>${pack.nome}</b> · ${n} clube${n === 1 ? "" : "s"}${pack.elenco.length ? ` · ${pack.elenco.length} nomes de elenco` : ""}</p>` : ""}<input type="file" id="packFile" hidden accept=".json,application/json" aria-label="Arquivo do pacote" onchange="loadPack(this.files[0])"><div class="actions"><button onclick="$('packFile').click()">${pack ? "Trocar pacote" : "Carregar pacote"}</button><button onclick="packTemplate()">Baixar modelo</button>${pack?.elenco.length ? '<button onclick="applyRoster()">Usar nomes no meu elenco</button>' : ""}${pack ? '<button onclick="dropPack()">Remover pacote</button>' : ""}</div><p id="packHint"></p></section>`;
     }
     async function loadPack(file) {
       if (!file) return;
@@ -4028,32 +4037,38 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
           modal.close();
           if (career) afterMatch();
         };
-        $("send").onclick = () => share("Onze da Casa • " + (career || code ? "Técnico " + coach() + " • " : "") + label + " • " + line + " • Consegue superar? " + link(code));
+        $("send").onclick = () => share("Manda11 • " + (career || code ? "Técnico " + coach() + " • " : "") + label + " • " + line + " • Consegue superar? " + link(code));
         $("poster").onclick = () => poster(label, line, code, local ? "" : "Técnico " + coach());
       }
       requestAnimationFrame(frame);
     }
+    const brandLogo = new Image();
+    brandLogo.src = "public/brand/manda11-horizontal.png";
     function poster(label, line, code, who = "") {
       let c = document.createElement("canvas");
       c.width = 1080;
       c.height = 1350;
       let g = c.getContext("2d");
-      g.fillStyle = "#101c2a";
+      g.fillStyle = "#041226";
       g.fillRect(0, 0, 1080, 1350);
-      g.strokeStyle = "#23554e";
+      g.strokeStyle = "#1a3559";
       g.lineWidth = 6;
       g.strokeRect(55, 55, 970, 1240);
       g.beginPath();
       g.arc(540, 675, 355, 0, 7);
       g.stroke();
       g.textAlign = "center";
+      // Logo horizontal da marca no topo do card; sem a imagem, cai no texto MANDA11.
+      // Em file:// a imagem "suja" o canvas e o toDataURL falha, então lá vai só o texto.
+      let logoOk = /^https?:/.test(location.protocol) && brandLogo.complete && brandLogo.naturalWidth > 0;
+      if (logoOk) g.drawImage(brandLogo, 540 - 300, 130, 600, (600 * brandLogo.naturalHeight) / brandLogo.naturalWidth);
       for (let [txt, y, size, color] of [
-        ["11   ONZE DA CASA", 205, 66, "#cefb61"],
+        [logoOk ? "" : "MANDA11", 205, 66, "#cafb0b"],
         [who, 330, 44, "white"],
         [label, 470, 48, "#64dce4"],
         [line, 705, 96, "white"],
-        ["Consegue superar?", 1010, 64, "#cefb61"],
-        [code ? "Código " + code + " · #OnzeDaCasa" : "#OnzeDaCasa", 1165, 42, "white"],
+        ["Consegue superar?", 1010, 64, "#cafb0b"],
+        [code ? "Código " + code + " · #Manda11" : "#Manda11", 1165, 42, "white"],
         // Endereço no card: quem vê a imagem sabe onde jogar (e qual desafio abrir).
         [/^https?:/.test(location.protocol) ? link(code).replace(/^https?:\/\//, "").replace("index.html", "").replace(/\/$/, "") : "", 1240, 34, "#64dce4"],
       ]) {
@@ -4069,7 +4084,7 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
     }
     function whatsNew() {
       modal.className = "";
-      modal.innerHTML = `<small>Atualização do jogo</small><h1>Novidades no Onze da Casa</h1>${e.news[0]?.includes("ampliada") ? `<p class="hint"><span>${e.news[0]}</span></p>` : ""}<h3>Coletivas de imprensa</h3><p>Antes de cada rodada, a imprensa pergunta sobre o momento do clube: sequência ruim, liderança, artilheiro, diretoria ou adversário forte. Cada resposta mexe com torcida, diretoria e moral do elenco.</p><h3>Carreira do técnico</h3><p>Vitórias, títulos e conquistas dão experiência. Suba da Licença C até Lenda do banco e ganhe benefícios reais: mais paciência nas negociações, salários menores e diretoria mais paciente. A sala de troféus e as 18 conquistas ficam em Clube.</p><h3>Instale no celular</h3><p>O Onze da Casa agora é um aplicativo instalável: abre em tela cheia pelo ícone e funciona sem internet depois da primeira visita. Veja como instalar em Clube.</p><h3>Estadual e Copa Continental</h3><p>Em Torneios: o Estadual da Costa (6 clubes, turno único e final) e, para quem termina entre os 4 da Série A ou ganha a Copa da Costa, a Copa Continental contra clubes do exterior, com grupo, semifinal e final. Jogue quando quiser na temporada; o que faltar é simulado na virada do ano.</p><h3>Ranking online e duelos verificados</h3><p>Novo atalho Ranking: escolha um apelido, jogue o desafio do dia valendo ranking e chame amigos para duelos. O servidor refaz a partida com as suas posturas e confere o placar. Uma tentativa por desafio.</p><h3>Mercado com negociação</h3><p>Negocie de verdade: o clube pede um valor, você faz a proposta e ele aceita, contrapropõe ou encerra a conversa. Depois, o salário com o atleta. Peça empréstimos até o fim da temporada, responda propostas pedindo mais e acompanhe as transferências entre clubes e com o exterior.</p><h3>Partida 2D mais viva</h3><p>Os atletas correm de verdade: o time sobe e recua com a bola, o mais próximo pressiona, a bola vai de pé em pé com passes e lançamentos, o goleiro reage ao chute e quem marca corre para comemorar. O placar não muda por assistir em 2D.</p><h3>Base mundial (opcional)</h3><p>Nova carreira mundial em Clube: escolha temporada, país, competição e clube de uma base instalada no seu aparelho, com calendário, regras de desempate e folgas da edição. Vem com uma base de demonstração fictícia. Sua carreira clássica continua salva à parte.</p><h3>Ligas nacionais de 16 clubes</h3><p>Série A (Liga do Sol) e Série B (Liga da Brisa), com 16 clubes cada e 30 rodadas em turno e returno. Os 4 últimos da A caem e os 4 primeiros da B sobem. Veja as zonas na tabela e a outra divisão em Torneios.</p><h3>Lesões, suspensões e assistente do banco</h3><p>Faltas podem lesionar; vermelho e 3 amarelos suspendem. O assistente substitui quem se machuca e cobre os desfalques antes do jogo. Status em Elenco.</p><h3>Copa da Costa com oitavas e pênaltis</h3><p>Empate vai para a disputa de pênaltis com os seus cobradores e o seu goleiro.</p><h3>Artilharia e galeria de temporadas</h3><p>Em Torneios: gols, amarelos e o histórico de cada temporada.</p><h3>Clubes e escudos próprios</h3><p>32 clubes fictícios de cidades brasileiras, com escudos e cores originais, já vêm no jogo. Nomes reais só por pacote local, em Social.</p><div class="actions"><button class="primary" id="newsGo">Ver Torneios</button><button class="ghost" id="newsOk">Fechar</button></div>`;
+      modal.innerHTML = `<small>Atualização do jogo</small><h1>Novidades no Manda11</h1>${e.news[0]?.includes("ampliada") ? `<p class="hint"><span>${e.news[0]}</span></p>` : ""}<h3>Nova marca: Manda11</h3><p>O Onze da Casa agora se chama Manda11, com escudo, cores e endereço novos: manda11.jonathanbezerra.com.br. Sua carreira, troféus e conquistas continuam os mesmos.</p><h3>Tela inicial e clubes reais</h3><p>Ao abrir o jogo, escolha entre continuar a carreira (com clube, temporada e próximo jogo), começar um novo jogo, carregar um save ou continuar de outro aparelho. O novo jogo já começa com a base completa: ligas, clubes, atletas e escudos atualizados.</p><h3>Coletivas de imprensa</h3><p>Antes de cada rodada, a imprensa pergunta sobre o momento do clube: sequência ruim, liderança, artilheiro, diretoria ou adversário forte. Cada resposta mexe com torcida, diretoria e moral do elenco.</p><h3>Carreira do técnico</h3><p>Vitórias, títulos e conquistas dão experiência. Suba da Licença C até Lenda do banco e ganhe benefícios reais: mais paciência nas negociações, salários menores e diretoria mais paciente. A sala de troféus e as 18 conquistas ficam em Clube.</p><h3>Instale no celular</h3><p>O Manda11 agora é um aplicativo instalável: abre em tela cheia pelo ícone e funciona sem internet depois da primeira visita. Veja como instalar em Clube.</p><h3>Estadual e Copa Continental</h3><p>Em Torneios: o Estadual da Costa (6 clubes, turno único e final) e, para quem termina entre os 4 da Série A ou ganha a Copa da Costa, a Copa Continental contra clubes do exterior, com grupo, semifinal e final. Jogue quando quiser na temporada; o que faltar é simulado na virada do ano.</p><h3>Ranking online e duelos verificados</h3><p>Novo atalho Ranking: escolha um apelido, jogue o desafio do dia valendo ranking e chame amigos para duelos. O servidor refaz a partida com as suas posturas e confere o placar. Uma tentativa por desafio.</p><h3>Mercado com negociação</h3><p>Negocie de verdade: o clube pede um valor, você faz a proposta e ele aceita, contrapropõe ou encerra a conversa. Depois, o salário com o atleta. Peça empréstimos até o fim da temporada, responda propostas pedindo mais e acompanhe as transferências entre clubes e com o exterior.</p><h3>Partida 2D mais viva</h3><p>Os atletas correm de verdade: o time sobe e recua com a bola, o mais próximo pressiona, a bola vai de pé em pé com passes e lançamentos, o goleiro reage ao chute e quem marca corre para comemorar. O placar não muda por assistir em 2D.</p><h3>Base mundial (opcional)</h3><p>Nova carreira mundial em Clube: escolha temporada, país, competição e clube de uma base instalada no seu aparelho, com calendário, regras de desempate e folgas da edição. Vem com uma base de demonstração fictícia. Sua carreira clássica continua salva à parte.</p><h3>Ligas nacionais de 16 clubes</h3><p>Série A (Liga do Sol) e Série B (Liga da Brisa), com 16 clubes cada e 30 rodadas em turno e returno. Os 4 últimos da A caem e os 4 primeiros da B sobem. Veja as zonas na tabela e a outra divisão em Torneios.</p><h3>Lesões, suspensões e assistente do banco</h3><p>Faltas podem lesionar; vermelho e 3 amarelos suspendem. O assistente substitui quem se machuca e cobre os desfalques antes do jogo. Status em Elenco.</p><h3>Copa da Costa com oitavas e pênaltis</h3><p>Empate vai para a disputa de pênaltis com os seus cobradores e o seu goleiro.</p><h3>Artilharia e galeria de temporadas</h3><p>Em Torneios: gols, amarelos e o histórico de cada temporada.</p><h3>Clubes e escudos próprios</h3><p>32 clubes fictícios de cidades brasileiras, com escudos e cores originais, já vêm no jogo. Nomes reais só por pacote local, em Social.</p><div class="actions"><button class="primary" id="newsGo">Ver Torneios</button><button class="ghost" id="newsOk">Fechar</button></div>`;
       let done = (go) => {
         e.newsSeen = NEWS_VER;
         modal.close();
@@ -4103,4 +4118,5 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
   <script src="src/online.js"></script>
   <script src="src/sync.js"></script>
   <script src="src/pwa.js"></script>
+  <script src="src/home.js"></script>
 </html>
