@@ -1,0 +1,24 @@
+# Palavras comuns que coincidem com o nome de algum clube ou atleta da base local,
+# mas que no build público têm outro sentido. Revisado em 2026-12-12 (verify --rebuild).
+# Apelidos e sobrenomes genéricos usados pelos atletas fictícios do modo clássico (index.html: POOL, SUR, names):
+Ademir
+Baiano
+Caíque
+Danilo
+Dantas
+Fabinho
+Juninho
+Kléber
+Moacir
+Murilo
+Otávio
+Samuel
+Wendel
+Wesley
+# Cidades, países e palavras do jogo (cidades dos clubes fictícios, nomes de associações, traço "Maestro"):
+Brasília
+Estrela
+Israel
+Jordan
+Maestro
+Santos

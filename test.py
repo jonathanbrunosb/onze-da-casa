@@ -93,7 +93,7 @@ with sync_playwright() as w:
  p.fill('#saveCode','lixo'); p.click('#saveLoad')
  assert 'inválido' in p.inner_text('#saveHint')
  p.fill('#saveCode',code); p.click('#saveLoad')
- assert p.evaluate('s.cash')==cash and p.evaluate('JSON.parse(localStorage["onzeCasa1.bak"]).cash')==1
+ assert p.evaluate('s.cash')==cash and p.evaluate('JSON.parse(localStorage["onzeCasa2.bak"]).cash')==1
  nav('Time')
 
  # Escalação: dois toques trocam titular e reserva; "Escalar melhores" respeita o gol
@@ -205,7 +205,7 @@ with sync_playwright() as w:
   for old in ages:
    if old.split(':')[0]==pair.split(':')[0]:
     assert int(pair.split(':')[1])==int(old.split(':')[1])+1,'idade não avançou'
- assert p.evaluate('JSON.parse(localStorage.onzeCasa1).version')==7
+ assert p.evaluate('JSON.parse(localStorage.onzeCasa2).version')==8
  seasons=p.evaluate('s.extra.seasons')
  assert len(seasons)==1 and seasons[0]['year']==2027 and seasons[0]['rank']>=1,seasons
  assert 'Galeria' in p.evaluate('pageComps()') and '2027' in p.evaluate('seasonsTable()')
@@ -234,7 +234,7 @@ with sync_playwright() as w:
   q=b.new_page()
   q.on('pageerror',lambda e:errors.append(str(e)))
   q.goto(URL)
-  q.evaluate('v=>{localStorage.clear();if(v!==null)localStorage.onzeCasa1=v}',value)
+  q.evaluate('v=>{localStorage.clear();if(v!==null)localStorage.onzeCasa1=v}',value)  # chave antiga: migra para onzeCasa2
   q.reload()
   return q
  v2='{"version":2,"year":2029,"cash":900,"plan":1,"mood":1,"history":[],"started":true,"squad":'+ \
@@ -243,40 +243,42 @@ with sync_playwright() as w:
   '"extra":{"ct":1,"stadium":2,"fans":61,"kids":[{"name":"Zeca 29","num":22,"pos":"D","energy":100,"skill":70}],"news":["x"],"ledger":[],"cup":[0,3,2,5,1,6,4,7],"rounds":[],"titles":2}}'
  q=boot(v2)
  assert 'TEMPORADA 2029' in q.inner_text('header').upper(),'save v2 perdido'
- d=q.evaluate('JSON.parse(localStorage.onzeCasa1)')
- assert d['version']==7 and d['extra']['div']==1 and len(d['extra']['other']['ids'])==16 and len(d['extra']['perm'])==16 and d['extra']['seasons']==[] and all(x['inj']==0 and x['ban']==0 and x['yel']==0 for x in d['squad']) and 'bank' not in d and d['tac']['style']==2 and 'mood' not in d
+ assert q.evaluate('localStorage.onzeCasa1')==v2,'chave antiga onzeCasa1 deve ficar intacta como reserva'
+ d=q.evaluate('JSON.parse(localStorage.onzeCasa2)')
+ assert d['version']==8 and d['extra']['div']==1 and len(d['extra']['other']['ids'])==16 and len(d['extra']['perm'])==16 and d['extra']['seasons']==[] and all(x['inj']==0 and x['ban']==0 and x['yel']==0 for x in d['squad']) and 'bank' not in d and d['tac']['style']==2 and 'mood' not in d
  assert all(x['foot'] in 'DEA' for x in d['squad'])
  assert all(k in d['squad'][0] for k in ('id','age','pot','wage','contract','att','morale'))
  assert any(m['name']=='Livre' and m['club']==-1 for m in d['market']),'banco v2 não virou agente livre'
  assert d['extra']['titles']==2 and d['extra']['stadium']==2
  assert 'PROFESSOR' in q.inner_text('.club').upper() and q.is_visible('#coachNew'),'save antigo sem nome padrão'
  q.close()
- q=boot(p.evaluate('(()=>{let d=JSON.parse(localStorage.onzeCasa1);delete d.version;return JSON.stringify(d)})()'))
+ q=boot(p.evaluate('(()=>{let d=JSON.parse(localStorage.onzeCasa2);delete d.version;return JSON.stringify(d)})()'))
  assert 'TEMPORADA 2028' in q.inner_text('header').upper(),'save v1 perdido'
- assert q.evaluate('JSON.parse(localStorage.onzeCasa1).version')==7
+ assert q.evaluate('JSON.parse(localStorage.onzeCasa2).version')==8
  q.close()
  # v6 → v7: liga de 8 vira 16, temporada da liga recomeça e o aviso de novidades aparece uma vez
- v6=p.evaluate('''(()=>{let d=JSON.parse(localStorage.onzeCasa1);d.version=6;let x=d.extra;
+ v6=p.evaluate('''(()=>{let d=JSON.parse(localStorage.onzeCasa2);d.version=6;let x=d.extra;
   x.perm=[0,1,2,3,4,5,6,7];x.power=x.power.slice(0,8);x.other={ids:[8,9,10,11,12,13,14,15],power:x.other.power.slice(0,8)};x.div=1;
   d.history=[[[0,7,1,0],[1,6,0,0],[2,5,2,1],[3,4,0,1]]];x.cup=[0,3,2,5,1,6,4,7];delete x.newsSeen;return JSON.stringify(d)})()''')
  q=boot(v6)
- d=q.evaluate('JSON.parse(localStorage.onzeCasa1)')
- assert d['version']==7 and len(d['extra']['perm'])==16 and len(d['extra']['other']['ids'])==16 and d['history']==[] and len(d['extra']['cup'])==16,d['extra']['perm']
+ d=q.evaluate('JSON.parse(localStorage.onzeCasa2)')
+ assert d['version']==8 and len(d['extra']['perm'])==16 and len(d['extra']['other']['ids'])==16 and d['history']==[] and len(d['extra']['cup'])==16,d['extra']['perm']
  assert sorted(d['extra']['perm']+d['extra']['other']['ids'])==list(range(32))
  assert 'ampliada' in d['extra']['news'][0]
  assert q.is_visible('dialog[open]') and 'NOVIDADES' in q.inner_text('dialog').upper()
  q.click('#newsGo')
- assert not q.is_visible('dialog[open]') and q.evaluate('page')==3 and q.evaluate('s.extra.newsSeen')==7
+ assert not q.is_visible('dialog[open]') and q.evaluate('page')==3 and q.evaluate('s.extra.newsSeen')==8
  assert q.locator('table').first.locator('tr').count()==17
  q.reload()
  assert not q.is_visible('dialog[open]'),'novidades apareceu de novo'
  q.close()
  q=boot('{quebrado')
- assert q.evaluate('localStorage["onzeCasa1.bak"]')=='{quebrado'
- assert q.evaluate('JSON.parse(localStorage.onzeCasa1).year')==2027
+ assert q.evaluate('localStorage["onzeCasa2.bak"]')=='{quebrado'
+ assert q.evaluate('JSON.parse(localStorage.onzeCasa2).year')==2027
+ assert q.evaluate('localStorage.onzeCasa1')=='{quebrado','chave antiga foi alterada'
  q.close()
  q=boot('{"version":99,"year":2040}')
- assert q.evaluate('localStorage.onzeCasa1')=='{"version":99,"year":2040}'
+ assert q.evaluate('localStorage.onzeCasa1')=='{"version":99,"year":2040}' and q.evaluate('localStorage.onzeCasa2')=='{"version":99,"year":2040}'
  assert 'versão mais nova' in q.inner_text('footer')
  q.close()
  # Outro aparelho/endereço: navegador vazio carrega a carreira pelo código

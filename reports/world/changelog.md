@@ -1,0 +1,312 @@
+# Changelog da base mundial · ofb-1.46.3.of-3b8066e.cfg-9247347d
+
+Comparado com ofb-1.46.3.of-3b8066e.cfg-5660a33b.
+
+- Edições novas: 0
+- Edições removidas: 0
+- Mudanças de situação: 662
+
+  - CHL-L1 2026: Somente consulta → Jogável com complementos
+  - SWE-L1 2008: Somente consulta → Jogável com complementos
+  - LTU-L1 2025: Somente consulta → Jogável com complementos
+  - FRA-L1 2008/09: Somente consulta → Jogável com complementos
+  - UKR-L1 2022/23: Somente consulta → Jogável com complementos
+  - FIN-L1 2012: Somente consulta → Jogável com complementos
+  - SRB-L1 2014/15: Somente consulta → Jogável com complementos
+  - RUS-L1 2000/01: Somente consulta → Jogável com complementos
+  - UKR-L1 2021/22: Somente consulta → Jogável com complementos
+  - MAR-L1 2016/17: Somente consulta → Jogável com complementos
+  - WAL-L1 2007/08: Somente consulta → Jogável com complementos
+  - FIN-L1 2001: Somente consulta → Jogável com complementos
+  - TUR-SL 2024/25: Somente consulta → Jogável com complementos
+  - SVK-L1 2008/09: Somente consulta → Jogável com complementos
+  - DEU-B2 2003/04: Somente consulta → Jogável com complementos
+  - LTU-L1 2001: Somente consulta → Jogável com complementos
+  - JPN-L1 2017: Somente consulta → Jogável com complementos
+  - FRA-L1 2003/04: Somente consulta → Jogável com complementos
+  - SVK-L1 2022/23: Somente consulta → Jogável com complementos
+  - NOR-L1 2022: Somente consulta → Jogável com complementos
+  - SVK-L1 2007/08: Somente consulta → Jogável com complementos
+  - POL-L1 2018/19: Somente consulta → Jogável com complementos
+  - ARE-L1 2016/17: Somente consulta → Jogável com complementos
+  - MKD-L1 2009/10: Somente consulta → Jogável com complementos
+  - NIR-L1 2022/23: Somente consulta → Jogável com complementos
+  - MKD-L1 2013/14: Somente consulta → Jogável com complementos
+  - EGY-L1 2016/17: Somente consulta → Jogável com complementos
+  - ALB-L1 2017/18: Somente consulta → Jogável com complementos
+  - NOR-L1 2026: Somente consulta → Jogável com complementos
+  - ROU-L1 2003/04: Somente consulta → Jogável com complementos
+  - KAZ-L1 2010: Somente consulta → Jogável com complementos
+  - ESP-SD 2011/12: Somente consulta → Jogável com complementos
+  - BIH-L1 2005/06: Somente consulta → Jogável com complementos
+  - LVA-L1 2018: Somente consulta → Jogável com complementos
+  - BLR-L1 2018: Somente consulta → Jogável com complementos
+  - TUR-SL 2011/12: Somente consulta → Jogável com complementos
+  - SRB-L1 2019/20: Somente consulta → Jogável com complementos
+  - ARM-L1 2015/16: Somente consulta → Jogável com complementos
+  - ITA-SB 2026/27: Somente consulta → Jogável com complementos
+  - POL-L1 2002/03: Somente consulta → Jogável com complementos
+  - BGR-L1 2006/07: Somente consulta → Jogável com complementos
+  - CZE-L1 2006/07: Somente consulta → Jogável com complementos
+  - POL-L1 2008/09: Somente consulta → Jogável com complementos
+  - SVK-L1 2009/10: Somente consulta → Jogável com complementos
+  - MKD-L1 2003/04: Somente consulta → Jogável com complementos
+  - RUS-L1 2002/03: Somente consulta → Jogável com complementos
+  - MKD-L1 2001/02: Somente consulta → Jogável com complementos
+  - SWE-L1 2019: Somente consulta → Jogável com complementos
+  - RUS-L1 2013/14: Somente consulta → Jogável com complementos
+  - IRL-L1 2004: Somente consulta → Jogável com complementos
+  - CZE-L1 2013/14: Somente consulta → Jogável com complementos
+  - BGR-L1 2025/26: Somente consulta → Jogável com complementos
+  - FRA-L2 2008/09: Somente consulta → Jogável com complementos
+  - ARE-L1 2019/20: Somente consulta → Jogável com complementos
+  - HRV-L1 2021/22: Somente consulta → Jogável com complementos
+  - SVK-L1 2025/26: Somente consulta → Jogável com complementos
+  - BIH-L1 2008/09: Somente consulta → Jogável com complementos
+  - IRL-L1 2011: Somente consulta → Jogável com complementos
+  - SWE-L1 2022: Somente consulta → Jogável com complementos
+  - SAU-PL 2026/27: Somente consulta → Jogável com complementos
+  - ROU-L1 2004/05: Somente consulta → Jogável com complementos
+  - MKD-L1 2021/22: Somente consulta → Jogável com complementos
+  - CZE-L1 2011/12: Somente consulta → Jogável com complementos
+  - ALB-L1 2020/21: Somente consulta → Jogável com complementos
+  - DEU-B2 2007/08: Somente consulta → Jogável com complementos
+  - LVA-L1 2007: Somente consulta → Jogável com complementos
+  - ALB-L1 2016/17: Somente consulta → Jogável com complementos
+  - SVN-L1 2022/23: Somente consulta → Jogável com complementos
+  - NOR-L1 2015: Somente consulta → Jogável com complementos
+  - CZE-L1 2010/11: Somente consulta → Jogável com complementos
+  - JPN-L1 2015: Somente consulta → Jogável com complementos
+  - ARE-L1 2024/25: Somente consulta → Jogável com complementos
+  - LTU-L1 2021: Somente consulta → Jogável com complementos
+  - SRB-L1 2010/11: Somente consulta → Jogável com complementos
+  - CZE-L1 2025/26: Somente consulta → Jogável com complementos
+  - BLR-L1 2003: Somente consulta → Jogável com complementos
+  - HUN-L1 2003/04: Somente consulta → Jogável com complementos
+  - CZE-L1 2008/09: Somente consulta → Jogável com complementos
+  - ISL-L1 2001: Somente consulta → Jogável com complementos
+  - DEU-BL 2002/03: Somente consulta → Jogável com complementos
+  - QAT-L1 2012/13: Somente consulta → Jogável com complementos
+  - DZA-L1 2013/14: Somente consulta → Jogável com complementos
+  - ISL-L1 2003: Somente consulta → Jogável com complementos
+  - DEU-B2 2026/27: Somente consulta → Jogável com complementos
+  - ROU-L1 2022/23: Somente consulta → Jogável com complementos
+  - GEO-L1 2021/22: Somente consulta → Jogável com complementos
+  - BLR-L1 2016: Somente consulta → Jogável com complementos
+  - FRA-L1 2007/08: Somente consulta → Jogável com complementos
+  - SVN-L1 2012/13: Somente consulta → Jogável com complementos
+  - SRB-L1 2009/10: Somente consulta → Jogável com complementos
+  - VNM-L1 2012: Somente consulta → Jogável com complementos
+  - QAT-L1 2010/11: Somente consulta → Jogável com complementos
+  - GEO-L1 2025/26: Somente consulta → Jogável com complementos
+  - SVK-L1 2016/17: Somente consulta → Jogável com complementos
+  - ISL-L1 2005: Somente consulta → Jogável com complementos
+  - ARE-L1 2013/14: Somente consulta → Jogável com complementos
+  - HRV-L1 2016/17: Somente consulta → Jogável com complementos
+  - HRV-L1 2022/23: Somente consulta → Jogável com complementos
+  - MAR-L1 2012/13: Somente consulta → Jogável com complementos
+  - FIN-L1 2016: Somente consulta → Jogável com complementos
+  - TUN-L1 2024/25: Somente consulta → Jogável com complementos
+  - MAR-L1 2022/23: Somente consulta → Jogável com complementos
+  - WAL-L1 2000/01: Somente consulta → Jogável com complementos
+  - LUX-L1 2009/10: Somente consulta → Jogável com complementos
+  - LTU-L1 2026: Somente consulta → Jogável com complementos
+  - SVK-L1 2011/12: Somente consulta → Jogável com complementos
+  - ZAF-L1 2024/25: Somente consulta → Jogável com complementos
+  - UKR-L1 2011/12: Somente consulta → Jogável com complementos
+  - LUX-L1 2010/11: Somente consulta → Jogável com complementos
+  - CHL-L1 2025: Somente consulta → Jogável com complementos
+  - ISL-L1 2006: Somente consulta → Jogável com complementos
+  - SRB-L1 2026/27: Somente consulta → Jogável com complementos
+  - WAL-L1 2008/09: Somente consulta → Jogável com complementos
+  - UKR-L1 2006/07: Somente consulta → Jogável com complementos
+  - VNM-L1 2011: Somente consulta → Jogável com complementos
+  - ISL-L1 2004: Somente consulta → Jogável com complementos
+  - FRA-L2 2003/04: Somente consulta → Jogável com complementos
+  - ARE-L1 2026/27: Somente consulta → Jogável com complementos
+  - MDA-L1 2023/24: Somente consulta → Jogável com complementos
+  - AZE-L1 2009/10: Somente consulta → Jogável com complementos
+  - AND-L1 2001/02: Somente consulta → Jogável com complementos
+  - VNM-L1 2010: Somente consulta → Jogável com complementos
+  - EGY-L1 2018/19: Somente consulta → Jogável com complementos
+  - SRB-L1 2011/12: Somente consulta → Jogável com complementos
+  - JPN-L1 2014: Somente consulta → Jogável com complementos
+  - ESP-SD 2026/27: Somente consulta → Jogável com complementos
+  - BGR-L1 2005/06: Somente consulta → Jogável com complementos
+  - MKD-L1 2008/09: Somente consulta → Jogável com complementos
+  - AND-L1 2021/22: Somente consulta → Jogável com complementos
+  - POL-L1 2016/17: Somente consulta → Jogável com complementos
+  - ALB-L1 2003/04: Somente consulta → Jogável com complementos
+  - LTU-L1 2007: Somente consulta → Jogável com complementos
+  - DEU-BL 2006/07: Somente consulta → Jogável com complementos
+  - TUR-SL 2017/18: Somente consulta → Jogável com complementos
+  - DZA-L1 2014/15: Somente consulta → Jogável com complementos
+  - HRV-L1 2020/21: Somente consulta → Jogável com complementos
+  - EGY-L1 2019/20: Somente consulta → Jogável com complementos
+  - TUN-L1 2025/26: Somente consulta → Jogável com complementos
+  - HUN-L1 2001/02: Somente consulta → Jogável com complementos
+  - LUX-L1 2014/15: Somente consulta → Jogável com complementos
+  - ROU-L1 2025/26: Somente consulta → Jogável com complementos
+  - NOR-L1 2009: Somente consulta → Jogável com complementos
+  - MAR-L1 2011/12: Somente consulta → Jogável com complementos
+  - ESP-SD 2010/11: Somente consulta → Jogável com complementos
+  - MAR-L1 2017/18: Somente consulta → Jogável com complementos
+  - RUS-L1 2012/13: Somente consulta → Jogável com complementos
+  - SVN-L1 2006/07: Somente consulta → Jogável com complementos
+  - MAR-L1 2010/11: Somente consulta → Jogável com complementos
+  - BLR-L1 2022: Somente consulta → Jogável com complementos
+  - KAZ-L1 2013: Somente consulta → Jogável com complementos
+  - QAT-L1 2011/12: Somente consulta → Jogável com complementos
+  - NOR-L1 2014: Somente consulta → Jogável com complementos
+  - ARE-L1 2020/21: Somente consulta → Jogável com complementos
+  - VNM-L1 2019: Somente consulta → Jogável com complementos
+  - FIN-L1 2014: Somente consulta → Jogável com complementos
+  - FRA-L2 2001/02: Somente consulta → Jogável com complementos
+  - VNM-L1 2017: Somente consulta → Jogável com complementos
+  - CZE-L1 2000/01: Somente consulta → Jogável com complementos
+  - DZA-L1 2019/20: Somente consulta → Jogável com complementos
+  - POL-L1 2007/08: Somente consulta → Jogável com complementos
+  - KAZ-L1 2014: Somente consulta → Jogável com complementos
+  - FRA-L2 2010/11: Somente consulta → Jogável com complementos
+  - ZAF-L1 2017/18: Somente consulta → Jogável com complementos
+  - SWE-L1 2011: Somente consulta → Jogável com complementos
+  - DZA-L1 2026/27: Somente consulta → Jogável com complementos
+  - HUN-L1 2026/27: Somente consulta → Jogável com complementos
+  - EGY-L1 2015/16: Somente consulta → Jogável com complementos
+  - POL-L1 2026/27: Somente consulta → Jogável com complementos
+  - RUS-L1 2014/15: Somente consulta → Jogável com complementos
+  - FRA-L2 2011/12: Somente consulta → Jogável com complementos
+  - VNM-L1 2021: Somente consulta → Jogável com complementos
+  - TUR-SL 2021/22: Somente consulta → Jogável com complementos
+  - ALB-L1 2021/22: Somente consulta → Jogável com complementos
+  - LVA-L1 2001: Somente consulta → Jogável com complementos
+  - MLT-L1 2004/05: Somente consulta → Jogável com complementos
+  - POL-L1 2001/02: Somente consulta → Jogável com complementos
+  - BLR-L1 2000: Somente consulta → Jogável com complementos
+  - AZE-L1 2025/26: Somente consulta → Jogável com complementos
+  - CHN-L1 2013: Somente consulta → Jogável com complementos
+  - UKR-L1 2002/03: Somente consulta → Jogável com complementos
+  - AND-L1 2005/06: Somente consulta → Jogável com complementos
+  - CZE-L1 2026/27: Somente consulta → Jogável com complementos
+  - ALB-L1 2018/19: Somente consulta → Jogável com complementos
+  - CZE-L1 2005/06: Somente consulta → Jogável com complementos
+  - FRA-L1 2009/10: Somente consulta → Jogável com complementos
+  - SVN-L1 2015/16: Somente consulta → Jogável com complementos
+  - CHL-L1 2016: Somente consulta → Jogável com complementos
+  - RUS-L1 2016/17: Somente consulta → Jogável com complementos
+  - SRB-L1 2003/04: Somente consulta → Jogável com complementos
+  - SVN-L1 2011/12: Somente consulta → Jogável com complementos
+  - ALB-L1 2025/26: Somente consulta → Jogável com complementos
+  - NOR-L1 2013: Somente consulta → Jogável com complementos
+  - FRA-L2 2013/14: Somente consulta → Jogável com complementos
+  - AND-L1 2006/07: Somente consulta → Jogável com complementos
+  - FIN-L1 2015: Somente consulta → Jogável com complementos
+  - ROU-L1 2000/01: Somente consulta → Jogável com complementos
+  - ITA-SB 2004/05: Somente consulta → Jogável com complementos
+  - LVA-L1 2015: Somente consulta → Jogável com complementos
+  - FRA-L2 2005/06: Somente consulta → Jogável com complementos
+  - VNM-L1 2024: Somente consulta → Jogável com complementos
+
+- Edições com mudança no número de atletas (entradas e saídas): 475
+  - CHL-L1 2026: 0 → 570 atletas
+  - SWE-L1 2008: 0 → 85 atletas
+  - FRA-L1 2008/09: 0 → 550 atletas
+  - UKR-L1 2022/23: 0 → 97 atletas
+  - FIN-L1 2012: 0 → 27 atletas
+  - SRB-L1 2014/15: 0 → 80 atletas
+  - RUS-L1 2000/01: 0 → 60 atletas
+  - UKR-L1 2021/22: 0 → 98 atletas
+  - MAR-L1 2016/17: 0 → 34 atletas
+  - TUR-SL 2024/25: 0 → 518 atletas
+  - SVK-L1 2008/09: 0 → 14 atletas
+  - DEU-B2 2003/04: 0 → 487 atletas
+  - JPN-L1 2017: 0 → 115 atletas
+  - FRA-L1 2003/04: 0 → 478 atletas
+  - SVK-L1 2022/23: 0 → 23 atletas
+  - NOR-L1 2022: 0 → 206 atletas
+  - POL-L1 2018/19: 0 → 80 atletas
+  - ARE-L1 2016/17: 0 → 42 atletas
+  - MKD-L1 2013/14: 0 → 33 atletas
+  - EGY-L1 2016/17: 0 → 58 atletas
+  - ALB-L1 2017/18: 0 → 31 atletas
+  - NOR-L1 2026: 0 → 437 atletas
+  - ROU-L1 2003/04: 0 → 35 atletas
+  - KAZ-L1 2010: 0 → 98 atletas
+  - ESP-SD 2011/12: 0 → 210 atletas
+  - BLR-L1 2018: 0 → 26 atletas
+  - TUR-SL 2011/12: 0 → 137 atletas
+  - SRB-L1 2019/20: 0 → 60 atletas
+  - ARM-L1 2015/16: 0 → 62 atletas
+  - ITA-SB 2026/27: 0 → 611 atletas
+  - POL-L1 2002/03: 0 → 10 atletas
+  - BGR-L1 2006/07: 0 → 54 atletas
+  - CZE-L1 2006/07: 0 → 46 atletas
+  - POL-L1 2008/09: 0 → 47 atletas
+  - RUS-L1 2002/03: 0 → 165 atletas
+  - SWE-L1 2019: 0 → 73 atletas
+  - RUS-L1 2013/14: 0 → 340 atletas
+  - IRL-L1 2004: 0 → 25 atletas
+  - CZE-L1 2013/14: 0 → 72 atletas
+  - BGR-L1 2025/26: 0 → 78 atletas
+  - FRA-L2 2008/09: 0 → 451 atletas
+  - ARE-L1 2019/20: 0 → 28 atletas
+  - HRV-L1 2021/22: 0 → 76 atletas
+  - SVK-L1 2025/26: 0 → 338 atletas
+  - IRL-L1 2011: 0 → 41 atletas
+  - SWE-L1 2022: 0 → 105 atletas
+  - SAU-PL 2026/27: 0 → 581 atletas
+  - ROU-L1 2004/05: 0 → 46 atletas
+  - CZE-L1 2011/12: 0 → 60 atletas
+  - DEU-B2 2007/08: 0 → 509 atletas
+  - NOR-L1 2015: 0 → 167 atletas
+  - CZE-L1 2010/11: 0 → 51 atletas
+  - JPN-L1 2015: 0 → 98 atletas
+  - ARE-L1 2024/25: 0 → 29 atletas
+  - SRB-L1 2010/11: 0 → 63 atletas
+  - CZE-L1 2025/26: 0 → 133 atletas
+  - HUN-L1 2003/04: 0 → 46 atletas
+  - CZE-L1 2008/09: 0 → 16 atletas
+  - DEU-BL 2002/03: 0 → 558 atletas
+  - DEU-B2 2026/27: 0 → 522 atletas
+  - ROU-L1 2022/23: 0 → 113 atletas
+  - BLR-L1 2016: 0 → 30 atletas
+  - FRA-L1 2007/08: 0 → 522 atletas
+  - SVN-L1 2012/13: 0 → 32 atletas
+  - SRB-L1 2009/10: 0 → 58 atletas
+  - QAT-L1 2010/11: 0 → 11 atletas
+  - GEO-L1 2025/26: 0 → 43 atletas
+  - SVK-L1 2016/17: 0 → 27 atletas
+  - ARE-L1 2013/14: 0 → 38 atletas
+  - HRV-L1 2016/17: 0 → 79 atletas
+  - HRV-L1 2022/23: 0 → 95 atletas
+  - FIN-L1 2016: 0 → 58 atletas
+  - TUN-L1 2024/25: 0 → 34 atletas
+  - MAR-L1 2022/23: 0 → 66 atletas
+  - LTU-L1 2026: 0 → 251 atletas
+  - SVK-L1 2011/12: 0 → 46 atletas
+  - ZAF-L1 2024/25: 0 → 68 atletas
+  - UKR-L1 2011/12: 0 → 255 atletas
+  - CHL-L1 2025: 0 → 147 atletas
+  - SRB-L1 2026/27: 0 → 438 atletas
+  - UKR-L1 2006/07: 0 → 112 atletas
+  - FRA-L2 2003/04: 0 → 222 atletas
+  - ARE-L1 2026/27: 0 → 530 atletas
+  - MDA-L1 2023/24: 0 → 48 atletas
+  - AZE-L1 2009/10: 0 → 80 atletas
+  - EGY-L1 2018/19: 0 → 66 atletas
+  - SRB-L1 2011/12: 0 → 65 atletas
+  - JPN-L1 2014: 0 → 96 atletas
+  - ESP-SD 2026/27: 0 → 593 atletas
+  - BGR-L1 2005/06: 0 → 63 atletas
+  - POL-L1 2016/17: 0 → 55 atletas
+  - DEU-BL 2006/07: 0 → 548 atletas
+  - TUR-SL 2017/18: 0 → 199 atletas
+  - DZA-L1 2014/15: 0 → 28 atletas
+  - HRV-L1 2020/21: 0 → 85 atletas
+  - EGY-L1 2019/20: 0 → 59 atletas
+  - TUN-L1 2025/26: 0 → 66 atletas
+  - HUN-L1 2001/02: 0 → 60 atletas
+  - ROU-L1 2025/26: 0 → 566 atletas
+  - NOR-L1 2009: 0 → 184 atletas
+
+Transferências nominais ficam no changelog local (data/reports-local), porque citam atletas.

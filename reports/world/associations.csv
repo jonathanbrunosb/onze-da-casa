@@ -1,0 +1,210 @@
+confederacao,codigo_fonte,codigo_fifa,iso2,associacao,edicoes
+AFC,AUS,AUS,AU,Australia,17
+AFC,CHN,CHN,CN,China,17
+AFC,HKG,HKG,HK,Hong Kong,5
+AFC,IND,IND,IN,India,3
+AFC,IDN,IDN,ID,Indonesia,2
+AFC,IRN,IRN,IR,Iran,17
+AFC,IRQ,IRQ,IQ,Iraq,8
+AFC,JPN,JPN,JP,Japan,17
+AFC,JOR,JOR,JO,Jordan,3
+AFC,MYS,MAS,MY,Malaysia,8
+AFC,PHL,PHI,PH,Philippines,3
+AFC,QAT,QAT,QA,Qatar,17
+AFC,SAU,KSA,SA,Saudi Arabia,17
+AFC,SGP,SGP,SG,Singapore,4
+AFC,KOR,KOR,KR,South Korea,17
+AFC,TJK,TJK,TJ,Tajikistan,3
+AFC,THA,THA,TH,Thailand,15
+AFC,TKM,TKM,TM,Turkmenistan,2
+AFC,ARE,UAE,AE,United Arab Emirates,17
+AFC,UZB,UZB,UZ,Uzbekistan,17
+AFC,VNM,VIE,VN,Vietnam,17
+CAF,DZA,ALG,DZ,Algeria,17
+CAF,AGO,ANG,AO,Angola,10
+CAF,BWA,BOT,BW,Botswana,3
+CAF,CMR,CMR,CM,Cameroon,5
+CAF,EGY,EGY,EG,Egypt,17
+CAF,SWZ,SWZ,SZ,Eswatini,1
+CAF,ETH,ETH,ET,Ethiopia,1
+CAF,GHA,GHA,GH,Ghana,2
+CAF,GIN,GUI,GN,Guinea,5
+CAF,CIV,CIV,CI,Ivory Coast,5
+CAF,LBY,LBY,LY,Libya,2
+CAF,MLI,MLI,ML,Mali,2
+CAF,MRT,MTN,MR,Mauritania,2
+CAF,MAR,MAR,MA,Morocco,17
+CAF,MOZ,MOZ,MZ,Mozambique,1
+CAF,NGA,NGA,NG,Nigeria,6
+CAF,SEN,SEN,SN,Senegal,1
+CAF,ZAF,RSA,ZA,South Africa,17
+CAF,SDN,SDN,SD,Sudan,12
+CAF,TZA,TAN,TZ,Tanzania,7
+CAF,TGO,TOG,TG,Togo,1
+CAF,TUN,TUN,TN,Tunisia,17
+CAF,UGA,UGA,UG,Uganda,2
+CAF,ZMB,ZAM,ZM,Zambia,5
+CAF,ZWE,ZIM,ZW,Zimbabwe,4
+CONCACAF,MEX,MEX,MX,Mexico,17
+CONCACAF,USA,USA,US,United States,17
+CONMEBOL,ARG,ARG,AR,Argentina,17
+CONMEBOL,BOL,BOL,BO,Bolivia,17
+CONMEBOL,BRA,BRA,BR,Brazil,18
+CONMEBOL,CHL,CHI,CL,Chile,17
+CONMEBOL,COL,COL,CO,Colombia,17
+CONMEBOL,ECU,ECU,EC,Ecuador,17
+CONMEBOL,PRY,PAR,PY,Paraguay,17
+CONMEBOL,PER,PER,PE,Peru,17
+CONMEBOL,URY,URU,UY,Uruguay,17
+CONMEBOL,VEN,VEN,VE,Venezuela,17
+UEFA,ALB,ALB,AL,Albania,27
+UEFA,AND,AND,AD,Andorra,15
+UEFA,ARM,ARM,AM,Armenia,27
+UEFA,AUT,AUT,AT,Austria,40
+UEFA,AZE,AZE,AZ,Azerbaijan,24
+UEFA,BLR,BLR,BY,Belarus,27
+UEFA,BEL,BEL,BE,Belgium,35
+UEFA,BIH,BIH,BA,Bosnia and Herzegovina,16
+UEFA,BGR,BUL,BG,Bulgaria,27
+UEFA,HRV,CRO,HR,Croatia,27
+UEFA,CYP,CYP,CY,Cyprus,27
+UEFA,CZE,CZE,CZ,Czech Republic,27
+UEFA,DNK,DEN,DK,Denmark,27
+UEFA,ENG,ENG,GB,England,76
+UEFA,EST,EST,EE,Estonia,16
+UEFA,FIN,FIN,FI,Finland,27
+UEFA,FRA,FRA,FR,France,54
+UEFA,GEO,GEO,GE,Georgia,16
+UEFA,DEU,GER,DE,Germany,55
+UEFA,GIB,GIB,GI,Gibraltar,6
+UEFA,GRC,GRE,GR,Greece,27
+UEFA,HUN,HUN,HU,Hungary,27
+UEFA,ISL,ISL,IS,Iceland,13
+UEFA,IRL,IRL,IE,Ireland,27
+UEFA,ISR,ISR,IL,Israel,27
+UEFA,ITA,ITA,IT,Italy,54
+UEFA,KAZ,KAZ,KZ,Kazakhstan,27
+UEFA,XKS,KOS,XK,Kosovo,6
+UEFA,LVA,LVA,LV,Latvia,27
+UEFA,LTU,LTU,LT,Lithuania,16
+UEFA,LUX,LUX,LU,Luxembourg,27
+UEFA,MLT,MLT,MT,Malta,12
+UEFA,MDA,MDA,MD,Moldova,27
+UEFA,NLD,NED,NL,Netherlands,37
+UEFA,MKD,MKD,MK,North Macedonia,26
+UEFA,NIR,NIR,GB,Northern Ireland,14
+UEFA,NOR,NOR,NO,Norway,27
+UEFA,POL,POL,PL,Poland,27
+UEFA,PRT,POR,PT,Portugal,37
+UEFA,ROU,ROU,RO,Romania,27
+UEFA,RUS,RUS,RU,Russia,27
+UEFA,SCO,SCO,GB,Scotland,27
+UEFA,SRB,SRB,RS,Serbia,27
+UEFA,SVK,SVK,SK,Slovakia,27
+UEFA,SVN,SVN,SI,Slovenia,27
+UEFA,ESP,ESP,ES,Spain,54
+UEFA,SWE,SWE,SE,Sweden,27
+UEFA,CHE,SUI,CH,Switzerland,27
+UEFA,TUR,TUR,TR,Turkey,36
+UEFA,UKR,UKR,UA,Ukraine,27
+UEFA,WAL,WAL,GB,Wales,15
+,COD,,CD,Democratic Republic of the Congo,12
+,COG,,CG,Republic of the Congo,1
+,WLD,,,World,0
+AFC,,AFG,,Afghanistan,0
+AFC,,BHR,,Bahrain,0
+AFC,,BRU,,Brunei,0
+AFC,,CAM,,Cambodia,0
+AFC,,GUM,,Guam,0
+AFC,,KGZ,,Kyrgyzstan,0
+AFC,,KUW,,Kuwait,0
+AFC,,LAO,,Laos,0
+AFC,,LBN,,Lebanon,0
+AFC,,MNG,,Mongolia,0
+AFC,,OMA,,Oman,0
+AFC,,PAK,,Pakistan,0
+AFC,,PLE,,Palestine,0
+AFC,,PRK,,North Korea,0
+AFC,,SRI,,Sri Lanka,0
+AFC,,SYR,,Syria,0
+AFC,,TLS,,Timor Leste,0
+AFC,,TPE,,Chinese Taipei,0
+AFC,,YEM,,Yemen,0
+CAF,,BDI,,Burundi,0
+CAF,,BEN,,Benin,0
+CAF,,BFA,,Burkina Faso,0
+CAF,,CGO,,Congo,0
+CAF,,CHA,,Chad,0
+CAF,,COD,,Dr Congo,0
+CAF,,COM,,Comoros,0
+CAF,,CPV,,Cape Verde,0
+CAF,,CTA,,Central African Republic,0
+CAF,,EQG,,Equatorial Guinea,0
+CAF,,ERI,,Eritrea,0
+CAF,,GAB,,Gabon,0
+CAF,,GAM,,Gambia,0
+CAF,,GNB,,Guinea Bissau,0
+CAF,,KEN,,Kenya,0
+CAF,,LBR,,Liberia,0
+CAF,,LES,,Lesotho,0
+CAF,,MAD,,Madagascar,0
+CAF,,MRI,,Mauritius,0
+CAF,,MWI,,Malawi,0
+CAF,,NAM,,Namibia,0
+CAF,,NIG,,Niger,0
+CAF,,REU,,Reunion,0
+CAF,,RWA,,Rwanda,0
+CAF,,SEY,,Seychelles,0
+CAF,,SLE,,Sierra Leone,0
+CAF,,SOM,,Somalia,0
+CAF,,SSD,,South Sudan,0
+CAF,,STP,,Sao Tome And Principe,0
+CAF,,ZAN,,Zanzibar,0
+CONCACAF,,ANT,,Netherlands Antilles,0
+CONCACAF,,ARU,,Aruba,0
+CONCACAF,,ATG,,Antigua And Barbuda,0
+CONCACAF,,BER,,Bermuda,0
+CONCACAF,,"BES, BOE",,Bonaire,0
+CONCACAF,,BLZ,,Belize,0
+CONCACAF,,BRB,,Barbados,0
+CONCACAF,,CAN,,Canada,0
+CONCACAF,,CAY,,Cayman Islands,0
+CONCACAF,,CRC,,Costa Rica,0
+CONCACAF,,CUB,,Cuba,0
+CONCACAF,,CUW,,Curacao,0
+CONCACAF,,DMA,,Dominica,0
+CONCACAF,,DOM,,Dominican Republic,0
+CONCACAF,,GLP,,Guadeloupe,0
+CONCACAF,,GRN,,Grenada,0
+CONCACAF,,GUA,,Guatemala,0
+CONCACAF,,GUF,,French Guiana,0
+CONCACAF,,GUY,,Guyana,0
+CONCACAF,,HAI,,Haiti,0
+CONCACAF,,HON,,Honduras,0
+CONCACAF,,JAM,,Jamaica,0
+CONCACAF,,LCA,,Saint Lucia,0
+CONCACAF,,"MAF, SMN",,Saint Martin,0
+CONCACAF,,MSR,,Montserrat,0
+CONCACAF,,MTQ,,Martinique,0
+CONCACAF,,NCA,,Nicaragua,0
+CONCACAF,,PAN,,Panama,0
+CONCACAF,,PUR,,Puerto Rico,0
+CONCACAF,,SKN,,Saint Kitts And Nevis,0
+CONCACAF,,SLV,,El Salvador,0
+CONCACAF,,SUR,,Suriname,0
+CONCACAF,,"SXM, SMA (CONCACAF Code)",,Sint Maarten,0
+CONCACAF,,TCA,,Turks And Caicos Islands,0
+CONCACAF,,TRI,,Trinidad And Tobago,0
+CONCACAF,,VIN,,Saint Vincent And The Grenadines,0
+CONCACAF,,VIR,,United States Virgin Islands,0
+OFC,,NCL,,New Caledonia,0
+OFC,,NZL,,New Zealand,0
+OFC,,PNG,,Papua New Guinea,0
+OFC,,TAH,,Tahiti,0
+OFC,,VAN,,Vanuatu,0
+UEFA,,FRO,,Faroe Islands,0
+UEFA,,GDR,,East Germany,0
+UEFA,,LIE,,Liechtenstein,0
+UEFA,,MNE,,Montenegro,0
+UEFA,,"SCG (2003–2006), FRY (1992–2003)",,Serbia And Montenegro,0
+UEFA,,SMR,,San Marino,0
