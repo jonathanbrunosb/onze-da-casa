@@ -1,0 +1,352 @@
+{
+  "schemaVersion": 1,
+  "notes": "Regras por competição e intervalo de edições (ano de início). verified indica a fonte consultada; regras sem entrada aqui são inferidas dos resultados e a edição nunca é rotulada como oficial. Critérios suportados: points, wins, gd, gf, h2h_points, h2h_gd, h2h_gf, h2h_away_gf, away_gf, fewer_red, fewer_yellow, fair_play, decision_match, lot.",
+  "annualCountries": [
+    "ARG",
+    "BOL",
+    "BRA",
+    "CHL",
+    "CHN",
+    "COL",
+    "ECU",
+    "EST",
+    "FIN",
+    "IRL",
+    "ISL",
+    "JPN",
+    "KAZ",
+    "KOR",
+    "LTU",
+    "LVA",
+    "NOR",
+    "PER",
+    "PRY",
+    "SWE",
+    "URY",
+    "USA",
+    "VEN",
+    "BLR",
+    "VNM",
+    "THA",
+    "MYS",
+    "UZB",
+    "CAN"
+  ],
+  "competitionAliases": {
+    "openfootball": {
+      "br.1": "BRA-SA",
+      "br.2": "BRA-SB",
+      "en.1": "ENG-PL",
+      "en.2": "ENG-CH",
+      "en.3": "ENG-L1",
+      "en.4": "ENG-L2",
+      "de.1": "DEU-BL",
+      "de.2": "DEU-B2",
+      "es.1": "ESP-LL",
+      "es.2": "ESP-SD",
+      "it.1": "ITA-SA",
+      "it.2": "ITA-SB",
+      "fr.1": "FRA-L1",
+      "fr.2": "FRA-L2",
+      "pt.1": "PRT-PL",
+      "nl.1": "NLD-ED",
+      "be.1": "BEL-PL",
+      "at.1": "AUT-L1",
+      "at.2": "AUT-L2",
+      "gr.1": "GRC-L1",
+      "tr.1": "TUR-SL",
+      "sco.1": "SCO-L1",
+      "ar.1": "ARG-PD",
+      "cn.1": "CHN-L1",
+      "co.1": "COL-L1",
+      "jp.1": "JPN-L1",
+      "mls": "USA-MLS",
+      "copa.l": "CONMEBOL-CL",
+      "ch.1": "CHE-L1",
+      "ru.1": "RUS-L1",
+      "mx.1": "MEX-L1",
+      "uefa.cl": "UEFA-CL",
+      "uefa.el": "UEFA-EL",
+      "uefa.conf": "UEFA-ECL"
+    }
+  },
+  "extraCompetitions": [
+    {
+      "code": "BRA-SB",
+      "name": "Campeonato Brasileiro Série B",
+      "country_code": "BRA",
+      "level": 2
+    },
+    {
+      "code": "ENG-L1",
+      "name": "EFL League One",
+      "country_code": "ENG",
+      "level": 3
+    },
+    {
+      "code": "ENG-L2",
+      "name": "EFL League Two",
+      "country_code": "ENG",
+      "level": 4
+    },
+    {
+      "code": "AUT-L2",
+      "name": "2. Liga (Áustria)",
+      "country_code": "AUT",
+      "level": 2
+    }
+  ],
+  "rules": [
+    {
+      "competition": "BRA-SA",
+      "from": 2006,
+      "to": 2026,
+      "format": "league",
+      "teams": 20,
+      "legs": 2,
+      "tiebreak": [
+        "points",
+        "wins",
+        "gd",
+        "gf",
+        "h2h_points",
+        "fewer_red",
+        "fewer_yellow",
+        "lot"
+      ],
+      "relegated": 4,
+      "lower": "BRA-SB",
+      "verified": "Regulamento Específico da Competição (CBF) conforme resumo em https://trivela.com.br/brasil/campeonato-brasileiro/brasileirao-criterios-desempate/ e https://revistaoeste.com/esporte/rebaixamento-brasileirao-2026-sorteio-gremio-mirassol/ (consulta 2026-12-12)"
+    },
+    {
+      "competition": "BRA-SB",
+      "from": 2006,
+      "to": 2025,
+      "format": "league",
+      "teams": 20,
+      "legs": 2,
+      "tiebreak": [
+        "points",
+        "wins",
+        "gd",
+        "gf",
+        "h2h_points",
+        "fewer_red",
+        "fewer_yellow",
+        "lot"
+      ],
+      "promoted": 4,
+      "relegated": 4,
+      "upper": "BRA-SA",
+      "verified": "Mesmo regulamento geral da CBF das Séries A e B até 2025 (fonte secundária); em 2026 a Série B mudou de regulamento (https://www.opovo.com.br/esportes/futebol/brasileirao-serie-b/2026/03/19/serie-b-2026-entenda-novo-regulamento-e-media-para-acesso-e-descenso.html) e por isso 2026 não tem regra cadastrada"
+    },
+    {
+      "competition": "ENG-PL",
+      "from": 2000,
+      "to": 2026,
+      "format": "league",
+      "teams": 20,
+      "legs": 2,
+      "tiebreak": [
+        "points",
+        "gd",
+        "gf",
+        "h2h_points",
+        "h2h_away_gf",
+        "decision_match"
+      ],
+      "relegated": 3,
+      "lower": "ENG-CH",
+      "verified": "Premier League Handbook, resumo em https://nbcsports.com/soccer/news/premier-league-tiebreaker-rules-2026-goal-difference-head-to-head-record-how-it-works (consulta 2026-12-12)"
+    },
+    {
+      "competition": "ENG-CH",
+      "from": 2004,
+      "to": 2026,
+      "format": "league",
+      "teams": 24,
+      "legs": 2,
+      "tiebreak": [
+        "points",
+        "gd",
+        "gf",
+        "h2h_points",
+        "h2h_gd",
+        "h2h_gf",
+        "h2h_away_gf",
+        "decision_match"
+      ],
+      "promoted": 2,
+      "promotionPlayoff": {
+        "positions": [
+          3,
+          6
+        ],
+        "spots": 1,
+        "legs": [
+          2,
+          1
+        ]
+      },
+      "relegated": 3,
+      "upper": "ENG-PL",
+      "verified": "EFL Regulations, secção 9 (fonte secundária: páginas de temporada da Wikipedia citadas pela OFB)"
+    },
+    {
+      "competition": "ESP-LL",
+      "from": 2000,
+      "to": 2026,
+      "format": "league",
+      "teams": 20,
+      "legs": 2,
+      "tiebreak": [
+        "points",
+        "h2h_points",
+        "h2h_gd",
+        "gd",
+        "gf",
+        "fair_play"
+      ],
+      "relegated": 3,
+      "lower": "ESP-SD",
+      "verified": "Reglamento General RFEF, art. 201 (fonte secundária)"
+    },
+    {
+      "competition": "ITA-SA",
+      "from": 2004,
+      "to": 2026,
+      "format": "league",
+      "teams": 20,
+      "legs": 2,
+      "tiebreak": [
+        "points",
+        "h2h_points",
+        "h2h_gd",
+        "gd",
+        "gf",
+        "lot"
+      ],
+      "relegated": 3,
+      "lower": "ITA-SB",
+      "verified": "Norme Organizzative Interne FIGC (fonte secundária); desde 2022/23 empate no título ou no último lugar de permanência vai a jogo-desempate, simplificado aqui por sorteio com semente",
+      "approximations": [
+        "Jogo-desempate de título e permanência (desde 2022/23) substituído por sorteio com semente."
+      ]
+    },
+    {
+      "competition": "DEU-BL",
+      "from": 2008,
+      "to": 2026,
+      "format": "league",
+      "teams": 18,
+      "legs": 2,
+      "tiebreak": [
+        "points",
+        "gd",
+        "gf",
+        "h2h_points",
+        "h2h_away_gf",
+        "away_gf",
+        "decision_match"
+      ],
+      "relegated": 2,
+      "relegationPlayoff": {
+        "position": 16,
+        "against": "DEU-B2:3"
+      },
+      "lower": "DEU-B2",
+      "verified": "DFL Spielordnung § 5 (fonte secundária)"
+    },
+    {
+      "competition": "FRA-L1",
+      "from": 2023,
+      "to": 2026,
+      "format": "league",
+      "teams": 18,
+      "legs": 2,
+      "tiebreak": [
+        "points",
+        "gd",
+        "h2h_points",
+        "h2h_gd",
+        "h2h_gf",
+        "gf",
+        "fair_play"
+      ],
+      "relegated": 2,
+      "relegationPlayoff": {
+        "position": 16,
+        "against": "FRA-L2:3-5"
+      },
+      "lower": "FRA-L2",
+      "verified": "Règlement LFP (fonte secundária)"
+    },
+    {
+      "competition": "PRT-PL",
+      "from": 2014,
+      "to": 2026,
+      "format": "league",
+      "teams": 18,
+      "legs": 2,
+      "tiebreak": [
+        "points",
+        "h2h_points",
+        "h2h_gd",
+        "h2h_gf",
+        "gd",
+        "wins",
+        "gf"
+      ],
+      "relegated": 2,
+      "relegationPlayoff": {
+        "position": 16,
+        "against": "PRT-L1:3"
+      },
+      "verified": "Regulamento das Competições LPFP (fonte secundária)"
+    },
+    {
+      "competition": "NLD-ED",
+      "from": 2000,
+      "to": 2026,
+      "format": "league",
+      "teams": 18,
+      "legs": 2,
+      "tiebreak": [
+        "points",
+        "gd",
+        "gf",
+        "h2h_points",
+        "h2h_gd",
+        "h2h_away_gf",
+        "decision_match"
+      ],
+      "relegated": 2,
+      "relegationPlayoff": {
+        "position": 16,
+        "against": "NLD-ED2"
+      },
+      "verified": "Reglement Betaald Voetbal KNVB (fonte secundária)"
+    }
+  ],
+  "unsupportedFormats": {
+    "ARG-PD": "Torneios Apertura e Clausura em duas zonas com mata-mata final",
+    "USA-MLS": "conferências com calendário desbalanceado e playoffs",
+    "MEX-L1": "Apertura e Clausura com liguilla",
+    "COL-L1": "torneios curtos (Apertura e Finalización) com quadrangulares",
+    "PER-L1": "Apertura e Clausura com playoffs",
+    "PRY-L1": "Apertura e Clausura",
+    "URY-L1": "Apertura, Intermedio e Clausura com final",
+    "BOL-L1": "torneios por etapas",
+    "ECU-L1": "fases com hexagonal",
+    "VEN-L1": "Apertura e Clausura",
+    "SCO-L1": "33 rodadas e divisão em dois grupos",
+    "BEL-PL": "temporada regular seguida de playoffs com pontos divididos",
+    "DNK-L1": "temporada regular seguida de grupos de campeonato e rebaixamento",
+    "AUT-L1": "temporada regular seguida de divisão em dois grupos com pontos divididos",
+    "CHE-L1": "temporada regular de 33 rodadas e divisão em dois grupos (desde 2025/26)",
+    "ISR-L1": "temporada regular seguida de grupos de campeonato e rebaixamento",
+    "CYP-L1": "temporada regular seguida de grupos",
+    "GRC-L1": "temporada regular seguida de playoffs",
+    "AUS-L1": "temporada regular com finals series"
+  }
+}

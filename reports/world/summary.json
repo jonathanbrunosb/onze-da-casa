@@ -1,0 +1,607 @@
+{
+  "asOf": "2026-12-12T04:10:38+00:00",
+  "associationsSeen": 209,
+  "byCountry": {
+    "AFR": {
+      "consulta": 17
+    },
+    "AGO": {
+      "consulta": 10
+    },
+    "ALB": {
+      "complementos": 14,
+      "consulta": 13
+    },
+    "AND": {
+      "complementos": 10,
+      "consulta": 5
+    },
+    "ARE": {
+      "complementos": 14,
+      "consulta": 3
+    },
+    "ARG": {
+      "consulta": 17
+    },
+    "ARM": {
+      "complementos": 9,
+      "consulta": 18
+    },
+    "ASI": {
+      "consulta": 17
+    },
+    "AUS": {
+      "consulta": 17
+    },
+    "AUT": {
+      "complementos": 5,
+      "consulta": 35
+    },
+    "AZE": {
+      "complementos": 7,
+      "consulta": 17
+    },
+    "BEL": {
+      "consulta": 35
+    },
+    "BGR": {
+      "complementos": 12,
+      "consulta": 15
+    },
+    "BIH": {
+      "complementos": 8,
+      "consulta": 8
+    },
+    "BLR": {
+      "complementos": 13,
+      "consulta": 14
+    },
+    "BOL": {
+      "consulta": 17
+    },
+    "BRA": {
+      "complementos": 16,
+      "consulta": 1,
+      "real": 1
+    },
+    "BWA": {
+      "consulta": 3
+    },
+    "CHE": {
+      "consulta": 27
+    },
+    "CHL": {
+      "complementos": 10,
+      "consulta": 7
+    },
+    "CHN": {
+      "complementos": 11,
+      "consulta": 6
+    },
+    "CIV": {
+      "consulta": 5
+    },
+    "CMR": {
+      "consulta": 5
+    },
+    "COD": {
+      "consulta": 12
+    },
+    "COG": {
+      "consulta": 1
+    },
+    "COL": {
+      "consulta": 17
+    },
+    "CYP": {
+      "consulta": 27
+    },
+    "CZE": {
+      "complementos": 24,
+      "consulta": 3
+    },
+    "DEU": {
+      "complementos": 53,
+      "consulta": 2
+    },
+    "DNK": {
+      "consulta": 27
+    },
+    "DZA": {
+      "complementos": 14,
+      "consulta": 3
+    },
+    "ECU": {
+      "consulta": 17
+    },
+    "EGY": {
+      "complementos": 8,
+      "consulta": 9
+    },
+    "ENG": {
+      "complementos": 49,
+      "consulta": 1,
+      "real": 26
+    },
+    "ESP": {
+      "complementos": 34,
+      "real": 20
+    },
+    "EST": {
+      "complementos": 6,
+      "consulta": 10
+    },
+    "ETH": {
+      "consulta": 1
+    },
+    "EUR": {
+      "consulta": 60
+    },
+    "FIN": {
+      "complementos": 17,
+      "consulta": 10
+    },
+    "FRA": {
+      "complementos": 51,
+      "consulta": 3
+    },
+    "GEO": {
+      "complementos": 6,
+      "consulta": 10
+    },
+    "GHA": {
+      "consulta": 2
+    },
+    "GIB": {
+      "complementos": 3,
+      "consulta": 3
+    },
+    "GIN": {
+      "consulta": 5
+    },
+    "GRC": {
+      "consulta": 27
+    },
+    "HKG": {
+      "consulta": 5
+    },
+    "HRV": {
+      "complementos": 12,
+      "consulta": 15
+    },
+    "HUN": {
+      "complementos": 9,
+      "consulta": 18
+    },
+    "IDN": {
+      "consulta": 2
+    },
+    "IND": {
+      "consulta": 3
+    },
+    "IRL": {
+      "complementos": 13,
+      "consulta": 14
+    },
+    "IRN": {
+      "consulta": 17
+    },
+    "IRQ": {
+      "consulta": 8
+    },
+    "ISL": {
+      "complementos": 8,
+      "consulta": 5
+    },
+    "ISR": {
+      "consulta": 27
+    },
+    "ITA": {
+      "complementos": 34,
+      "consulta": 20
+    },
+    "JOR": {
+      "consulta": 3
+    },
+    "JPN": {
+      "complementos": 16,
+      "consulta": 1
+    },
+    "KAZ": {
+      "complementos": 13,
+      "consulta": 14
+    },
+    "KOR": {
+      "complementos": 12,
+      "consulta": 5
+    },
+    "LBY": {
+      "consulta": 2
+    },
+    "LTU": {
+      "complementos": 9,
+      "consulta": 7
+    },
+    "LUX": {
+      "complementos": 15,
+      "consulta": 12
+    },
+    "LVA": {
+      "complementos": 12,
+      "consulta": 15
+    },
+    "MAR": {
+      "complementos": 15,
+      "consulta": 2
+    },
+    "MDA": {
+      "complementos": 13,
+      "consulta": 14
+    },
+    "MEX": {
+      "consulta": 17
+    },
+    "MKD": {
+      "complementos": 16,
+      "consulta": 10
+    },
+    "MLI": {
+      "consulta": 2
+    },
+    "MLT": {
+      "complementos": 9,
+      "consulta": 3
+    },
+    "MOZ": {
+      "consulta": 1
+    },
+    "MRT": {
+      "consulta": 2
+    },
+    "MYS": {
+      "consulta": 8
+    },
+    "NGA": {
+      "consulta": 6
+    },
+    "NIR": {
+      "complementos": 5,
+      "consulta": 9
+    },
+    "NLD": {
+      "complementos": 17,
+      "consulta": 20
+    },
+    "NOR": {
+      "complementos": 15,
+      "consulta": 12
+    },
+    "PER": {
+      "consulta": 17
+    },
+    "PHL": {
+      "consulta": 3
+    },
+    "POL": {
+      "complementos": 22,
+      "consulta": 5
+    },
+    "PRT": {
+      "complementos": 14,
+      "consulta": 23
+    },
+    "PRY": {
+      "consulta": 17
+    },
+    "QAT": {
+      "complementos": 12,
+      "consulta": 5
+    },
+    "ROU": {
+      "complementos": 11,
+      "consulta": 16
+    },
+    "RUS": {
+      "complementos": 22,
+      "consulta": 5
+    },
+    "SAM": {
+      "consulta": 17
+    },
+    "SAU": {
+      "complementos": 2,
+      "consulta": 15
+    },
+    "SCO": {
+      "consulta": 27
+    },
+    "SDN": {
+      "consulta": 12
+    },
+    "SEN": {
+      "consulta": 1
+    },
+    "SGP": {
+      "consulta": 4
+    },
+    "SRB": {
+      "complementos": 18,
+      "consulta": 9
+    },
+    "SVK": {
+      "complementos": 19,
+      "consulta": 8
+    },
+    "SVN": {
+      "complementos": 20,
+      "consulta": 7
+    },
+    "SWE": {
+      "complementos": 19,
+      "consulta": 8
+    },
+    "SWZ": {
+      "consulta": 1
+    },
+    "TGO": {
+      "consulta": 1
+    },
+    "THA": {
+      "consulta": 15
+    },
+    "TJK": {
+      "consulta": 3
+    },
+    "TKM": {
+      "consulta": 2
+    },
+    "TUN": {
+      "complementos": 11,
+      "consulta": 6
+    },
+    "TUR": {
+      "complementos": 16,
+      "consulta": 20
+    },
+    "TZA": {
+      "complementos": 2,
+      "consulta": 5
+    },
+    "UGA": {
+      "consulta": 2
+    },
+    "UKR": {
+      "complementos": 15,
+      "consulta": 12
+    },
+    "URY": {
+      "consulta": 17
+    },
+    "USA": {
+      "consulta": 17
+    },
+    "UZB": {
+      "consulta": 17
+    },
+    "VEN": {
+      "consulta": 17
+    },
+    "VNM": {
+      "complementos": 14,
+      "consulta": 3
+    },
+    "WAL": {
+      "complementos": 8,
+      "consulta": 7
+    },
+    "XKS": {
+      "complementos": 4,
+      "consulta": 2
+    },
+    "ZAF": {
+      "complementos": 17
+    },
+    "ZMB": {
+      "consulta": 5
+    },
+    "ZWE": {
+      "consulta": 4
+    }
+  },
+  "clubSeasonsWithGeneratedAthletes": 7944,
+  "clubsInPlayableEditions": 1951,
+  "clubsKnown": 2885,
+  "competitionsPlayable": 67,
+  "conflicts": 4194,
+  "countriesWithEditions": 111,
+  "crests": {
+    "authorized": 0,
+    "generated": 1951
+  },
+  "dataVersion": "ofb-1.46.3.of-3b8066e.cfg-9247347d",
+  "duplicatesResolved": 6061,
+  "editions": {
+    "Bloqueada": 0,
+    "Jogável com complementos": 883,
+    "Jogável com dados reais": 47,
+    "Somente consulta": 1216,
+    "discoveredAfterDedup": 2146,
+    "reconciled": true
+  },
+  "kits": {
+    "authorized": 0,
+    "generated": 1951
+  },
+  "packs": [
+    {
+      "bytes": 140740,
+      "editions": 19,
+      "season": "2000-01",
+      "sha256": "843047302050ceb861f066699efb383123f9e7e110ef06fb358224487990048c"
+    },
+    {
+      "bytes": 156929,
+      "editions": 23,
+      "season": "2001-02",
+      "sha256": "c08bff358a4ca694fff7d46acb0aa3caffb3fa640ba1a1ff3ff31b850b9941d9"
+    },
+    {
+      "bytes": 169495,
+      "editions": 23,
+      "season": "2002-03",
+      "sha256": "281ae37b8ef8b4fea785239b1892a7ac0ebf959715ea938f1af7948040137ae8"
+    },
+    {
+      "bytes": 169952,
+      "editions": 25,
+      "season": "2003-04",
+      "sha256": "ecf064da6b41cbad6fe17cadc0fd461e81dd2f9cc026b8a195be56204b188f34"
+    },
+    {
+      "bytes": 245593,
+      "editions": 28,
+      "season": "2004-05",
+      "sha256": "ec911a7f8629c078367f63e861c90ee5f652ee66ccf7b91731e3629d086dfc4f"
+    },
+    {
+      "bytes": 262097,
+      "editions": 29,
+      "season": "2005-06",
+      "sha256": "48e16f48b653bd41369bb3a5f3678f73914e69704a6f514006c37a6c19f56c03"
+    },
+    {
+      "bytes": 268310,
+      "editions": 26,
+      "season": "2006-07",
+      "sha256": "c11acd83af1db80ca9570da94225b44b64b7e3de3c20fb5d71dd53a7884821f5"
+    },
+    {
+      "bytes": 265552,
+      "editions": 24,
+      "season": "2007-08",
+      "sha256": "2fbf4c2617f081df2ee968c4ef6db141db7fa7a78c652f9a2071f43f65474fd5"
+    },
+    {
+      "bytes": 295908,
+      "editions": 25,
+      "season": "2008-09",
+      "sha256": "452116fcf18ebae30fc55be25b69559fc627f2309fde82892b2c3eda08f3cab8"
+    },
+    {
+      "bytes": 318516,
+      "editions": 31,
+      "season": "2009-10",
+      "sha256": "c20818d1925cade9c71c0655a0191a1421c82d5fc6d2fe6a99cb0a060a807d12"
+    },
+    {
+      "bytes": 334158,
+      "editions": 38,
+      "season": "2010-11",
+      "sha256": "8338832dcb64ac0a686a12e96552390ef2b13d4acc28e34cd0f8f8bdffaa8963"
+    },
+    {
+      "bytes": 345692,
+      "editions": 40,
+      "season": "2011-12",
+      "sha256": "bdfc533c423f16e3abe2f131bef65743d0bd8f53fb93fac9811a1b3ed0f8ae67"
+    },
+    {
+      "bytes": 367786,
+      "editions": 40,
+      "season": "2012-13",
+      "sha256": "7946c0486f2ba85ea24b4a1546f514f78b80e5f1e63cbe010af6cdabe7f7a4ee"
+    },
+    {
+      "bytes": 310349,
+      "editions": 35,
+      "season": "2013-14",
+      "sha256": "4c8cebb555600129ae31dc65283756b0c00b1c82af1f303fdb287dd09a5bb9ea"
+    },
+    {
+      "bytes": 322102,
+      "editions": 37,
+      "season": "2014-15",
+      "sha256": "605dee0e37dcc1dd1f0539833e92dca976efadc2bdaede30ba9d4149a90726ba"
+    },
+    {
+      "bytes": 331273,
+      "editions": 41,
+      "season": "2015-16",
+      "sha256": "a7f8f7d885461af18c081f83b54b1d6f3d18b538df6bf79765fed645d92be13c"
+    },
+    {
+      "bytes": 343066,
+      "editions": 40,
+      "season": "2016-17",
+      "sha256": "231f0c1a04931681cf0353583b2da59e438acf8000fe24bf6d1923e27a495628"
+    },
+    {
+      "bytes": 343444,
+      "editions": 39,
+      "season": "2017-18",
+      "sha256": "8502f645de522aec0d8054a60e4373984390c0978abf9fd1624d4b0289d7dfee"
+    },
+    {
+      "bytes": 315466,
+      "editions": 40,
+      "season": "2018-19",
+      "sha256": "3264037c308fa48e856a86fbd67344f42cd4203e96a02943cc04827eee848407"
+    },
+    {
+      "bytes": 334605,
+      "editions": 40,
+      "season": "2019-20",
+      "sha256": "e378f75b928db203c5bff92ef12ae0e8867311f3eba627510ae59dcf8967f093"
+    },
+    {
+      "bytes": 369864,
+      "editions": 37,
+      "season": "2020-21",
+      "sha256": "6c72eaf13ee447c76a6cd6ef1b0b3ea92d59c34ada61b58c99c0169203424ff0"
+    },
+    {
+      "bytes": 382227,
+      "editions": 44,
+      "season": "2021-22",
+      "sha256": "a2b3627f485a02c8ba8a31e4357db2561f4a681b4ad49c4c77ab3dbd46f81a37"
+    },
+    {
+      "bytes": 365316,
+      "editions": 43,
+      "season": "2022-23",
+      "sha256": "357109f91574f91ec50bb4d94217e93b00b9d0d12c7061abf62a85036efa19ff"
+    },
+    {
+      "bytes": 354945,
+      "editions": 25,
+      "season": "2023-24",
+      "sha256": "5a59e9336b5379256bfb9671d3330b54be846d7b01c6c78206510d3ed3f14b78"
+    },
+    {
+      "bytes": 302541,
+      "editions": 30,
+      "season": "2024-25",
+      "sha256": "38af13f07e556a7510cdf261ef65f0582199e8a5a5dbe52525edf88072e8b802"
+    },
+    {
+      "bytes": 484793,
+      "editions": 55,
+      "season": "2025-26",
+      "sha256": "6528f0798db642f4038f13636599bbc2f85e2ca8760d8561aadd88a358a48a9d"
+    },
+    {
+      "bytes": 833095,
+      "editions": 53,
+      "season": "2026-27",
+      "sha256": "0613dfc32b6da6d3ec676ab3889f00280704b7b2ba8bf8c54c0dffdaeff21602"
+    }
+  ],
+  "publicBuild": {
+    "packsBytes": 8733814,
+    "realEditions": 0,
+    "reason": "nomes reais só em pacote local"
+  },
+  "realPlayersUnique": 68400,
+  "rejected": {},
+  "uniqueCompetitions": 132
+}

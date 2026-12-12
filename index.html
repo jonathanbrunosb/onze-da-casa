@@ -950,6 +950,33 @@
     dialog .actions button {
       flex: 1 1 140px;
     }
+    /* Modo mundial: catálogo e prévia do clube (src/world/world.js) */
+    dialog.world {
+      width: min(96vw, 780px);
+    }
+    .wfilters {
+      display: grid;
+      gap: var(--s2);
+      margin: var(--s3) 0;
+    }
+    @media (min-width: 700px) {
+      .wfilters {
+        grid-template-columns: 2fr 1fr 1fr 1fr;
+        align-items: end;
+      }
+    }
+    .item.wrow {
+      grid-template-columns: 1fr auto;
+    }
+    .wkit {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+    dialog.world .kits {
+      flex-wrap: wrap;
+    }
     .choice {
       width: 100%;
       text-align: left;
@@ -1198,6 +1225,9 @@
   <main id="app"></main>
   <dialog id="modal"></dialog>
   <div id="toast" role="status" aria-live="polite"></div>
+  <!-- Modo mundial (opcional): sem estes arquivos o modo clássico funciona igual. -->
+  <script src="src/world/engine.js"></script>
+  <script src="src/world/kits.js"></script>
   <script>
     // ================= Dados base =================
     const TEAMS0 = [
@@ -1340,10 +1370,12 @@
     ];
     // Força média dos clubes da IA, na ordem original.
     // v7: 16 clubes por divisão, turno e returno (30 rodadas); sobem e caem 4.
-    const NT = 16,
+    // Modo mundial: tamanho da liga, rodadas e vagas de acesso vêm da edição escolhida (syncDims).
+    let NT = 16,
       ROUNDS = 2 * (NT - 1),
       UPDN = 4,
-      IDS_A = [0, 1, 2, 3, 4, 5, 6, 7, 16, 17, 18, 19, 20, 21, 22, 23],
+      LEGS = 2;
+    const IDS_A = [0, 1, 2, 3, 4, 5, 6, 7, 16, 17, 18, 19, 20, 21, 22, 23],
       IDS_B = [8, 9, 10, 11, 12, 13, 14, 15, 24, 25, 26, 27, 28, 29, 30, 31],
       NEW_A = [75, 79, 73, 77, 74, 71, 78, 72],
       NEW_B = [67, 63, 69, 61, 66, 70, 62, 65];
@@ -1352,7 +1384,9 @@
     const POWER_B = [70, 66, 72, 64, 68, 71, 65, 69, ...NEW_B],
       RANGE = { 1: [68, 84], 2: [60, 76] },
       LEAGUE = { 1: "Liga do Sol · Série A", 2: "Liga da Brisa · Série B" },
-      leagueName = () => LEAGUE[e.div].split(" · ")[0],
+      leagueTitle = (d) => (s.world ? s.world.divs[d]?.name || "Divisão vizinha" : LEAGUE[d]),
+      leagueName = () => (s.world ? s.world.divs[e.div].name : LEAGUE[e.div].split(" · ")[0]),
+      divLabel = (d) => (s.world ? s.world.divs[d]?.short || d + "ª divisão" : d === 2 ? "Série B" : "Série A"),
       // Receitas da Série B valem 70% da Série A.
       income = (v) => Math.round(v * (e.div === 2 ? 0.7 : 1));
     // Copa da Costa: os 16 clubes da sua divisão, mata-mata a partir das oitavas.
@@ -1401,8 +1435,12 @@
     try {
       pack = sanitizePack(JSON.parse(localStorage.getItem(PACK_KEY)));
     } catch {}
-    const clubName = (k) => pack?.clubes[k]?.nome ?? e.names?.[k] ?? TEAMS0[k];
+    const clubName = (k) => (s?.world ? s.world.clubs[k]?.name ?? "?" : pack?.clubes[k]?.nome ?? e.names?.[k] ?? TEAMS0[k]);
+    const idCity = (k) => (s?.world ? s.world.clubs[k]?.city || s.world.country : CITIES0[k]);
+    const idArena = (k) => (s?.world ? s.world.clubs[k]?.stadium || "Estádio de " + clubName(k) : ARENAS0[k]);
+    const worldClub = (i) => s.world.clubs[e.perm[i]];
     function crest(i, w = 24) {
+      if (s?.world && window.ODCKits) return ODCKits.crestSVG(worldClub(i), w);
       if (crestImg[i]) return `<img class="crest" src="${crestImg[i]}" width="${w}" height="${Math.round((w * 68) / 60)}" alt="" style="object-fit:contain">`;
       // Escudo original por identidade: listras, faixa, meio a meio, chevron ou estrela.
       let k = e?.perm?.[i] ?? i,
@@ -1512,9 +1550,53 @@
     // Versão do formato do save. Ao mudar a estrutura de s, incremente e
     // acrescente um passo em migrate().
     // Novidades: o aviso aparece uma vez para quem já tinha carreira salva antes desta versão.
-    const NEWS_VER = 7;
-    const SAVE_VERSION = 7,
-      SAVE_KEY = "onzeCasa1";
+    const NEWS_VER = 8;
+    const SAVE_VERSION = 8,
+      CLASSIC_KEY = "onzeCasa2",
+      OLD_KEY = "onzeCasa1",
+      WORLD_KEY = "onzeCasaMundo1",
+      MODE_KEY = "onzeCasaModo";
+    // v8: a carreira clássica passa para onzeCasa2. A cópia é verificada e onzeCasa1 fica
+    // intacta como reserva. A carreira da base mundial tem chave própria: uma não apaga a outra.
+    function pickKey() {
+      let ls = localStorage,
+        wrote = false;
+      try {
+        if (ls.getItem(MODE_KEY) === "mundo" && ls.getItem(WORLD_KEY) && window.ODCWorld && window.ODCKits) return WORLD_KEY;
+      } catch {
+        return CLASSIC_KEY;
+      }
+      try {
+        let old = ls.getItem(OLD_KEY);
+        if (old && !ls.getItem(CLASSIC_KEY)) {
+          wrote = true;
+          ls.setItem(CLASSIC_KEY, old);
+          if (ls.getItem(CLASSIC_KEY) !== old) throw new Error("cópia divergente");
+        }
+        return CLASSIC_KEY;
+      } catch {
+        try {
+          if (wrote) ls.removeItem(CLASSIC_KEY);
+        } catch {}
+        return OLD_KEY;
+      }
+    }
+    let SAVE_KEY = pickKey(),
+      worldNote = "";
+    function switchMode(mode) {
+      writeSave();
+      try {
+        localStorage.setItem(MODE_KEY, mode);
+      } catch {}
+      location.reload();
+    }
+    const hasWorldSave = () => {
+      try {
+        return !!localStorage.getItem(WORLD_KEY);
+      } catch {
+        return false;
+      }
+    };
     let saveBlocked = "",
       hadSave = false,
       lastSave = 0;
@@ -1654,6 +1736,11 @@
         }
         data.version = 7;
       }
+      if (data.version === 7) {
+        // v8: chaves separadas por modo; a carreira mundial guarda s.world (clubes, regra,
+        // elencos dos rivais, versão da base e data de corte). Clássico não muda.
+        data.version = 8;
+      }
       return data;
     }
     function load() {
@@ -1667,17 +1754,29 @@
         if (!data || typeof data !== "object") throw new Error("save vazio");
         if (data.version > SAVE_VERSION) {
           // Save de versão mais nova: não sobrescreve.
+          if (SAVE_KEY === WORLD_KEY) return backToClassic("A carreira mundial salva é de uma versão mais nova do jogo e não foi alterada.");
           saveBlocked = "Save de versão mais nova, não alterado";
           return fresh();
         }
+        if (SAVE_KEY === WORLD_KEY && !data.world) throw new Error("save mundial sem base");
         hadSave = true;
         return migrate(data);
       } catch {
         try {
           localStorage.setItem(SAVE_KEY + ".bak", raw);
         } catch {}
+        if (SAVE_KEY === WORLD_KEY) return backToClassic(`A carreira mundial salva não pôde ser lida. Há uma cópia em ${WORLD_KEY}.bak.`);
         return fresh();
       }
+    }
+    // Falha ao abrir a carreira mundial: volta ao clássico sem gravar nada na chave mundial.
+    function backToClassic(note) {
+      worldNote = note;
+      SAVE_KEY = CLASSIC_KEY;
+      try {
+        localStorage.setItem(MODE_KEY, "classico");
+      } catch {}
+      return load();
     }
     let s = load(),
       page = 0,
@@ -1686,6 +1785,13 @@
       sortBy = "pos";
     s.version = SAVE_VERSION;
     let e = s.extra;
+    function syncDims() {
+      NT = e.perm.length;
+      LEGS = s.world?.rule?.legs || 2;
+      ROUNDS = LEGS * ((NT % 2 ? NT + 1 : NT) - 1);
+      UPDN = s.world ? s.world.swap || 0 : 4;
+    }
+    syncDims();
     // Pede ao navegador para não apagar o save por falta de espaço ou desuso.
     navigator.storage?.persist?.().catch(() => {});
     let resumeOpen = hadSave;
@@ -1693,9 +1799,11 @@
       e.perm.forEach((k, i) => {
         let pk = pack?.clubes[k];
         teams[i] = clubName(k);
-        colors[i] = pk?.cor ?? COLORS0[k];
+        colors[i] = s.world ? (window.ODCKits ? ODCKits.kitsFor(s.world.clubs[k]).home.shirt : s.world.clubs[k].colors?.[0] || "#8796a8") : pk?.cor ?? COLORS0[k];
         crestImg[i] = pk?.escudo;
-        badges[i] = pk?.sigla
+        badges[i] = s.world
+          ? window.ODCKits ? ODCKits.initials(teams[i]) : teams[i].slice(0, 2).toUpperCase()
+          : pk?.sigla
           ? pk.sigla
           : teams[i] !== TEAMS0[k]
           ? teams[i]
@@ -1893,15 +2001,26 @@
     // ================= Liga =================
     function fixture(r) {
       // Método do círculo: o seu clube (0) fica fixo e o jogo dele é sempre o primeiro.
-      let a = Array.from({ length: NT }, (_, i) => i),
-        h = NT - 1,
+      // Número ímpar (modo mundial): entra um "fantasma" e quem o enfrenta folga.
+      let M = NT % 2 ? NT + 1 : NT,
+        a = Array.from({ length: M }, (_, i) => i),
+        h = M - 1,
         k = r % h;
       for (let j = 0; j < k; j++) a.splice(1, 0, a.pop());
       return a
-        .slice(0, NT / 2)
-        .map((t, i) => ((k + i + (r >= h ? 1 : 0)) % 2 ? [a[h - i], t] : [t, a[h - i]]));
+        .slice(0, M / 2)
+        .map((t, i) => ((k + i + (r >= h ? 1 : 0)) % 2 ? [a[h - i], t] : [t, a[h - i]]))
+        .filter(([x, y]) => x < NT && y < NT);
+    }
+    // Jogo do seu clube na rodada (null quando folga).
+    function myGame(r) {
+      return fixture(r).find((g) => g.includes(0)) || null;
     }
     function ranking() {
+      if (s.world && window.ODCWorld) {
+        let rule = s.world.rule || {};
+        return ODCWorld.standings(NT, s.history.flat(), rule.tiebreak, { cards: e.cards || {}, seed: (s.world.seed || 0) + s.year, power: e.power }).map((r) => ({ i: r.i, name: teams[r.i], p: r.p, v: r.v, e: r.e, g: r.gf, d: r.gd, form: r.form }));
+      }
       let a = teams.map((name, i) => ({ i, name, p: 0, v: 0, e: 0, g: 0, d: 0, form: [] }));
       for (let [h, b, x, y] of s.history.flat()) {
         a[h].g += x;
@@ -1929,7 +2048,7 @@
     function table(full) {
       let n = s.history.length;
       return (
-        `<section><div class="row"><h2>${leagueName()}</h2><small>${e.div === 2 ? "Série B" : "Série A"} · Meta: top ${e.goal}</small></div><table><tr><th>#</th><th>Clube</th><th>J</th><th>V</th><th>E</th><th>SG</th><th>PTS</th>${full ? "<th>Últimos</th>" : ""}</tr>` +
+        `<section><div class="row"><h2>${leagueName()}</h2><small>${divLabel(e.div)} · Meta: top ${e.goal}</small></div><table><tr><th>#</th><th>Clube</th><th>J</th><th>V</th><th>E</th><th>SG</th><th>PTS</th>${full ? "<th>Últimos</th>" : ""}</tr>` +
         join(
           ranking().map(
             (t, j) =>
@@ -1940,15 +2059,17 @@
       );
     }
     // Zonas: Série A rebaixa os 4 últimos; Série B promove os 4 primeiros.
-    const zone = (j) => (e.div === 1 ? (j >= NT - UPDN ? "down" : "") : j < UPDN ? "up" : "");
+    const zone = (j) => (!UPDN || (s.world && !e.other.ids.length) ? "" : e.div === 1 ? (j >= NT - UPDN ? "down" : "") : j < UPDN ? "up" : "");
     function team(i) {
       return "<div>" + crest(i, 56) + teams[i] + `<br><small>${i ? "Força " + Math.round(e.power[i]) : "Força " + teamStrength()}</small></div>`;
     }
     function match() {
       let r = s.history.length,
-        [a, b] = fixture(r)[0];
+        [a, b] = myGame(r) || [];
       if (r === ROUNDS)
         return `<section class="fixture"><small>Fim de temporada</small><h1>${teams[ranking()[0].i]} campeão!</h1><p>${teams[0]} terminou em ${myRank()}º lugar. Meta: top ${e.goal}.</p><div class="cta"><button class="primary" onclick="next()" ${e.cup.length > 1 ? "disabled" : ""}>${e.cup.length > 1 ? "Conclua a copa em Torneios" : "Próxima temporada"} →</button></div></section>`;
+      if (a === undefined)
+        return `<section class="fixture"><div class="row"><small>Rodada ${r + 1} / ${ROUNDS}</small><small>Folga</small></div><h1>Rodada de folga</h1><p>Com ${NT} clubes, cada rodada tem um time de fora. O seu clube descansa: a energia do elenco se recupera e os outros jogos são simulados.</p><div class="cta"><button class="primary" onclick="restRound()">Simular a rodada</button></div></section>`;
       let me = teamStrength() + 2 * !a,
         opp = e.power[a || b] + 2 * !!a,
         w = clamp(Math.round(38 + (me - opp) * 3.2), 8, 80),
@@ -1957,7 +2078,7 @@
       let missing = s.squad.filter(out),
         tired = s.squad.slice(0, 11).filter((p) => p.energy < 75).length,
         ending = r >= ROUNDS - 5 ? s.squad.filter((p) => p.contract <= 1).length : 0;
-      return `<section class="fixture"><div class="row"><small>Próxima partida</small><small>Rodada ${r + 1} / ${ROUNDS}</small></div><div class="vs">${team(a)}<strong>×</strong>${team(b)}</div><small>${a ? "Fora de casa · " + ARENAS0[e.perm[a]] : ARENAS0[e.perm[0]] + " · " + CITIES0[e.perm[0]]} · 16h00</small><div class="odds" title="Chances estimadas"><i style="width:${w}%;background:var(--good)"></i><i style="width:${d}%;background:var(--fair)"></i><i style="width:${100 - w - d}%;background:var(--bad)"></i></div><div class="row"><small class="t-good">Vitória ${w}%</small><small>Empate ${d}%</small><small class="t-bad">Derrota ${100 - w - d}%</small></div>${tired ? `<p class="hint" style="margin-top:12px"><span>${tired} titular${tired > 1 ? "es" : ""} cansado${tired > 1 ? "s" : ""}.</span><button class="sm" onclick="autoPick();toast('Melhor time escalado');render()">Escalar melhores</button></p>` : ""}${ending ? `<p class="hint" style="margin-top:12px"><span>${ending} contrato${ending > 1 ? "s acabam" : " acaba"} no fim da temporada.</span><button class="sm" onclick="page=1;sortBy='pos';render()">Ver elenco</button></p>` : ""}${missing.length ? `<p class="hint" style="margin-top:12px"><span>Desfalques: ${missing.map((p) => `${p.name} (${p.inj > 0 ? "lesão" : "suspensão"})`).join(", ")}. O assistente escala o substituto.</span></p>` : ""}<div class="kits"><small>Uniforme</small>${join([colors[0], "#eef2f6"].map((c, k) => `<button class="kit ${s.tac.kit === k ? "on" : ""}" aria-pressed="${s.tac.kit === k}" onclick="s.tac.kit=${k};render()">${shirt(c, "").replace("<svg", '<svg width="34"')}${k ? "Reserva" : "Titular"}</button>`))}</div><div class="cta"><button class="primary" onclick="play(true)">Assistir em 2D</button><button onclick="play(false)">Jogar por lances</button></div></section>`;
+      return `<section class="fixture"><div class="row"><small>Próxima partida</small><small>Rodada ${r + 1} / ${ROUNDS}</small></div><div class="vs">${team(a)}<strong>×</strong>${team(b)}</div><small>${a ? "Fora de casa · " + idArena(e.perm[a]) : idArena(e.perm[0]) + " · " + idCity(e.perm[0])} · 16h00</small><div class="odds" title="Chances estimadas"><i style="width:${w}%;background:var(--good)"></i><i style="width:${d}%;background:var(--fair)"></i><i style="width:${100 - w - d}%;background:var(--bad)"></i></div><div class="row"><small class="t-good">Vitória ${w}%</small><small>Empate ${d}%</small><small class="t-bad">Derrota ${100 - w - d}%</small></div>${tired ? `<p class="hint" style="margin-top:12px"><span>${tired} titular${tired > 1 ? "es" : ""} cansado${tired > 1 ? "s" : ""}.</span><button class="sm" onclick="autoPick();toast('Melhor time escalado');render()">Escalar melhores</button></p>` : ""}${ending ? `<p class="hint" style="margin-top:12px"><span>${ending} contrato${ending > 1 ? "s acabam" : " acaba"} no fim da temporada.</span><button class="sm" onclick="page=1;sortBy='pos';render()">Ver elenco</button></p>` : ""}${missing.length ? `<p class="hint" style="margin-top:12px"><span>Desfalques: ${missing.map((p) => `${p.name} (${p.inj > 0 ? "lesão" : "suspensão"})`).join(", ")}. O assistente escala o substituto.</span></p>` : ""}${s.world && window.ODCKits ? worldKits(a, b) : `<div class="kits"><small>Uniforme</small>${join([colors[0], "#eef2f6"].map((c, k) => `<button class="kit ${s.tac.kit === k ? "on" : ""}" aria-pressed="${s.tac.kit === k}" onclick="s.tac.kit=${k};render()">${shirt(c, "").replace("<svg", '<svg width="34"')}${k ? "Reserva" : "Titular"}</button>`))}</div>`}<div class="cta"><button class="primary" onclick="play(true)">Assistir em 2D</button><button onclick="play(false)">Jogar por lances</button></div></section>`;
     }
 
     // ================= Telas =================
@@ -2046,9 +2167,30 @@
       try {
         localStorage.setItem(SAVE_KEY + ".bak", JSON.stringify(s));
       } catch {}
+      let key = data.world ? WORLD_KEY : SAVE_KEY === WORLD_KEY ? CLASSIC_KEY : SAVE_KEY;
+      if (key !== SAVE_KEY) {
+        // Save do outro modo: grava na chave dele e recarrega nesse modo.
+        if (data.world && !window.ODCWorld) {
+          $("saveHint").className = "t-bad";
+          $("saveHint").textContent = "Este save é da base mundial, mas o motor do modo mundial não carregou.";
+          return;
+        }
+        try {
+          let cur = localStorage.getItem(key);
+          if (cur) localStorage.setItem(key + ".bak", cur);
+          localStorage.setItem(key, JSON.stringify(data));
+          localStorage.setItem(MODE_KEY, data.world ? "mundo" : "classico");
+        } catch {
+          $("saveHint").className = "t-bad";
+          $("saveHint").textContent = "Sem espaço no navegador para gravar este save.";
+          return;
+        }
+        return location.reload();
+      }
       s = data;
       s.version = SAVE_VERSION;
       e = s.extra;
+      syncDims();
       refreshTeams();
       page = 0;
       resumeOpen = false;
@@ -2060,7 +2202,7 @@
     function resumeCard() {
       if (!resumeOpen) return "";
       let when = e.savedAt ? new Date(e.savedAt).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
-      return `<section class="fixture" style="text-align:left" id="resume"><small>Carreira salva${when ? " · " + when : ""}</small><h1>Bem-vindo de volta, ${coach()}</h1><p>${teams[0]} · Temporada ${s.year} · ${s.history.length} de ${ROUNDS} rodadas${s.history.length ? " · " + myRank() + "º lugar" : ""} · Caixa ${short(s.cash)}</p><div class="actions"><button class="primary" onclick="resumeOpen=false;render()">Continuar carreira</button><button class="ghost" onclick="newCareer()">Nova carreira</button></div></section>`;
+      return `<section class="fixture" style="text-align:left" id="resume"><small>Carreira salva${when ? " · " + when : ""}</small><h1>Bem-vindo de volta, ${coach()}</h1><p>${teams[0]} · Temporada ${s.year} · ${s.history.length} de ${ROUNDS} rodadas${s.history.length ? " · " + myRank() + "º lugar" : ""} · Caixa ${short(s.cash)}</p><div class="actions"><button class="primary" onclick="resumeOpen=false;render()">Continuar carreira</button>${s.world ? `<button class="ghost" onclick="switchMode('classico')">Modo clássico</button>` : `<button class="ghost" onclick="newCareer()">Nova carreira</button>`}${modeButtons()}</div></section>`;
     }
     function newCareer() {
       modal.className = "";
@@ -2091,9 +2233,9 @@
       year.textContent = "Temporada " + s.year;
       cashTop.textContent = short(s.cash);
       app.innerHTML =
-        `<div class="club">${crest(0, 50)}<div><small>${CITIES0[e.perm[0]]} · Téc. ${coach()}</small><h1>${teams[0]}</h1></div><div class="kchips"><span class="chip ${e.div === 2 ? "warn" : "ok"}">${e.div === 2 ? "Série B" : "Série A"}</span><span class="chip ${e.board < 30 ? "bad" : e.board < 50 ? "warn" : "ok"}">Diretoria ${Math.round(e.board)}%</span><span class="chip">Torcida ${e.fans}%</span></div></div>` +
+        `<div class="club">${crest(0, 50)}<div><small>${idCity(e.perm[0])} · Téc. ${coach()}</small><h1>${teams[0]}</h1></div><div class="kchips">${s.world ? `<span class="chip ok" title="Modo mundial">🌎 ${s.world.label}</span>` : ""}<span class="chip ${e.div === 2 ? "warn" : "ok"}">${divLabel(e.div)}</span><span class="chip ${e.board < 30 ? "bad" : e.board < 50 ? "warn" : "ok"}">Diretoria ${Math.round(e.board)}%</span><span class="chip">Torcida ${e.fans}%</span></div></div>` +
         [pageTeam, pageSquad, pageMarket, pageComps, pageClub, community][page]() +
-        `<footer>${status} · ${LEAGUE[e.div]} · ${s.history.length} de ${ROUNDS} rodadas disputadas</footer>`;
+        `<footer>${status} · ${leagueTitle(e.div)} · ${s.history.length} de ${ROUNDS} rodadas disputadas${s.world ? ` · Base ${s.world.dataVersion} · corte ${s.world.cut}` : ""}</footer>`;
     }
     // Nome do técnico: pedido no início da carreira e editável no Clube.
     // Campo opcional no save (e.coach); saves antigos usam "Professor".
@@ -2114,7 +2256,7 @@
     }
     function welcome() {
       if (e.coach || e.namedSkip) return "";
-      return `<section class="fixture" style="text-align:left"><small>Nova carreira</small><h1>Como a torcida vai te chamar?</h1><p>Seu nome aparece nas notícias, na diretoria e no card de compartilhamento.</p><input id="coachNew" maxlength="24" autocomplete="name" aria-label="Nome do técnico" placeholder="Ex.: Professor Jonas" onkeydown="event.key==='Enter'&&setCoach('coachNew')"><div class="actions"><button class="primary" onclick="setCoach('coachNew')">Assumir o ${teams[0]}</button><button class="ghost" onclick="e.namedSkip=1;render()">Depois</button></div></section>`;
+      return `<section class="fixture" style="text-align:left"><small>Nova carreira</small><h1>Como a torcida vai te chamar?</h1><p>Seu nome aparece nas notícias, na diretoria e no card de compartilhamento.</p><input id="coachNew" maxlength="24" autocomplete="name" aria-label="Nome do técnico" placeholder="Ex.: Professor Jonas" onkeydown="event.key==='Enter'&&setCoach('coachNew')"><div class="actions"><button class="primary" onclick="setCoach('coachNew')">Assumir o ${teams[0]}</button><button class="ghost" onclick="e.namedSkip=1;render()">Depois</button>${modeButtons()}</div></section>`;
     }
     function editCoach() {
       modal.className = "";
@@ -2190,9 +2332,11 @@
     // ================= Mercado =================
     const windowOpen = () => {
       let r = s.history.length;
-      return r <= 2 || r === 15 || r === 16 || r === ROUNDS;
+      let half = Math.floor(ROUNDS / 2);
+      return r <= 2 || r === half || r === half + 1 || r === ROUNDS;
     };
     function genMarket() {
+      if (s?.world) return worldMarket();
       let a = [],
         used = s?.squad?.map((p) => p.name) || [];
       for (let k = 1; k < NT; k++)
@@ -2223,15 +2367,15 @@
       );
     }
     function marketActions(p) {
-      let full = s.squad.length >= 22,
+      let full = s.squad.length >= squadMax(),
         r = s.history.length + "-" + s.year;
-      if (full) return '<p class="t-fair">Elenco cheio (22). Venda ou dispense alguém antes.</p>';
+      if (full) return `<p class="t-fair">Elenco cheio (${squadMax()}). Venda ou dispense alguém antes.</p>`;
       if (p.skill > 78 + e.rep / 5)
         return `<p class="t-fair">${p.name} não quer trabalhar com um técnico de reputação ${Math.round(e.rep)}. Conquiste títulos para atrair nomes maiores.</p>`;
       if (p.club < 0)
         return `<button class="primary" onclick="buy('${p.id}',0)" ${s.cash < signFee(p) ? "disabled" : ""}>Contratar agente livre · ${short(signFee(p))}</button>`;
       if (!windowOpen())
-        return '<p class="t-fair">Janela fechada. Contratações de outros clubes só nas rodadas 1 a 3 e 16 a 17, ou entre temporadas.</p>';
+        return `<p class="t-fair">Janela fechada. Contratações de outros clubes só nas rodadas 1 a 3 e ${Math.floor(ROUNDS / 2) + 1} a ${Math.floor(ROUNDS / 2) + 2}, ou entre temporadas.</p>`;
       if (p.refused === r)
         return `<p class="t-fair">O ${teams[p.club]} recusou sua proposta. Tente de novo depois da próxima rodada.</p>`;
       return join(
@@ -2252,7 +2396,7 @@
     }
     function buy(id, f) {
       let p = s.market.find((q) => q.id === id);
-      if (!p || s.squad.length >= 22) return;
+      if (!p || s.squad.length >= squadMax()) return;
       let fee = f ? Math.round((value(p) * f) / 10) * 10 : signFee(p);
       if (s.cash < fee) return;
       // Aceitação: 85% do valor passa em cerca de 1/4 das vezes, 100% em 2/3, 120% sempre.
@@ -2263,7 +2407,7 @@
         return profile(id), render();
       }
       cash(f ? "Compra de " + p.name : "Luvas de " + p.name, -fee);
-      if (p.club > 0) e.power[p.club] -= 0.3;
+      if (p.club > 0) s.world ? worldTake(p) : (e.power[p.club] -= 0.3);
       s.market.splice(s.market.indexOf(p), 1);
       delete p.club;
       delete p.refused;
@@ -2328,8 +2472,11 @@
         if (!minOk(p)) return toast("Elenco mínimo: 14 atletas e 2 goleiros"), e.offers.splice(i, 0, o), render();
         cash("Venda de " + p.name, o.fee);
         removeFromSquad(p);
-        e.power[o.club] += 0.3;
-        s.market.push({ ...p, club: o.club, listed: false });
+        if (s.world) worldGive(p, o.club);
+        else {
+          e.power[o.club] += 0.3;
+          s.market.push({ ...p, club: o.club, listed: false });
+        }
         news(`${p.name} vendido ao ${teams[o.club]} por ${short(o.fee)}.`);
         toast("Venda concluída");
       } else if (p) {
@@ -2363,7 +2510,7 @@
         })
         .join("");
       let listed = s.squad.filter((p) => p.listed);
-      return `<div class="two"><div class="stack"><div class="banner ${open ? "" : "closed"}"><b>${open ? "Janela aberta" : "Janela fechada"}</b><span>${open ? "Faça propostas aos clubes da liga." : "Reabre na " + reopen + ". Agentes livres podem ser contratados a qualquer momento."}</span></div><section><div class="row"><h2>Propostas recebidas</h2><small>Valem até a próxima partida</small></div><div class="list">${offers || '<p class="empty">Nenhuma proposta. Coloque atletas à venda no perfil deles.</p>'}</div>${listed.length ? `<h3>À venda</h3><div class="list">${join(listed.map((p) => playerRow(p)))}</div>` : ""}</section><section><h2>Seu caixa</h2><div class="kpis" style="margin-top:12px"><div class="kpi"><small>Disponível</small><b class="lime">${short(s.cash)}</b></div><div class="kpi"><small>Elenco</small><b>${s.squad.length}/22</b></div></div><p>Recusas ficam marcadas até a rodada seguinte. Atletas muito acima da sua reputação não negociam.</p></section></div><section><div class="row"><h2>Mercado de atletas</h2><small>${s.market.length} nomes</small></div>${filters()}<div class="list">${join(pool.map((p) => playerRow(p, ` · ${p.club >= 0 ? teams[p.club] : '<span class="chip ok">Livre</span>'} · ${short(p.club >= 0 ? value(p) : signFee(p))}`))) || '<p class="empty">Ninguém nesta posição.</p>'}</div></section></div>`;
+      return `<div class="two"><div class="stack"><div class="banner ${open ? "" : "closed"}"><b>${open ? "Janela aberta" : "Janela fechada"}</b><span>${open ? "Faça propostas aos clubes da liga." : "Reabre na " + reopen + ". Agentes livres podem ser contratados a qualquer momento."}</span></div><section><div class="row"><h2>Propostas recebidas</h2><small>Valem até a próxima partida</small></div><div class="list">${offers || '<p class="empty">Nenhuma proposta. Coloque atletas à venda no perfil deles.</p>'}</div>${listed.length ? `<h3>À venda</h3><div class="list">${join(listed.map((p) => playerRow(p)))}</div>` : ""}</section><section><h2>Seu caixa</h2><div class="kpis" style="margin-top:12px"><div class="kpi"><small>Disponível</small><b class="lime">${short(s.cash)}</b></div><div class="kpi"><small>Elenco</small><b>${s.squad.length}/${squadMax()}</b></div></div><p>Recusas ficam marcadas até a rodada seguinte. Atletas muito acima da sua reputação não negociam.</p></section></div><section><div class="row"><h2>Mercado de atletas</h2><small>${s.market.length} nomes</small></div>${filters()}<div class="list">${join(pool.map((p) => playerRow(p, ` · ${p.club >= 0 ? teams[p.club] : '<span class="chip ok">Livre</span>'} · ${short(p.club >= 0 ? value(p) : signFee(p))}`))) || '<p class="empty">Ninguém nesta posição.</p>'}</div></section></div>`;
     }
 
     // ================= Clube, base, imprensa =================
@@ -2395,17 +2542,19 @@
         .reduce((t, p) => t + p.skill, 0) / 11;
       let g = clamp(1 + e.power.slice(1).filter((v) => v > mine).length, 1, NT - UPDN);
       // Na Série B, time forte tem a meta de subir.
-      return e.div === 2 && g <= 6 ? Math.min(g, UPDN) : g;
+      return e.div === 2 && UPDN && g <= 6 ? Math.min(g, UPDN) : g;
     }
     const goalText = () =>
       e.goal === 1
         ? "ser campeão da " + leagueName()
-        : e.div === 2 && e.goal === UPDN
-          ? "conquistar o acesso à Série A"
-          : e.div === 1 && e.goal >= NT - UPDN
+        : e.div === 2 && UPDN && e.goal === UPDN
+          ? "conquistar o acesso à " + divLabel(1)
+          : e.div === 1 && UPDN && e.goal >= NT - UPDN
             ? "escapar do rebaixamento"
             : `terminar entre os ${e.goal} primeiros`;
     function cupPanel() {
+      if (s.world)
+        return `<section><small>Copa nacional</small><h2>Somente consulta</h2><p>As fontes habilitadas não trazem a chave completa das copas nacionais desta edição, e o jogo não inventa participantes. A carreira segue só com a liga.</p></section>`;
       let live = e.cup.length > 1,
         mine = e.cup.includes(0),
         phase = CUP_PHASE[e.cup.length];
@@ -2426,7 +2575,7 @@
     function otherCard() {
       let o = e.other,
         a = o.ids.map((k, j) => [k, o.power[j]]).sort((x, y) => y[1] - x[1]);
-      return `<section><small>${e.div === 1 ? "Quem pode subir" : "Seu objetivo maior"}</small><h2>${LEAGUE[3 - e.div]}</h2><p>${e.div === 1 ? "Os quatro piores da Série A caem e os quatro melhores da Série B sobem na virada de temporada." : "Os quatro melhores da Série B sobem para a Série A; os quatro piores de lá caem."}</p><table><tr><th>Clube</th><th>Cidade</th><th>Força</th></tr>${join(a.map(([k, v]) => `<tr><td>${clubName(k)}</td><td>${CITIES0[k]}</td><td>${Math.round(v)}</td></tr>`))}</table></section>`;
+      return `<section><small>${e.div === 1 ? "Quem pode subir" : "Seu objetivo maior"}</small><h2>${leagueTitle(3 - e.div)}</h2><p>${s.world ? (UPDN ? `Na virada de temporada ${UPDN} clubes trocam de divisão${s.world.neighbourNote ? ". " + s.world.neighbourNote : "."}` : "Sem divisão vizinha nas fontes: não há acesso nem rebaixamento.") : e.div === 1 ? "Os quatro piores da Série A caem e os quatro melhores da Série B sobem na virada de temporada." : "Os quatro melhores da Série B sobem para a Série A; os quatro piores de lá caem."}</p><table><tr><th>Clube</th><th>Cidade</th><th>Força</th></tr>${join(a.map(([k, v]) => `<tr><td>${clubName(k)}</td><td>${idCity(k)}</td><td>${Math.round(v)}</td></tr>`))}</table></section>`;
     }
     function scorers() {
       let a = s.squad.filter((p) => p.goals || p.yel || out(p)).sort((x, y) => y.goals - x.goals || y.apps - x.apps).slice(0, 6);
@@ -2435,7 +2584,7 @@
     function seasonsTable() {
       let a = e.seasons || [];
       if (!a.length) return '<p class="empty">O histórico de temporadas começa na primeira virada de ano.</p>';
-      return `<table><tr><th>Ano</th><th>Clube</th><th>Liga</th><th>Copa</th><th>Artilheiro</th></tr>${join(a.map((x) => `<tr><td>${x.year}</td><td>${x.club}</td><td class="${x.champ ? "t-top" : x.rank <= x.goal ? "t-good" : "t-low"}">${x.rank}º ${x.div === 2 ? "B" : "A"}${x.champ ? " 🏆" : ""}</td><td>${x.cup}</td><td>${x.top}</td></tr>`))}</table>`;
+      return `<table><tr><th>Ano</th><th>Clube</th><th>Liga</th><th>Copa</th><th>Artilheiro</th></tr>${join(a.map((x) => `<tr><td>${x.year}</td><td>${x.club}</td><td class="${x.champ ? "t-top" : x.rank <= x.goal ? "t-good" : "t-low"}">${x.rank}º ${x.lg || (x.div === 2 ? "B" : "A")}${x.champ ? " 🏆" : ""}</td><td>${x.cup}</td><td>${x.top}</td></tr>`))}</table>`;
     }
     function cup() {
       if (e.cup.includes(0)) play(true, "cup");
@@ -2480,7 +2629,7 @@
       render();
     }
     function promote(i) {
-      if (s.cash < 80 || s.squad.length >= 22) return;
+      if (s.cash < 80 || s.squad.length >= squadMax()) return;
       let p = e.kids.splice(i, 1)[0];
       Object.assign(p, { num: freeNum(), contract: 3, wage: wageFor(p.skill), morale: 75 });
       s.squad.push(p);
@@ -2497,7 +2646,7 @@
     }
     function pageClub() {
       let wage = s.squad.reduce((t, p) => t + p.wage, 0);
-      return `<div class="two"><div class="stack">${saveCard()}${boardCard().replace("</section>", `<div class="actions"><button onclick="editCoach()">Editar nome</button><button class="danger" onclick="jobs(false)">Pedir demissão</button></div><p>Ao sair você escolhe entre clubes que aceitam sua reputação. Sair com a diretoria insatisfeita custa reputação.</p></section>`)}<section><h2>Financeiro</h2><div class="kpis" style="margin-top:12px"><div class="kpi"><small>Folha por rodada</small><b>${short(wage)}</b></div><div class="kpi"><small>Patrocínio</small><b>${short(income(20 + Math.floor(e.fans / 5)))}</b></div></div><table>${join(e.ledger.slice(0, 10).map(([n, v]) => `<tr><td></td><td>${n}</td><td class="${v > 0 ? "t-good" : "t-low"}">${money(v)}</td></tr>`))}</table></section><section><h2>Patrimônio</h2><p>${ARENAS0[e.perm[0]]} · ${10 + e.stadium * 3} mil lugares. + R$ 30 mil por nível em jogos da liga em casa.</p><p>CT nível ${e.ct} · Reduz o desgaste e acelera a evolução de jovens e da base.</p><div class="actions">${join(["stadium", "ct"].map((k, i) => `<button onclick="invest('${k}')" ${s.cash < 300 || e[k] >= 3 ? "disabled" : ""}>${i ? "CT" : "Estádio"} · ${e[k] >= 3 ? "Máximo" : "R$ 300 mil"}</button>`))}</div></section></div><div class="stack"><section><h2>Categorias de base</h2><p>Os jovens treinam a cada rodada até o potencial. A seleção se renova em janeiro.</p><div class="list">${join(e.kids.map((p, i) => `<div class="item">${posTag(p.pos)}<span><span class="name">${p.name}</span><span class="meta">${p.age} anos · POT ${potRange(p)}</span></span><span class="right">${ovr(p.skill)}<button class="sm" onclick="promote(${i})" ${s.cash < 80 || s.squad.length >= 22 ? "disabled" : ""}>Promover · R$ 80 mil</button></span></div>`)) || '<p class="empty">Nova turma em janeiro.</p>'}</div></section><section><small>Imprensa · Aprovação ${e.fans}%</small><h1>Voz da Torcida</h1>${e.interview !== s.history.length && s.history.length < ROUNDS ? '<p>O que esperar da próxima rodada? Prometer vitória atrai torcida, mas custa 12 pontos de apoio se o time tropeçar.</p><div class="actions"><button onclick="interview(true)">Vamos vencer!</button><button onclick="interview(false)">Um jogo por vez</button></div>' : ""}${join(e.news.map((n) => "<p>" + n + "</p>"))}</section></div></div>`;
+      return `<div class="two"><div class="stack">${saveCard()}${modeCard()}${boardCard().replace("</section>", `<div class="actions"><button onclick="editCoach()">Editar nome</button><button class="danger" onclick="jobs(false)">Pedir demissão</button></div><p>Ao sair você escolhe entre clubes que aceitam sua reputação. Sair com a diretoria insatisfeita custa reputação.</p></section>`)}<section><h2>Financeiro</h2><div class="kpis" style="margin-top:12px"><div class="kpi"><small>Folha por rodada</small><b>${short(wage)}</b></div><div class="kpi"><small>Patrocínio</small><b>${short(income(20 + Math.floor(e.fans / 5)))}</b></div></div><table>${join(e.ledger.slice(0, 10).map(([n, v]) => `<tr><td></td><td>${n}</td><td class="${v > 0 ? "t-good" : "t-low"}">${money(v)}</td></tr>`))}</table></section><section><h2>Patrimônio</h2><p>${idArena(e.perm[0])} · ${s.world?.clubs[e.perm[0]]?.capacity ? Math.round(s.world.clubs[e.perm[0]].capacity / 1000) + " mil lugares (capacidade real)" : 10 + e.stadium * 3 + " mil lugares"}. + R$ 30 mil por nível em jogos da liga em casa.</p><p>CT nível ${e.ct} · Reduz o desgaste e acelera a evolução de jovens e da base.</p><div class="actions">${join(["stadium", "ct"].map((k, i) => `<button onclick="invest('${k}')" ${s.cash < 300 || e[k] >= 3 ? "disabled" : ""}>${i ? "CT" : "Estádio"} · ${e[k] >= 3 ? "Máximo" : "R$ 300 mil"}</button>`))}</div></section></div><div class="stack"><section><h2>Categorias de base</h2><p>Os jovens treinam a cada rodada até o potencial. A seleção se renova em janeiro.</p><div class="list">${join(e.kids.map((p, i) => `<div class="item">${posTag(p.pos)}<span><span class="name">${p.name}</span><span class="meta">${p.age} anos · POT ${potRange(p)}</span></span><span class="right">${ovr(p.skill)}<button class="sm" onclick="promote(${i})" ${s.cash < 80 || s.squad.length >= squadMax() ? "disabled" : ""}>Promover · R$ 80 mil</button></span></div>`)) || '<p class="empty">Nova turma em janeiro.</p>'}</div></section><section><small>Imprensa · Aprovação ${e.fans}%</small><h1>Voz da Torcida</h1>${e.interview !== s.history.length && s.history.length < ROUNDS ? '<p>O que esperar da próxima rodada? Prometer vitória atrai torcida, mas custa 12 pontos de apoio se o time tropeçar.</p><div class="actions"><button onclick="interview(true)">Vamos vencer!</button><button onclick="interview(false)">Um jogo por vez</button></div>' : ""}${join(e.news.map((n) => "<p>" + n + "</p>"))}</section></div></div>`;
     }
 
     // ================= Carreira do técnico =================
@@ -2516,7 +2665,7 @@
         join(
           offers.map(
             (k) =>
-              `<button class="item choice" onclick="takeJob(${k},${fired})">${crest(k, 34)}<span><span class="name">${teams[k]}</span><span class="meta">${CITIES0[e.perm[k]]} · Força ${Math.round(e.power[k])} · ${s.history.length ? posOf(k) + "º na liga" : "Pré-temporada"}</span></span><span class="right">Assinar →</span></button>`,
+              `<button class="item choice" onclick="takeJob(${k},${fired})">${crest(k, 34)}<span><span class="name">${teams[k]}</span><span class="meta">${idCity(e.perm[k])} · Força ${Math.round(e.power[k])} · ${s.history.length ? posOf(k) + "º na liga" : "Pré-temporada"}</span></span><span class="right">Assinar →</span></button>`,
           ),
         ) +
         `<div class="actions">${fired ? '<button onclick="restart()">Recomeçar do zero</button>' : '<button class="primary" onclick="modal.close()">Ficar no clube</button>'}</div>`;
@@ -2537,15 +2686,23 @@
       refreshTeams();
       let used = [],
         squad = [];
-      // Atletas do novo clube que estavam no mercado vêm junto.
-      s.market = s.market.filter((p) => (p.club === k ? (squad.push(p), false) : true));
-      squad.forEach((p) => delete p.club);
-      for (let pos of "GDDDDMMMAAAGDMAM".slice(squad.length)) {
-        let p = makePlayer(pos, Math.round(p0) + rnd(-5, 4), rnd(19, 33), used);
-        used.push(p.name);
-        squad.push(p);
+      if (s.world) {
+        // Modo mundial: o técnico assume o elenco da base do novo clube; o antigo volta para lá.
+        s.market = s.market.filter((p) => p.club !== k);
+        squad = worldSwapSquads(e.perm[0], e.perm[k]);
+        squad.forEach((p) => Object.assign(p, { energy: 100, morale: 65, listed: false }));
+        if (e.cards) e.cards = Object.fromEntries(Object.entries(e.cards).map(([i, v]) => [sw(+i), v]));
+      } else {
+        // Atletas do novo clube que estavam no mercado vêm junto.
+        s.market = s.market.filter((p) => (p.club === k ? (squad.push(p), false) : true));
+        squad.forEach((p) => delete p.club);
+        for (let pos of "GDDDDMMMAAAGDMAM".slice(squad.length)) {
+          let p = makePlayer(pos, Math.round(p0) + rnd(-5, 4), rnd(19, 33), used);
+          used.push(p.name);
+          squad.push(p);
+        }
+        squad.forEach((p, i) => Object.assign(p, { num: i + 1, energy: 100, morale: 65, listed: false }));
       }
-      squad.forEach((p, i) => Object.assign(p, { num: i + 1, energy: 100, morale: 65, listed: false }));
       s.squad = squad;
       s.market.forEach((p) => p.club === 0 && (p.club = k));
       autoPick();
@@ -2569,6 +2726,7 @@
       render();
     }
     function restart() {
+      if (s.world) return switchMode("classico");
       let name = e.coach;
       s = fresh();
       e = s.extra;
@@ -2619,18 +2777,19 @@
     // Acesso e rebaixamento: dois sobem e dois descem. Se o seu clube muda de divisão,
     // a outra divisão vira a sua (slot 0 continua sendo o seu clube).
     function swapDivisions(mine) {
+      if (!UPDN || !e.other.ids.length) return { me: 0, text: s.world ? "Sem divisão vizinha nas fontes: não há acesso nem rebaixamento nesta transição." : "" };
       let o = e.other,
         other = simTable(o.power),
         name = clubName;
       // Da sua liga saem os quatro de baixo (Série A) ou de cima (Série B); da outra, o inverso.
       let leave = e.div === 1 ? mine.slice(NT - UPDN) : mine.slice(0, UPDN),
-        come = e.div === 1 ? other.slice(0, UPDN) : other.slice(NT - UPDN);
+        come = e.div === 1 ? other.slice(0, UPDN) : other.slice(other.length - UPDN);
       let leaveIds = leave.map((i) => e.perm[i]),
         comeIds = come.map((j) => o.ids[j]),
         up = e.div === 1 ? comeIds : leaveIds,
         down = e.div === 1 ? leaveIds : comeIds,
         list = (a) => a.map(name).join(", ").replace(/, ([^,]*)$/, " e $1"),
-        text = `Sobem para a Série A: ${list(up)}. Caem para a Série B: ${list(down)}.`;
+        text = `Sobem para ${s.world ? leagueTitle(1) : "a Série A"}: ${list(up)}. Caem para ${s.world ? leagueTitle(2) : "a Série B"}: ${list(down)}.`;
       let me = leave.includes(0) ? (e.div === 1 ? -1 : 1) : 0;
       if (!me) {
         leave.forEach((i, n) => {
@@ -2656,8 +2815,9 @@
         e.rep = clamp(e.rep + (me > 0 ? 8 : -6), 0, 100);
         e.fans = clamp(e.fans + (me > 0 ? 15 : -10), 0, 100);
       }
+      syncDims();
       refreshTeams();
-      if (me) news(me > 0 ? `Acesso! ${teams[0]} volta à Série A.` : `${teams[0]} é rebaixado para a Série B.`);
+      if (me) news(me > 0 ? `Acesso! ${teams[0]} sobe para ${s.world ? leagueTitle(1) : "a Série A"}.` : `${teams[0]} é rebaixado para ${s.world ? leagueTitle(2) : "a Série B"}.`);
       return { me, text };
     }
     // Virada de temporada: idade, evolução, contratos, aposentadorias e diretoria.
@@ -2686,6 +2846,7 @@
         cup: e.cupRes || "—",
         top: top && top.goals ? `${top.name} (${top.goals})` : "—",
         pts: ranking().find((t) => !t.i).p,
+        lg: s.world ? divLabel(e.div) : undefined,
       });
       e.seasons = e.seasons.slice(0, 30);
       s.year++;
@@ -2720,14 +2881,15 @@
         gone.push(p.name + " sobe da base para completar o elenco");
       }
       let moves = swapDivisions(order);
-      let [lo, hi] = RANGE[e.div],
-        [lo2, hi2] = RANGE[3 - e.div];
+      let [lo, hi] = s.world ? s.world.range[e.div] : RANGE[e.div],
+        [lo2, hi2] = s.world ? s.world.range[3 - e.div] || [50, 90] : RANGE[3 - e.div];
       e.power = e.power.map((v, i) => (i ? clamp(v + rnd(-2, 2), lo, hi) : v));
       e.other.power = e.other.power.map((v) => clamp(v + rnd(-2, 2), lo2, hi2));
       cash("Verba anual", income(500));
       if (moves.me) cash(moves.me > 0 ? "Prêmio de acesso" : "Queda de receitas", moves.me > 0 ? 400 : -150);
       s.market = s.market.filter((p) => p.club < 0 && p.age < 35).slice(-4).concat(genMarket());
-      Object.assign(e, { kids: kids(), cup: cupDraw(), rounds: [], interview: null, offers: [], cupRes: null });
+      Object.assign(e, { kids: kids(), cup: s.world ? [] : cupDraw(), rounds: [], interview: null, offers: [], cupRes: null, cards: {} });
+      if (s.world) worldSeasonRollover();
       e.goal = objective();
       news(`Começa a temporada ${s.year}. Meta da diretoria: ${goalText()}.`);
       lines.push(
@@ -2743,6 +2905,148 @@
       if (!modal.open) modal.showModal();
     }
 
+    // ================= Modo mundial: ganchos =================
+    // Só rodam com s.world (carreira da base mundial). O modo clássico não passa por aqui.
+    // Interface, pacotes e início da carreira ficam em src/world/world.js.
+    function squadMax() {
+      return s.world ? s.world.squadMax || 32 : 22;
+    }
+    function matchSeed() {
+      return ODCWorld.hash(`${s.world.seed}:${s.year}:${s.history.length}:jogo`);
+    }
+    function addCards(i, y, r) {
+      let c = ((e.cards ??= {})[i] ??= [0, 0]);
+      c[0] += y;
+      c[1] += r;
+    }
+    // Demais jogos da rodada, com semente por carreira, temporada e rodada.
+    function worldRound(r, ids, score, mine) {
+      let rand = ODCWorld.rng(ODCWorld.hash(`${s.world.seed}:${s.year}:${r}:rodada`));
+      return fixture(r).map(([a, b]) => {
+        let m = ODCWorld.simMatch(rand, e.power[a], e.power[b], 2);
+        if (ids && a === ids[0] && b === ids[1]) {
+          addCards(0, mine.y, Math.max(0, mine.r));
+          addCards(a || b, m.yc[a ? 0 : 1], m.rc[a ? 0 : 1]);
+          return [a, b, ...score];
+        }
+        addCards(a, m.yc[0], m.rc[0]);
+        addCards(b, m.yc[1], m.rc[1]);
+        return [a, b, m.x, m.y];
+      });
+    }
+    // Rodada de folga (liga com número ímpar de clubes).
+    function restRound() {
+      if (modal.open) modal.close();
+      let r = s.history.length;
+      if (r >= ROUNDS) return render();
+      s.history.push(worldRound(r, null));
+      s.squad.forEach((p) => {
+        p.energy = Math.min(100, p.energy + 15);
+        if (p.ban > 0) p.ban--;
+        if (p.inj > 0) p.inj--;
+      });
+      cash("Patrocínio", income(20 + Math.floor(e.fans / 5)));
+      cash("Folha", -s.squad.reduce((t, p) => t + p.wage, 0));
+      news(`Rodada ${r + 1}: ${teams[0]} folgou. Elenco descansou.`);
+      if (s.history.length === ROUNDS && ranking()[0].i === 0) {
+        cash("Campeão da liga", income(750));
+        e.titles++;
+      }
+      toast("Rodada de folga simulada");
+      render();
+    }
+    function worldKits(a, b) {
+      let k = ODCKits.pickMatch(worldClub(a), worldClub(b));
+      return `<div class="kits"><small>Uniformes (gerados)</small>${ODCKits.kitSVG(k.home, 10, 28)}${ODCKits.kitSVG(k.away, 10, 28)}${ODCKits.kitSVG(k.gkHome, 1, 22)}${ODCKits.kitSVG(k.gkAway, 1, 22)}<small>${k.legible ? "Bom contraste, inclusive para daltonismo" : "Contraste limitado"}</small></div>`;
+    }
+    // Atleta compacto do pacote: [id, nome, posição, idade, força, número, marcas, nacionalidade, atributos].
+    function fromPack(r) {
+      return enrich({ id: r[0], name: r[1], pos: r[2], age: r[3], skill: r[4], num: r[5] || undefined, energy: 100, att: Array.isArray(r[8]) ? r[8].slice(0, 4) : undefined, nat: r[7] || "", src: r[6] || "" });
+    }
+    function toPack(p) {
+      return [p.id, p.name, p.pos, p.age, p.skill, p.num || 0, p.src || "", p.nat || "", p.att];
+    }
+    function rosterPower(list) {
+      let top = (list || []).map((r) => r[4]).sort((x, y) => y - x).slice(0, 14);
+      return top.length ? Math.round((top.reduce((t, v) => t + v, 0) / top.length) * 10) / 10 : 62;
+    }
+    function worldMarket() {
+      let a = [],
+        R = s.world.rosters,
+        mine = new Set(s.squad.map((p) => p.id));
+      for (let i = 1; i < NT; i++) {
+        let rand = ODCWorld.rng(ODCWorld.hash(`${s.world.seed}:${s.year}:${e.perm[i]}:mercado`));
+        (R[e.perm[i]] || [])
+          .filter((r) => !mine.has(r[0]))
+          .map((r) => [rand(), r])
+          .sort((x, y) => x[0] - y[0])
+          .slice(0, 2 + (i % 2))
+          .forEach(([, r]) => a.push({ ...fromPack(r), club: i }));
+      }
+      let used = a.map((p) => p.name);
+      for (let n = 0; n < 4; n++) {
+        let young = n < 2,
+          p = makePlayer("GDMA"[rnd(0, 3)], young ? rnd(60, 66) : rnd(64, 72), young ? rnd(17, 19) : rnd(30, 34), used);
+        used.push(p.name);
+        a.push({ ...p, src: "g", club: -1 });
+      }
+      return a;
+    }
+    function worldTake(p) {
+      let k = e.perm[p.club],
+        R = s.world.rosters;
+      R[k] = (R[k] || []).filter((r) => r[0] !== p.id);
+      e.power[p.club] = rosterPower(R[k]);
+    }
+    function worldGive(p, slot) {
+      let k = e.perm[slot],
+        R = s.world.rosters;
+      (R[k] ??= []).push(toPack({ ...p, energy: 100 }));
+      e.power[slot] = rosterPower(R[k]);
+    }
+    // Troca de clube: o elenco atual volta para a base do clube antigo.
+    function worldSwapSquads(newKey, oldKey) {
+      let R = s.world.rosters;
+      R[oldKey] = s.squad.map(toPack);
+      let squad = (R[newKey] || []).map(fromPack);
+      delete R[newKey];
+      return squad;
+    }
+    // Virada de temporada no modo mundial: os rivais envelhecem e evoluem pelo jogo, a partir
+    // dos elencos da data de corte. Nada aqui vem da fonte: é simulação.
+    function worldSeasonRollover() {
+      let R = s.world.rosters;
+      for (let k of Object.keys(R)) {
+        let rand = ODCWorld.rng(ODCWorld.hash(`${s.world.seed}:${s.year}:${k}:temporada`));
+        R[k] = R[k].filter((r) => {
+          r[3]++;
+          let g = r[3] <= 21 ? 2 : r[3] <= 24 ? 1 : r[3] <= 29 ? 0 : r[3] <= 32 ? -1 : -2;
+          r[4] = clamp(r[4] + g + Math.floor(rand() * 3) - 1, 45, 94);
+          return r[3] < 40 && !(r[3] >= 35 && rand() < (r[3] - 34) * 0.25);
+        });
+        let base = rosterPower(R[k]);
+        while (R[k].length < 20 || R[k].filter((r) => r[2] === "G").length < 2) {
+          let pos = R[k].filter((r) => r[2] === "G").length < 2 ? "G" : "DMA"[Math.floor(rand() * 3)];
+          R[k].push([`g${k}-${s.year}-${R[k].length}`, POOL[Math.floor(rand() * POOL.length)] + " " + SUR[Math.floor(rand() * SUR.length)], pos, 18, Math.round(base - 10 + rand() * 6), 0, "g", "", BIAS[pos].map((b) => b + Math.floor(rand() * 9) - 4)]);
+        }
+      }
+      e.power = e.power.map((v, i) => (i ? rosterPower(R[e.perm[i]]) : v));
+      e.other.power = e.other.ids.map((k) => rosterPower(R[k]));
+      s.world.season = (s.world.season || 0) + 1;
+      s.market = s.market.filter((p) => p.club < 0).concat(worldMarket().filter((p) => p.club > 0));
+      news(`Temporada ${s.year} simulada a partir dos elencos de ${s.world.cut}: idade, evolução e aposentadorias dos rivais são do jogo, não da fonte.`);
+    }
+    function modeButtons() {
+      if (!window.ODCWorldUI) return "";
+      return s.world
+        ? `<button class="ghost" onclick="ODCWorldUI.open()">Nova carreira mundial</button><button class="ghost" onclick="ODCWorldUI.credits()">Dados e créditos</button>`
+        : `${hasWorldSave() ? `<button onclick="switchMode('mundo')">Continuar carreira mundial</button>` : ""}<button class="ghost" onclick="ODCWorldUI.open()">🌎 Nova carreira mundial</button><button class="ghost" onclick="ODCWorldUI.credits()">Dados e créditos</button>`;
+    }
+    function modeCard() {
+      if (!window.ODCWorldUI) return "";
+      return `<section id="modecard"><small>Modos de jogo</small><h2>${s.world ? "Carreira mundial · " + s.world.label : "Modo clássico"}</h2><p>${s.world ? `Base ${s.world.dataVersion} · ${s.world.situationLabel} · corte ${s.world.cut}. A carreira clássica continua guardada à parte.` : "Liga do Sol e Liga da Brisa, 100% fictícias. A carreira mundial fica guardada à parte, com chave própria."}</p><div class="actions">${s.world ? `<button onclick="switchMode('classico')">Modo clássico</button>` : ""}${modeButtons()}</div></section>`;
+    }
+
     // ================= Comunidade =================
     const $ = (id) => document.getElementById(id);
     function toast(text) {
@@ -2756,7 +3060,7 @@
     function community() {
       return `<div class="two"><div class="stack"><section><h2>Duelo de técnicos</h2><p>Dois técnicos no mesmo aparelho. Cada um controla a postura de um time durante o amistoso.</p><div class="actions"><button class="primary" onclick="play(true,'local')">Duelo de técnicos</button></div></section>
 <section><h2>Desafio por código</h2><p>Envie o link a um amigo. Os dois enfrentam a mesma sequência de lances com times padronizados. Comparem os placares.</p><input id="seed" maxlength="8" inputmode="numeric" aria-label="Código do desafio" value="${new URLSearchParams(location.search).get("desafio") || new Date().toISOString().slice(0, 10).replaceAll("-", "")}"><div class="actions"><button onclick="challenge()">Jogar desafio</button><button onclick="share('Desafio Onze da Casa • código '+$('seed').value+' • '+link($('seed').value))">Compartilhar link</button></div></section></div>
-<section><h2>Editor da liga</h2><p>Um nome por linha. Compartilhe esta lista com outros técnicos ou cole a deles aqui.</p><textarea id="clubs" rows="16" aria-label="Nomes dos clubes">${teams.join("\n")}</textarea><div class="actions"><button onclick="renameTeams()">Aplicar nomes</button><button onclick="share($('clubs').value)">Compartilhar lista</button></div><p id="hint"></p></section>${packSection()}</div>`;
+${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Compartilhe esta lista com outros técnicos ou cole a deles aqui.</p><textarea id="clubs" rows="16" aria-label="Nomes dos clubes">${teams.join("\n")}</textarea><div class="actions"><button onclick="renameTeams()">Aplicar nomes</button><button onclick="share($('clubs').value)">Compartilhar lista</button></div><p id="hint"></p></section>${packSection()}`}</div>`;
     }
     function packSection() {
       let n = pack ? Object.keys(pack.clubes).length : 0;
@@ -2849,9 +3153,13 @@
       let normal = mode === "league",
         career = normal || mode === "cup",
         local = mode === "local";
-      let ids = normal ? fixture(s.history.length)[0] : [0, mode === "cup" ? e.cup[1] : 2];
+      let ids = normal ? myGame(s.history.length) : [0, mode === "cup" ? e.cup[1] : 2];
+      if (!ids) return restRound();
       let seed = Number(code),
-        rand = code ? () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296 : Math.random;
+        // Modo mundial: semente fixa por carreira, temporada e rodada. O mesmo jogo, com as
+        // mesmas decisões, dá o mesmo resultado em 2D, por lances ou em "Até o fim".
+        rand = code ? () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296 : s.world && career && window.ODCWorld ? ODCWorld.rng(matchSeed()) : Math.random;
+      let mk = s.world && window.ODCKits && career ? ODCKits.pickMatch(worldClub(ids[0]), worldClub(ids[1])) : null;
       let score = [0, 0],
         shots = [0, 0],
         cards = [{}, {}],
@@ -3247,7 +3555,7 @@
             c.lineWidth = 2;
             c.stroke();
           }
-          let kit = j ? (mine(i) ? kitColor() : colors[ids[i]]) : i ? "#fa84ee" : "#ffcf41",
+          let kit = mk ? (j ? (i ? mk.away.shirt : mk.home.shirt) : i ? mk.gkAway.shirt : mk.gkHome.shirt) : j ? (mine(i) ? kitColor() : colors[ids[i]]) : i ? "#fa84ee" : "#ffcf41",
             skin = ["#b97146", "#fac094", "#81492f"][j % 3],
             step = Math.sin(time * 0.018 + j) * 3;
           for (let k of [-1, 1]) {
@@ -3327,11 +3635,13 @@
           return sc;
         }
         if (normal) {
-          let games = fixture(s.history.length).map(([a, b], i) => [
-            a,
-            b,
-            ...(i ? [Math.floor(rand() * 4), Math.floor(rand() * 4)] : score),
-          ]);
+          let games = s.world
+            ? worldRound(s.history.length, ids, score, { y: Object.keys(cards[me] || {}).length, r: red[me].length - hurt[me].length })
+            : fixture(s.history.length).map(([a, b], i) => [
+                a,
+                b,
+                ...(i ? [Math.floor(rand() * 4), Math.floor(rand() * 4)] : score),
+              ]);
           s.history.push(games);
           e.fans = Math.min(100, Math.max(0, e.fans + (win ? 5 : e.bold ? -12 : draw0 ? 0 : -3)));
           e.bold = false;
@@ -3430,7 +3740,7 @@
     }
     function whatsNew() {
       modal.className = "";
-      modal.innerHTML = `<small>Atualização do jogo</small><h1>Novidades no Onze da Casa</h1>${e.news[0]?.includes("ampliada") ? `<p class="hint"><span>${e.news[0]}</span></p>` : ""}<h3>Ligas nacionais de 16 clubes</h3><p>Série A (Liga do Sol) e Série B (Liga da Brisa), com 16 clubes cada e 30 rodadas em turno e returno. Os 4 últimos da A caem e os 4 primeiros da B sobem. Veja as zonas na tabela e a outra divisão em Torneios.</p><h3>Lesões, suspensões e assistente do banco</h3><p>Faltas podem lesionar; vermelho e 3 amarelos suspendem. O assistente substitui quem se machuca e cobre os desfalques antes do jogo. Status em Elenco.</p><h3>Copa da Costa com oitavas e pênaltis</h3><p>Empate vai para a disputa de pênaltis com os seus cobradores e o seu goleiro.</p><h3>Artilharia e galeria de temporadas</h3><p>Em Torneios: gols, amarelos e o histórico de cada temporada.</p><h3>Clubes e escudos próprios</h3><p>32 clubes fictícios de cidades brasileiras, com escudos e cores originais, já vêm no jogo. Nomes reais só por pacote local, em Social.</p><div class="actions"><button class="primary" id="newsGo">Ver Torneios</button><button class="ghost" id="newsOk">Fechar</button></div>`;
+      modal.innerHTML = `<small>Atualização do jogo</small><h1>Novidades no Onze da Casa</h1>${e.news[0]?.includes("ampliada") ? `<p class="hint"><span>${e.news[0]}</span></p>` : ""}<h3>Base mundial (opcional)</h3><p>Nova carreira mundial em Clube: escolha temporada, país, competição e clube de uma base instalada no seu aparelho, com calendário, regras de desempate e folgas da edição. Vem com uma base de demonstração fictícia. Sua carreira clássica continua salva à parte.</p><h3>Ligas nacionais de 16 clubes</h3><p>Série A (Liga do Sol) e Série B (Liga da Brisa), com 16 clubes cada e 30 rodadas em turno e returno. Os 4 últimos da A caem e os 4 primeiros da B sobem. Veja as zonas na tabela e a outra divisão em Torneios.</p><h3>Lesões, suspensões e assistente do banco</h3><p>Faltas podem lesionar; vermelho e 3 amarelos suspendem. O assistente substitui quem se machuca e cobre os desfalques antes do jogo. Status em Elenco.</p><h3>Copa da Costa com oitavas e pênaltis</h3><p>Empate vai para a disputa de pênaltis com os seus cobradores e o seu goleiro.</p><h3>Artilharia e galeria de temporadas</h3><p>Em Torneios: gols, amarelos e o histórico de cada temporada.</p><h3>Clubes e escudos próprios</h3><p>32 clubes fictícios de cidades brasileiras, com escudos e cores originais, já vêm no jogo. Nomes reais só por pacote local, em Social.</p><div class="actions"><button class="primary" id="newsGo">Ver Torneios</button><button class="ghost" id="newsOk">Fechar</button></div>`;
       let done = (go) => {
         e.newsSeen = NEWS_VER;
         modal.close();
@@ -3445,11 +3755,18 @@
         modal.onclose = null;
       };
     }
+    // Carreira mundial recém-criada: escala os melhores do elenco real antes do primeiro jogo.
+    if (e.pickPending) {
+      autoPick();
+      delete e.pickPending;
+    }
     render();
     if (hadSave && (e.newsSeen ?? 0) < NEWS_VER) whatsNew();
+    if (worldNote) toast(worldNote);
     if (new URLSearchParams(location.search).get("desafio")) {
       page = 5;
       render();
     }
   </script>
+  <script src="src/world/world.js"></script>
 </html>

@@ -1,2 +1,5 @@
 *.png
 __pycache__/
+# Base mundial: dados brutos, intermediários e pacotes locais com nomes reais nunca entram no Git.
+data/
+dist/

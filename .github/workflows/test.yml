@@ -5,12 +5,20 @@ on:
 jobs:
   e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python -m pip install playwright
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: python -m pip install playwright -r requirements-world.txt
       - run: python -m playwright install --with-deps chromium
       - run: python test.py
+      # Modo mundial: motor, uniformes, pipeline (sem rede, sem base real) e e2e com a base fictícia.
+      - run: node tests/world/test_engine.mjs && node tests/world/test_kits.mjs
+      - run: python -m unittest tests/world/test_pipeline.py
+      - run: python tests/world/test_world_e2e.py
+      - run: git diff --exit-code public/world/demo-pack.js

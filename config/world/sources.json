@@ -1,0 +1,139 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    {
+      "id": "ofb",
+      "name": "OpenFootballBase-Data",
+      "url": "https://github.com/florentfougeres/OpenFootballBase-Data",
+      "kind": "release-tarball",
+      "enabled": true,
+      "pin": "data-1.46.3",
+      "asset": "openfootballbase-data.tar.gz",
+      "codeLicense": "MIT",
+      "dataLicense": "CC BY-SA 4.0 (texto da Wikipedia) + CC0 (Wikidata) + domínio público (OpenFootball)",
+      "imageTerms": "Logos e fotos da Wikimedia, muitas vezes não livres (fair use): não usados.",
+      "attribution": "OpenFootballBase (florentfougeres), contribuidores da Wikipedia e da Wikidata. Página e revisão de origem preservadas por elenco (source_title, source_revid).",
+      "limits": "Elenco é a união dos instantâneos das páginas da temporada, não a lista de inscritos. Atributos não existem na fonte: player_rating e player_value são índices calculados pela própria OFB a partir de estatísticas. Temporada aberta muda a cada release.",
+      "distribution": "local",
+      "distributionReason": "A licença de dados (CC BY-SA) cobre direito autoral da compilação, não marcas nem direito de imagem. Nomes e símbolos de clubes (Lei 9.615/98, art. 87; Lei 9.279/96) e nomes de atletas (CC art. 20; Lei 9.615/98, art. 87-A) exigem autorização para uso em jogo. Por isso os pacotes com nomes reais são gerados só no aparelho do responsável e nunca entram no repositório nem no build público."
+    },
+    {
+      "id": "openfootball",
+      "name": "OpenFootball football.json",
+      "url": "https://github.com/openfootball/football.json",
+      "kind": "git",
+      "enabled": true,
+      "pin": "3b8066e9c5825a84536185b8f11482cee3c7cb97",
+      "codeLicense": "CC0 1.0",
+      "dataLicense": "CC0 1.0 (domínio público)",
+      "imageTerms": "Sem imagens.",
+      "attribution": "openfootball (Gerald Bauer e contribuidores).",
+      "limits": "Só calendários e resultados, com nomes de clubes como texto. Sem elencos. Usado para validar participantes e formato e para descobrir divisões que a OFB não cobre.",
+      "distribution": "local",
+      "distributionReason": "Dados em domínio público, mas os nomes de clubes continuam sendo marcas: só em pacote local."
+    },
+    {
+      "id": "api-football",
+      "name": "API-Football v3",
+      "url": "https://www.api-football.com/documentation-v3",
+      "kind": "api",
+      "enabled": false,
+      "requires": "API_FOOTBALL_KEY",
+      "codeLicense": "n/a",
+      "dataLicense": "Termos comerciais (https://www.api-football.com/terms): uso conforme plano; redistribuição das respostas não permitida.",
+      "imageTerms": "Logos servidos pela API pertencem aos clubes.",
+      "attribution": "API-Sports.",
+      "limits": "Cota diária por plano; elenco atual não comprova elenco histórico.",
+      "distribution": "blocked",
+      "distributionReason": "Nenhuma chave configurada (variável API_FOOTBALL_KEY ausente) e o host não está na rede permitida desta sessão. O adaptador estima consumo e para antes de chamar sem chave."
+    },
+    {
+      "id": "transfermarkt-datasets",
+      "name": "Transfermarkt Datasets (dcaribou)",
+      "url": "https://github.com/dcaribou/transfermarkt-datasets",
+      "kind": "git",
+      "enabled": false,
+      "codeLicense": "Ver repositório",
+      "dataLicense": "Dados raspados de transfermarkt.com; os termos do Transfermarkt proíbem reutilização sem autorização.",
+      "imageTerms": "n/a",
+      "attribution": "dcaribou/transfermarkt-datasets; Transfermarkt.",
+      "limits": "Valores de mercado e transferências; moeda EUR.",
+      "distribution": "blocked",
+      "distributionReason": "Procedência incompatível com o uso pretendido (raspagem de site com termos restritivos). Valores de mercado vêm do índice próprio da OFB (player_value), calculado por ela a partir de estatísticas."
+    },
+    {
+      "id": "brasfoot-next",
+      "name": "Brasfoot Next Database",
+      "url": "https://github.com/Brasfoot-Next/database",
+      "kind": "git",
+      "enabled": false,
+      "codeLicense": "CC BY-SA 4.0",
+      "dataLicense": "CC BY-SA 4.0 declarada; o projeto descreve conversão de um patch antigo e potenciais recalculados.",
+      "imageTerms": "1.122 escudos e 2.805 camisas de clubes reais: marcas de terceiros.",
+      "attribution": "Brasfoot Next e contribuidores.",
+      "limits": "Avaliado em 2026-12-12: 64 clubes brasileiros, campo level é reputação (1 a 25) e não divisão; nenhuma lista de participantes por edição; idades e potenciais de um patch antigo (vários atletas com 24 anos).",
+      "distribution": "blocked",
+      "distributionReason": "Procedência factual não documentada e sem participantes por edição: não serve como prova de elenco nem de divisão. Imagens são marcas. Leitor de CSV/TOML disponível (tools/world/sources_brasfoot.py) apenas para inventário."
+    },
+    {
+      "id": "logos-josearroyave",
+      "name": "football-logos (JoseArroyave)",
+      "url": "https://github.com/JoseArroyave/football-logos",
+      "kind": "git",
+      "enabled": false,
+      "dataLicense": "Imagens de escudos de clubes reais.",
+      "distribution": "blocked",
+      "distributionReason": "Escudos são marcas dos clubes; a licença do repositório não transfere esse direito. Escudos gerados pelo jogo no lugar."
+    },
+    {
+      "id": "logos-luukhopman",
+      "name": "football-logos UEFA (luukhopman)",
+      "url": "https://github.com/luukhopman/football-logos",
+      "kind": "git",
+      "enabled": false,
+      "dataLicense": "Imagens de escudos de clubes reais.",
+      "distribution": "blocked",
+      "distributionReason": "Escudos são marcas dos clubes. Escudos gerados pelo jogo no lugar."
+    },
+    {
+      "id": "logos-brasil-2026",
+      "name": "Escudos dos Clubes do Brasileirão 2026 (Lobobinho)",
+      "url": "https://github.com/Lobobinho/Escudos-dos-Clubes-do-Brasileirao-2026",
+      "kind": "git",
+      "enabled": false,
+      "dataLicense": "Imagens de escudos de clubes reais.",
+      "distribution": "blocked",
+      "distributionReason": "Escudos são marcas dos clubes (Lei 9.615/98, art. 87). Escudos gerados pelo jogo no lugar."
+    },
+    {
+      "id": "kits-sortitoutsi",
+      "name": "FM26 Standard Kits (sortitoutsi)",
+      "url": "https://sortitoutsi.net/graphics/style/41/fm26-standard-kits",
+      "kind": "web",
+      "enabled": false,
+      "dataLicense": "Pacote gráfico feito para outro jogo.",
+      "distribution": "blocked",
+      "distributionReason": "A especificação proíbe incorporar pacotes gráficos de outros jogos sem autorização; o host também não está na rede permitida. Uniformes gerados pelo jogo."
+    },
+    {
+      "id": "kits-footballkit",
+      "name": "FootballKit (monashunisoccer)",
+      "url": "https://github.com/monashunisoccer/footballkit",
+      "kind": "git",
+      "enabled": false,
+      "dataLicense": "Não avaliado como dado: é ferramenta de desenho de uniformes.",
+      "distribution": "blocked",
+      "distributionReason": "Gerador original de uniformes em SVG no próprio jogo (src/world/kits.js); nenhum código ou arte copiados."
+    },
+    {
+      "id": "kits-footio",
+      "name": "Foot.io kits",
+      "url": "https://foot.io/kits",
+      "kind": "web",
+      "enabled": false,
+      "dataLicense": "Imagens de uniformes reais (marcas e desenhos dos clubes e fornecedores).",
+      "distribution": "blocked",
+      "distributionReason": "Uniformes reais são desenhos protegidos; host fora da rede permitida. Uniformes gerados pelo jogo."
+    }
+  ]
+}
