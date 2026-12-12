@@ -25,4 +25,5 @@ jobs:
       # Layout em celular, tablet e computador (sem rolagem lateral, cabeçalho da partida em uma linha).
       - run: python tests/test_responsive.py
       - run: python tests/test_central.py
+      - run: python tests/test_motion.py
       - run: git diff --exit-code public/world/demo-pack.js

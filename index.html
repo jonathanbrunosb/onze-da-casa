@@ -1286,6 +1286,7 @@
   <script src="src/world/engine.js"></script>
   <script src="src/world/kits.js"></script>
   <script src="src/sfx.js"></script>
+  <script src="src/motion.js"></script>
   <script>
     // ================= Dados base =================
     const TEAMS0 = [
@@ -1608,7 +1609,7 @@
     // Versão do formato do save. Ao mudar a estrutura de s, incremente e
     // acrescente um passo em migrate().
     // Novidades: o aviso aparece uma vez para quem já tinha carreira salva antes desta versão.
-    const NEWS_VER = 8;
+    const NEWS_VER = 9;
     const SAVE_VERSION = 8,
       CLASSIC_KEY = "onzeCasa2",
       OLD_KEY = "onzeCasa1",
@@ -3237,9 +3238,6 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
         last = performance.now(),
         side = 0,
         owner = 6,
-        ball = [480, 280],
-        start = ball,
-        target = ball,
         shot = false,
         done = false;
       if (career && s.tac.auto) autoPick(s.tac.auto === 2);
@@ -3353,7 +3351,6 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
         wide = wideFit();
         strength[me] = liveStrength();
         shape[me] = shapeOf(0, me);
-        dest[me] = shape[me].map((v) => v.slice());
         update();
       }
       function liveSet(k, v) {
@@ -3442,8 +3439,12 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
           return [i ? 26 + y * 9.08 : 934 - y * 9.08, 25 + x * 5.1];
         });
       let shape = ids.map(shapeOf);
-      let loc = structuredClone(shape),
-        dest = structuredClone(shape);
+      // ===== Movimento em campo (só visual) =====
+      // Cada atleta persegue um alvo com velocidade e aceleração limitadas, e a bola segue
+      // um roteiro por minuto: passes, condução e finalização. Nada aqui usa rand(): o
+      // resultado da partida não depende do que é desenhado.
+      const motion = window.ODCMotion.create(shape);
+      window.ODCMotion.last = motion;
       function alive(i, min = 1) {
         let a = Array.from({ length: 11 - min }, (_, j) => j + min).filter((j) => !red[i].includes(j));
         if (!a.length) return alive(i);
@@ -3486,7 +3487,6 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
       }
       function tick(fast) {
         m++;
-        start = ball.slice();
         shot = false;
         tactics[me] = career ? s.tac.style : +$("tac" + me).value;
         if (career) {
@@ -3565,20 +3565,28 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
           log("Intervalo • " + score.join(" × "));
           if (!fast) sfx?.whistle("intervalo");
         }
-        dest = shape.map((team, i) =>
-          team.map(([x, y], j) =>
-            j === 0
-              ? [i ? 905 : 55, 280 + Math.sin(m * 0.5) * 35]
-              : [
-                  Math.min(872, Math.max(88, x + (side ? -1 : 1) * 80 + Math.sin(j * 4 + m * 0.4) * 32 + (i ? -1 : 1) * 25 * (lvl(i) - 1))),
-                  Math.min(510, Math.max(50, y + Math.cos(j * 2 + m * 0.48) * 40)),
-                ],
-          ),
-        );
+        // Mesma ordem de sorteios de antes: os códigos de desafio seguem dando o mesmo placar.
+        let aim = null,
+          net = null;
         if (shot) {
-          dest[side][owner] = [side ? 150 : 810, pen ? 280 : 230 + 90 * rand()];
-          target = [side ? (goal ? 14 : 55) : goal ? 946 : 905, goal ? 245 + 70 * rand() : dest[other][0][1]];
-        } else target = dest[side][owner].slice();
+          aim = [side ? 150 : 810, pen ? 280 : 230 + 90 * rand()];
+          net = [side ? (goal ? 14 : 55) : goal ? 946 : 905, goal ? 245 + 70 * rand() : null];
+        }
+        if (!fast && visual)
+          motion.minute({
+            side,
+            owner,
+            shot,
+            goal,
+            pen,
+            free,
+            foul,
+            aim,
+            net,
+            lvl: [lvl(0), lvl(1)],
+            red,
+          });
+        else motion.skip({ side, owner, goal });
         update();
       }
       const ctx = $("field").getContext("2d");
@@ -3618,31 +3626,30 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
           for (let y = 235; y < 329; y += 8) rect(5, y, 20, 1, "#fff9");
           c.restore();
         }
-        const t = Math.min(1, progress),
-          mix = (a, b, f) => a.map((v, j) => v + (b[j] - v) * f);
+        const t = Math.min(1, progress);
         let list = [];
         for (let i of [0, 1])
           for (let j = 0; j < 11; j++) {
             if (red[i].includes(j)) continue;
-            let [x, y] = mix(loc[i][j], dest[i][j], t);
-            list.push({ i, j, x, y });
+            let q = motion.at(i, j);
+            list.push({ i, j, x: q.x, y: q.y, ph: q.ph, run: q.run, face: q.face });
           }
-        for (let { i, j, x, y } of list.sort((a, b) => a.y - b.y)) {
+        for (let { i, j, x, y, ph, run, face } of list.sort((a, b) => a.y - b.y)) {
           c.save();
           c.translate(x, y);
-          c.scale(1.16, 1.16);
+          c.scale(1.16 * face, 1.16);
           c.fillStyle = "#002d2899";
           c.beginPath();
           c.ellipse(3, 3, 15, 5, 0, 0, 7);
           c.fill();
-          if (i === side && j === owner) {
+          if (motion.holds(i, j)) {
             c.strokeStyle = "#edff72";
             c.lineWidth = 2;
             c.stroke();
           }
           let kit = mk ? (j ? (i ? mk.away.shirt : mk.home.shirt) : i ? mk.gkAway.shirt : mk.gkHome.shirt) : j ? (mine(i) ? kitColor() : colors[ids[i]]) : i ? "#fa84ee" : "#ffcf41",
             skin = ["#b97146", "#fac094", "#81492f"][j % 3],
-            step = Math.sin(time * 0.018 + j) * 3;
+            step = Math.sin(ph) * 3.4 * run;
           for (let k of [-1, 1]) {
             rect(k * 4 - 2, -8, 4, 9 + step * k, "#eee");
             rect(k * 4 - 3, step * k - 1, 7, 3, "#102038");
@@ -3658,15 +3665,15 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
           c.font = "bold 10px Arial";
           c.textAlign = "center";
           c.fillStyle = "#101a28";
+          c.scale(face, 1);
           c.fillText(career && !ids[i] ? s.squad[j].num : j + 1, 0, -14);
+          c.scale(face, 1);
           if (cards[i][j]) rect(9, -36, 6, 9, "yellow");
           c.restore();
         }
-        let via = dest[side][owner];
-        ball = shot ? (t < 0.55 ? mix(start, via, t / 0.55) : mix(via, target, (t - 0.55) / 0.45)) : mix(start, target, t);
-        let [x, y] = ball;
+        let { x, y, z } = motion.ball();
         dot(x, y, 8, "#16322280");
-        y -= Math.sin(t * Math.PI) * 13;
+        y -= z;
         dot(x, y, 8, "#102131");
         dot(x, y, 6.6, "white");
         dot(x, y, 3, "#1b2737");
@@ -3674,10 +3681,10 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
       function frame(time) {
         if (done) return;
         if (!paused) {
-          progress += (Math.min(80, time - last) * rate) / 900;
+          let dt = (Math.min(80, time - last) * rate) / 900;
+          progress += dt;
+          if (visual) motion.step(Math.min(progress, 1), dt * 0.9);
           if (progress >= 1) {
-            loc = dest;
-            ball = target;
             progress = 0;
             if (m === 90) {
               finish();
@@ -3826,7 +3833,7 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
     }
     function whatsNew() {
       modal.className = "";
-      modal.innerHTML = `<small>Atualização do jogo</small><h1>Novidades no Onze da Casa</h1>${e.news[0]?.includes("ampliada") ? `<p class="hint"><span>${e.news[0]}</span></p>` : ""}<h3>Base mundial (opcional)</h3><p>Nova carreira mundial em Clube: escolha temporada, país, competição e clube de uma base instalada no seu aparelho, com calendário, regras de desempate e folgas da edição. Vem com uma base de demonstração fictícia. Sua carreira clássica continua salva à parte.</p><h3>Ligas nacionais de 16 clubes</h3><p>Série A (Liga do Sol) e Série B (Liga da Brisa), com 16 clubes cada e 30 rodadas em turno e returno. Os 4 últimos da A caem e os 4 primeiros da B sobem. Veja as zonas na tabela e a outra divisão em Torneios.</p><h3>Lesões, suspensões e assistente do banco</h3><p>Faltas podem lesionar; vermelho e 3 amarelos suspendem. O assistente substitui quem se machuca e cobre os desfalques antes do jogo. Status em Elenco.</p><h3>Copa da Costa com oitavas e pênaltis</h3><p>Empate vai para a disputa de pênaltis com os seus cobradores e o seu goleiro.</p><h3>Artilharia e galeria de temporadas</h3><p>Em Torneios: gols, amarelos e o histórico de cada temporada.</p><h3>Clubes e escudos próprios</h3><p>32 clubes fictícios de cidades brasileiras, com escudos e cores originais, já vêm no jogo. Nomes reais só por pacote local, em Social.</p><div class="actions"><button class="primary" id="newsGo">Ver Torneios</button><button class="ghost" id="newsOk">Fechar</button></div>`;
+      modal.innerHTML = `<small>Atualização do jogo</small><h1>Novidades no Onze da Casa</h1>${e.news[0]?.includes("ampliada") ? `<p class="hint"><span>${e.news[0]}</span></p>` : ""}<h3>Partida 2D mais viva</h3><p>Os atletas correm de verdade: o time sobe e recua com a bola, o mais próximo pressiona, a bola vai de pé em pé com passes e lançamentos, o goleiro reage ao chute e quem marca corre para comemorar. O placar não muda por assistir em 2D.</p><h3>Base mundial (opcional)</h3><p>Nova carreira mundial em Clube: escolha temporada, país, competição e clube de uma base instalada no seu aparelho, com calendário, regras de desempate e folgas da edição. Vem com uma base de demonstração fictícia. Sua carreira clássica continua salva à parte.</p><h3>Ligas nacionais de 16 clubes</h3><p>Série A (Liga do Sol) e Série B (Liga da Brisa), com 16 clubes cada e 30 rodadas em turno e returno. Os 4 últimos da A caem e os 4 primeiros da B sobem. Veja as zonas na tabela e a outra divisão em Torneios.</p><h3>Lesões, suspensões e assistente do banco</h3><p>Faltas podem lesionar; vermelho e 3 amarelos suspendem. O assistente substitui quem se machuca e cobre os desfalques antes do jogo. Status em Elenco.</p><h3>Copa da Costa com oitavas e pênaltis</h3><p>Empate vai para a disputa de pênaltis com os seus cobradores e o seu goleiro.</p><h3>Artilharia e galeria de temporadas</h3><p>Em Torneios: gols, amarelos e o histórico de cada temporada.</p><h3>Clubes e escudos próprios</h3><p>32 clubes fictícios de cidades brasileiras, com escudos e cores originais, já vêm no jogo. Nomes reais só por pacote local, em Social.</p><div class="actions"><button class="primary" id="newsGo">Ver Torneios</button><button class="ghost" id="newsOk">Fechar</button></div>`;
       let done = (go) => {
         e.newsSeen = NEWS_VER;
         modal.close();
