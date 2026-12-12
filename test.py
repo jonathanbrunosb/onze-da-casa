@@ -267,7 +267,7 @@ with sync_playwright() as w:
  assert 'ampliada' in d['extra']['news'][0]
  assert q.is_visible('dialog[open]') and 'NOVIDADES' in q.inner_text('dialog').upper()
  q.click('#newsGo')
- assert not q.is_visible('dialog[open]') and q.evaluate('page')==3 and q.evaluate('s.extra.newsSeen')==8
+ assert not q.is_visible('dialog[open]') and q.evaluate('page')==3 and q.evaluate('s.extra.newsSeen')==q.evaluate('NEWS_VER')
  assert q.locator('table').first.locator('tr').count()==17
  q.reload()
  assert not q.is_visible('dialog[open]'),'novidades apareceu de novo'
