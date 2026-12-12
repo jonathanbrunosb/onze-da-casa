@@ -5,6 +5,7 @@
 // - Comprar: o clube pede um valor, você oferece, ele aceita, contrapropõe ou encerra
 //   a conversa (paciência de 3 propostas). Depois vem o salário com o atleta.
 // - Empréstimo: jovens e reservas de outros clubes até o fim da temporada.
+// - Emprestar: seus atletas por meia temporada ou temporada completa (taxa + salário pago fora).
 // - Vender: propostas recebidas podem ser aceitas, recusadas ou respondidas com um valor maior.
 // - Clubes negociam entre si e com o exterior: as movimentações aparecem no Mercado.
 
@@ -230,4 +231,136 @@ function movesHTML() {
         `<div class="item" style="grid-template-columns:1fr auto"><span><span class="name">${name} · ${role[pos]} ${sk}</span><span class="meta">${from} → ${to} · rodada ${r}</span></span><span class="right">${short(fee)}</span></div>`,
     )
     .join("")}</div></section>`;
+}
+
+// ================= Emprestar atletas do seu elenco =================
+// Meia temporada ou temporada completa. O clube que recebe paga o salário inteiro e uma
+// taxa; o atleta volta na data combinada. Titular no clube de destino evolui mais.
+// e.lent guarda [{ p, to, role, len, back: { y, r } }]; r 999 = fim da temporada y.
+const LEND_END = 999;
+const lendHalf = () => Math.floor(ROUNDS / 2);
+function lendTerm(len) {
+  let r = s.history.length,
+    h = lendHalf();
+  if (r >= ROUNDS) return { y: s.year + 1, r: len === "meia" ? h : LEND_END };
+  let mid = r >= h;
+  if (len === "meia") return mid ? { y: s.year, r: LEND_END } : { y: s.year, r: h };
+  return mid ? { y: s.year + 1, r: h } : { y: s.year, r: LEND_END };
+}
+const lendWhen = (b) => (b.r === LEND_END ? `no fim da temporada ${b.y}` : `na rodada ${b.r} de ${b.y}`);
+const lentOf = (p) => (e.lent || []).find((l) => l.p === p || l.p.id === p?.id);
+const lendFee = (p, len, mult) => roundTo(value(p) * (len === "meia" ? 0.05 : 0.1) * mult);
+
+// Clubes interessados, sorteados uma vez por rodada (reabrir o diálogo não muda a lista).
+function lendSuitors(p) {
+  let key = s.history.length + "-" + s.year;
+  e.suitors ??= {};
+  let c = e.suitors[p.id];
+  if (c && c.r === key) return c.list;
+  let clubs = [];
+  for (let k = 1; k < NT; k++) clubs.push([Math.random(), k]);
+  let n = p.age <= 23 ? 3 : p.age <= 30 ? 2 : 1,
+    list = clubs
+      .sort((a, b) => a[0] - b[0])
+      .slice(0, n)
+      .map(([, k]) => {
+        let starter = p.skill >= e.power[k] - 3;
+        // Clube mais forte paga mais, mas o atleta fica no rodízio.
+        return { k, name: teams[k], role: starter ? "titular" : "rodizio", mult: starter ? 0.8 + Math.random() * 0.3 : 1.2 + Math.random() * 0.4 };
+      });
+  for (let id in e.suitors) if (e.suitors[id].r !== key) delete e.suitors[id];
+  e.suitors[p.id] = { r: key, list };
+  return list;
+}
+function lendDialog(id, len = "meia") {
+  let p = s.squad.find((q) => q.id === id);
+  if (!p) return;
+  modal.className = "";
+  let body;
+  if (p.loan != null) body = `<p class="t-fair">${p.name} já está emprestado pelo ${teams[p.loan]}.</p>`;
+  else if (!windowOpen())
+    body = `<p class="t-fair">Janela fechada. Empréstimos só nas rodadas 1 a 3 e ${lendHalf() + 1} a ${lendHalf() + 2}, ou entre temporadas.</p>`;
+  else if (!minOk(p)) body = `<p class="t-fair">Elenco mínimo: 14 atletas e 2 goleiros. Contrate alguém antes de emprestar.</p>`;
+  else {
+    let term = lendTerm(len),
+      list = lendSuitors(p);
+    body =
+      `<div class="filters" role="group" aria-label="Duração">${[
+        ["meia", "Meia temporada"],
+        ["inteira", "Temporada completa"],
+      ]
+        .map(([k, t]) => `<button class="${len === k ? "on" : ""}" aria-pressed="${len === k}" onclick="lendDialog('${p.id}','${k}')">${t}</button>`)
+        .join("")}</div>` +
+      `<p>Volta ${lendWhen(term)}. Quem recebe paga o salário de ${short(p.wage)}/rodada enquanto ele estiver fora.</p>` +
+      `<div class="list">${list
+        .map(
+          (c) =>
+            `<div class="item" style="grid-template-columns:auto 1fr">${crest(c.k, 34)}<span><span class="name">${c.name} · ${short(lendFee(p, len, c.mult))}</span><span class="meta">${c.role === "titular" ? "Promete jogar como titular: evolui mais" : "Elenco forte: paga mais, mas ele entra no rodízio"}</span><span class="actions" style="margin-top:8px"><button class="primary sm" onclick="lendOut('${p.id}','${len}',${c.k})">Emprestar ao ${c.name}</button></span></span></div>`,
+        )
+        .join("")}</div>`;
+  }
+  modal.innerHTML =
+    `<small>Empréstimo · ${teams[0]}</small><h1>${p.name}</h1><p>${role[p.pos]} · ${p.skill} · ${p.age} anos · contrato de ${p.contract} temporada${p.contract === 1 ? "" : "s"}</p>` +
+    body +
+    `<div class="actions"><button class="ghost" onclick="profile('${p.id}')">Voltar</button></div>`;
+  if (!modal.open) modal.showModal();
+}
+function lendOut(id, len, k) {
+  let p = s.squad.find((q) => q.id === id),
+    c = p && lendSuitors(p).find((x) => x.k === k);
+  if (!p || !c || p.loan != null || !windowOpen() || !minOk(p)) return;
+  let fee = lendFee(p, len, c.mult),
+    back = lendTerm(len);
+  removeFromSquad(p);
+  e.offers = (e.offers || []).filter((o) => o.id !== p.id);
+  delete e.suitors[p.id];
+  p.listed = false;
+  cash("Empréstimo de " + p.name + " ao " + c.name, fee);
+  (e.lent ??= []).push({ p, to: c.name, role: c.role, len, back });
+  news(`${p.name} é emprestado ao ${c.name} e volta ${lendWhen(back)}.`);
+  modal.close();
+  toast(`${p.name} emprestado · +${short(fee)}`);
+  render();
+}
+// Devolve quem já cumpriu o prazo. Chamada a cada rodada e na virada da temporada
+// (depois de s.year++). Retorna os nomes que voltaram.
+function lendTick() {
+  if (!e.lent?.length) return [];
+  let back = [];
+  e.lent = e.lent.filter((l) => {
+    let due = l.back.y < s.year || (l.back.y === s.year && l.back.r !== LEND_END && s.history.length >= l.back.r);
+    if (due) back.push(lendReturn(l));
+    return !due;
+  });
+  return back;
+}
+function lendReturn(l) {
+  let p = l.p,
+    span = l.len === "meia" ? 1 : 2,
+    starter = l.role === "titular",
+    g = 0;
+  // Minutos fora de casa: jovens titulares evoluem; quem fica no rodízio volta frustrado.
+  if (p.age <= 23) g = Math.min(Math.max(0, p.pot - p.skill), (starter ? rnd(1, 2) : rnd(0, 1)) * span);
+  else if (starter && p.age <= 29 && Math.random() < 0.4) g = Math.min(Math.max(0, p.pot - p.skill), 1);
+  p.skill += g;
+  p.pot = Math.max(p.pot, p.skill);
+  p.loanApps = Math.round((starter ? 0.8 : 0.35) * lendHalf() * span * (0.85 + Math.random() * 0.3));
+  if (s.squad.some((q) => q.num === p.num)) p.num = freeNum();
+  Object.assign(p, { energy: 100, listed: false, morale: clamp(starter ? 75 : 55, 0, 100) });
+  s.squad.push(p);
+  let txt = `${p.name} volta do ${l.to} com ${p.loanApps} jogos${g ? ` e evoluiu (+${g})` : ""}`;
+  news(txt + ".");
+  return txt;
+}
+// Na virada de temporada: quem segue emprestado envelhece e gasta um ano de contrato.
+function lendSeason() {
+  for (let l of e.lent || []) {
+    l.p.age++;
+    l.p.contract = Math.max(1, l.p.contract - 1);
+  }
+}
+function lentHTML(title = "Emprestados") {
+  let a = e.lent || [];
+  if (!a.length) return "";
+  return `<h3>${title}</h3><div class="list">${a.map((l) => playerRow(l.p, ` · <span class="chip">Emprestado ao ${l.to}</span> · volta ${lendWhen(l.back)}`)).join("")}</div>`;
 }
