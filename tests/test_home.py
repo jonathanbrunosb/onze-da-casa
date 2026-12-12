@@ -34,7 +34,7 @@ target = real["competition"] + " " + real["label"]
 with sync_playwright() as pw:
     b = pw.chromium.launch(executable_path=os.getenv("CHROME_PATH") or None)
     for width in (320, 430, 1280):
-        ctx = b.new_context(viewport={"width": width, "height": 800})
+        ctx = b.new_context(viewport={"width": width, "height": 800}, service_workers="block")
         ctx.route("**/*", lambda r: r.continue_() if r.request.url.startswith("http://127.0.0.1") else r.abort())
         ctx.add_init_script("localStorage.setItem('onze.inicio.forcar','1')")
         p = ctx.new_page()
@@ -91,6 +91,23 @@ with sync_playwright() as pw:
         p.evaluate("modal.open && modal.close()")
         p.click("#hSettings")
         check(f"{tag} Configurações abre Clube", p.evaluate("TABS[page]") == "Clube")
+
+        # Script do modo mundial antigo no cache do navegador (sem openPublic): Novo jogo ainda abre.
+        old = (ROOT / "src/world/world.js").read_text(encoding="utf-8").replace("{ open, openPublic,", "{ open,")
+        if True:  # noqa
+            p.route("**/src/world/world.js", lambda r: r.fulfill(body=old, content_type="text/javascript"))
+            p.evaluate("localStorage.clear(); localStorage.setItem('onze.inicio.forcar','1')")
+            p.reload()
+            p.wait_for_selector("#home")
+            p.evaluate("modal.open && modal.close()")
+            p.click("#hNew")
+            try:
+                p.wait_for_selector("dialog[open] #wPublic", timeout=5000)
+                ok = True
+            except Exception:
+                ok = False
+            check(f"{tag} Novo jogo funciona com script mundial antigo", ok, p.evaluate("String(typeof ODCWorldUI.openPublic)+' '+modal.open+' '+!!document.getElementById('home')"))
+            p.unroute("**/src/world/world.js")
 
         p.goto(URL + "?desafio=1234")
         p.wait_for_function("typeof s!=='undefined'")

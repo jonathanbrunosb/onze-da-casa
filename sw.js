@@ -2,7 +2,7 @@
 // Rede primeiro (sempre a versão publicada, sem misturar arquivos de versões diferentes);
 // cache só quando não há conexão.
 // O ranking online (Supabase) nunca passa pelo cache.
-const CACHE = "onze-v6";
+const CACHE = "onze-v7";
 const SHELL = [
   "./",
   "index.html",
@@ -49,8 +49,10 @@ self.addEventListener("fetch", (ev) => {
   // Rede primeiro para tudo: a página e os scripts sempre vêm da mesma versão publicada.
   // Sem internet, usa a última cópia guardada.
   const key = req.mode === "navigate" ? "index.html" : req;
+  // cache "no-cache": confere com o servidor (ETag) em vez de usar a cópia do cache HTTP do
+  // navegador, que no GitHub Pages vale 10 minutos e misturava index.html novo com scripts velhos.
   ev.respondWith(
-    fetch(req)
+    fetch(req, { cache: "no-cache" })
       .then((res) => {
         if (res.ok) {
           const copy = res.clone();
