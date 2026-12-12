@@ -1,0 +1,55 @@
+// Service worker do Onze da Casa: o jogo abre sem internet depois da primeira visita.
+// Rede primeiro (sempre a versão publicada, sem misturar arquivos de versões diferentes);
+// cache só quando não há conexão.
+// O ranking online (Supabase) nunca passa pelo cache.
+const CACHE = "onze-v1";
+const SHELL = [
+  "./",
+  "index.html",
+  "manifest.webmanifest",
+  "src/central.css",
+  "src/central.js",
+  "src/sfx.js",
+  "src/motion.js",
+  "src/market.js",
+  "src/sim.js",
+  "src/comps.js",
+  "src/online.js",
+  "src/pwa.js",
+  "src/world/engine.js",
+  "src/world/kits.js",
+  "src/world/world.js",
+  "public/icons/icon-192.png",
+  "public/icons/icon-512.png",
+];
+
+self.addEventListener("install", (ev) => {
+  ev.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+});
+self.addEventListener("activate", (ev) => {
+  ev.waitUntil(
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim()),
+  );
+});
+self.addEventListener("fetch", (ev) => {
+  const req = ev.request,
+    url = new URL(req.url);
+  if (req.method !== "GET" || url.origin !== self.location.origin) return;
+  // Rede primeiro para tudo: a página e os scripts sempre vêm da mesma versão publicada.
+  // Sem internet, usa a última cópia guardada.
+  const key = req.mode === "navigate" ? "index.html" : req;
+  ev.respondWith(
+    fetch(req)
+      .then((res) => {
+        if (res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put(key, copy));
+        }
+        return res;
+      })
+      .catch(() => caches.match(key).then((hit) => hit || caches.match(req, { ignoreSearch: true }))),
+  );
+});
