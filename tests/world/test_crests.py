@@ -107,6 +107,23 @@ with sync_playwright() as pw:
     p.wait_for_function("[...document.querySelectorAll('img.crest[src*=\"world/crests/\"]')].every(i=>i.complete)")
     broken = p.evaluate("[...document.querySelectorAll('img.crest[src*=\"world/crests/\"]')].filter(i=>!i.naturalWidth).map(i=>i.src)")
     check("escudos carregam", not broken, broken[:3])
+    # Celular (iPhone 430 px): escudo acima do nome no confronto e com respiro nas tabelas.
+    p.set_viewport_size({"width": 430, "height": 932})
+    p.evaluate("resumeOpen=false;page=0;render()")
+    p.wait_for_function("[...document.querySelectorAll('.vs img.crest')].every(i=>i.complete)")
+    GEO = """(sel)=>[...document.querySelectorAll(sel)].map(el=>{
+      let c=el.querySelector('.crest').getBoundingClientRect(), out=[];
+      let w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);
+      while(w.nextNode()){ if(!w.currentNode.textContent.trim()) continue; let r=document.createRange(); r.selectNodeContents(w.currentNode);
+        for(let q of r.getClientRects()) out.push([q.left,q.top,q.right,q.bottom]); }
+      return {c:[c.left,c.top,c.right,c.bottom], t:out}; })"""
+    vs = p.evaluate(GEO, ".vs > div")
+    check("celular: escudo acima do nome no confronto", len(vs) == 2 and all(all(r[1] >= x["c"][3] - 1 for r in x["t"]) for x in vs), vs)
+    p.evaluate("page=3;render()")
+    rows = p.evaluate(GEO, "td:has(> .crest)")
+    check("celular: nome não encosta no escudo na tabela", rows and all(all(r[0] >= x["c"][2] + 4 or r[3] <= x["c"][1] or r[1] >= x["c"][3] for r in x["t"]) for x in rows), rows[:2])
+    cal = p.evaluate(GEO, ".cal > .h")
+    check("celular: escudo na mesma linha do nome no calendário", cal and all(any(abs((r[1] + r[3]) / 2 - (x["c"][1] + x["c"][3]) / 2) < 14 for r in x["t"]) for x in cal), cal[:2])
     fallback = p.evaluate("ODCKits.crestSVG({id:'semescudo',name:'Clube Sem Escudo'},30)")
     check("sem escudo oficial, vale o gerado", fallback.startswith("<svg") and "Escudo gerado" in fallback)
     check("sem erros de página", not errors, errors)
