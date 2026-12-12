@@ -1222,6 +1222,12 @@
     <nav id="nav" aria-label="Seções"></nav>
     <span class="cash"><small id="year"></small><b id="cashTop"></b></span>
   </header>
+  <link rel="stylesheet" href="src/central.css">
+  <div id="central" aria-label="Atalhos do técnico" role="group">
+    <button id="daily"><b>Desafio do dia</b><span>Partida rápida</span></button>
+    <button id="atlas"><b>Mundo</b><span>Ligas e dados</span></button>
+    <button id="brief"><b>Vestiário</b><span>Pré-jogo</span></button>
+  </div>
   <main id="app"></main>
   <dialog id="modal"></dialog>
   <div id="toast" role="status" aria-live="polite"></div>
@@ -2257,7 +2263,7 @@
     }
     function welcome() {
       if (e.coach || e.namedSkip) return "";
-      return `<section class="fixture" style="text-align:left"><small>Nova carreira</small><h1>Como a torcida vai te chamar?</h1><p>Seu nome aparece nas notícias, na diretoria e no card de compartilhamento.</p><input id="coachNew" maxlength="24" autocomplete="name" aria-label="Nome do técnico" placeholder="Ex.: Professor Jonas" onkeydown="event.key==='Enter'&&setCoach('coachNew')"><div class="actions"><button class="primary" onclick="setCoach('coachNew')">Assumir o ${teams[0]}</button><button class="ghost" onclick="e.namedSkip=1;render()">Depois</button>${modeButtons()}</div></section>`;
+      return `<section class="fixture welcome" style="text-align:left"><small>Nova carreira · Técnico</small><h1>Como vão te chamar?</h1><input id="coachNew" maxlength="24" autocomplete="name" aria-label="Nome do técnico" placeholder="Ex.: Professor Jonas" onkeydown="event.key==='Enter'&&setCoach('coachNew')"><div class="actions"><button class="primary" onclick="setCoach('coachNew')">Assumir o ${teams[0]}</button><button class="ghost" onclick="e.namedSkip=1;render()">Depois</button></div>${hasWorldSave() && !s.world ? `<button class="ghost" onclick="switchMode('mundo')">Continuar carreira mundial</button>` : ""}</section>`;
     }
     function editCoach() {
       modal.className = "";
@@ -3058,9 +3064,14 @@
       toast.t = setTimeout(() => t.classList.remove("show"), 2200);
     }
     const link = (code) => location.href.split(/[?#]/)[0] + (code ? "?desafio=" + code : "");
+    // Convites só aceitam os códigos numéricos do jogo.
+    function inviteCode() {
+      const code = new URLSearchParams(location.search).get("desafio") || "";
+      return /^[0-9]{1,8}$/.test(code) ? code : "";
+    }
     function community() {
       return `<div class="two"><div class="stack"><section><h2>Duelo de técnicos</h2><p>Dois técnicos no mesmo aparelho. Cada um controla a postura de um time durante o amistoso.</p><div class="actions"><button class="primary" onclick="play(true,'local')">Duelo de técnicos</button></div></section>
-<section><h2>Desafio por código</h2><p>Envie o link a um amigo. Os dois enfrentam a mesma sequência de lances com times padronizados. Comparem os placares.</p><input id="seed" maxlength="8" inputmode="numeric" aria-label="Código do desafio" value="${new URLSearchParams(location.search).get("desafio") || new Date().toISOString().slice(0, 10).replaceAll("-", "")}"><div class="actions"><button onclick="challenge()">Jogar desafio</button><button onclick="share('Desafio Onze da Casa • código '+$('seed').value+' • '+link($('seed').value))">Compartilhar link</button></div></section></div>
+<section id="invitation"><h2>${inviteCode() ? "Você recebeu um desafio" : "Desafio por código"}</h2><p>Envie o link a um amigo. Os dois enfrentam a mesma sequência de lances com times padronizados. Comparem os placares.</p><input id="seed" maxlength="8" inputmode="numeric" aria-label="Código do desafio" value="${inviteCode() || new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Maceio"}).format(new Date()).replaceAll("-", "")}"><div class="actions"><button class="primary" onclick="challenge()">Jogar desafio</button><button onclick="share('Desafio Onze da Casa • código '+$('seed').value+' • '+link($('seed').value))">Compartilhar link</button></div></section></div>
 ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Compartilhe esta lista com outros técnicos ou cole a deles aqui.</p><textarea id="clubs" rows="16" aria-label="Nomes dos clubes">${teams.join("\n")}</textarea><div class="actions"><button onclick="renameTeams()">Aplicar nomes</button><button onclick="share($('clubs').value)">Compartilhar lista</button></div><p id="hint"></p></section>${packSection()}`}</div>`;
     }
     function packSection() {
@@ -3787,10 +3798,12 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
     render();
     if (hadSave && (e.newsSeen ?? 0) < NEWS_VER) whatsNew();
     if (worldNote) toast(worldNote);
-    if (new URLSearchParams(location.search).get("desafio")) {
+    if (inviteCode()) {
       page = 5;
       render();
+      $("invitation")?.scrollIntoView({block:"center"});
     }
   </script>
   <script src="src/world/world.js"></script>
+  <script src="src/central.js"></script>
 </html>

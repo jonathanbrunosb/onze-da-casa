@@ -239,13 +239,19 @@
     };
     el("wCredits").onclick = credits;
   }
+  function installedEditions(src) {
+    return (src.index.editions || []).filter(x => src.kind !== "local" ||
+      !["real","complementos"].includes(x.situation) || Object.hasOwn(src.index.packs, String(x.season).replace("/","-")));
+  }
   function useSource(src) {
     ui.src = src;
-    let eds = src.index.editions || [];
+    ui.confed = "";
+    ui.sit = "play";
+    let eds = installedEditions(src);
     let play = eds.filter((x) => x.situation === "real" || x.situation === "complementos");
     let seasons = [...new Set(eds.map((x) => x.season))].sort().reverse();
     // Temporada padrão: a mais recente com edição de dados reais.
-    ui.season = (play.filter((x) => x.situation === "real").sort((a, b) => b.startYear - a.startYear)[0] || play[0] || eds[0] || {}).season || seasons[0] || "";
+    ui.season = (play.filter((x) => x.situation === "real").sort((a, b) => b.startYear - a.startYear)[0] || play.sort((a,b) => b.startYear-a.startYear)[0] || eds[0] || {}).season || seasons[0] || "";
     ui.q = "";
     ui.limit = 60;
     catalog();
@@ -253,7 +259,7 @@
   // ---------- catálogo ----------
   function catalog() {
     let src = ui.src,
-      eds = src.index.editions || [];
+      eds = installedEditions(src);
     let seasons = [...new Set(eds.map((x) => x.season))].sort().reverse(),
       confeds = [...new Set(eds.map((x) => x.confed))].sort();
     let q = fold(ui.q).trim(),
@@ -264,11 +270,15 @@
           (ui.sit === "all" || (ui.sit === "play" ? x.situation === "real" || x.situation === "complementos" : x.situation === ui.sit)) &&
           (!q || hit(fold([x.name, x.countryName, x.country, x.competition, x.label].join(" ")), q)),
       );
-    list.sort((a, b) => fold(a.countryName).localeCompare(fold(b.countryName)) || a.level - b.level || fold(a.name).localeCompare(fold(b.name)));
+    list.sort((a, b) => b.startYear - a.startYear || fold(a.countryName).localeCompare(fold(b.countryName)) || a.level - b.level || fold(a.name).localeCompare(fold(b.name)));
     let tot = { real: 0, complementos: 0, consulta: 0, bloqueada: 0 };
     eds.filter((x) => !ui.season || x.season === ui.season).forEach((x) => tot[x.situation]++);
     show(
       `<div class="row"><small>Nova carreira mundial · ${src.kind === "demo" ? "demonstração fictícia" : "base local " + esc(src.manifest.dataVersion)}</small><button class="sm ghost" id="wBack">Trocar base</button></div><h1>Escolha a competição</h1>` +
+        `<div class="actions quickLeagues">
+          ${eds.some(x=>x.country==="BRA") ? '<button id="wBrazil">Brasil</button>' : ""}
+          ${eds.some(x=>x.situation==="real") ? '<button id="wReal">Elencos reais</button>' : ""}
+          <button id="wClear" class="ghost">Todas as temporadas</button></div>` +
         `<div class="wfilters"><input id="wQ" type="search" placeholder="Buscar país ou competição (sem acento também)" aria-label="Buscar país ou competição" value="${esc(ui.q)}">` +
         `<label class="tfield"><span>Temporada</span><select id="wSeason" aria-label="Temporada"><option value="">Todas</option>${seasons.map((x) => `<option ${x === ui.season ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label>` +
         `<label class="tfield"><span>Confederação</span><select id="wConfed" aria-label="Confederação"><option value="">Todas</option>${confeds.map((x) => `<option ${x === ui.confed ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label>` +
@@ -286,6 +296,14 @@
         `<div class="actions"><button class="ghost" onclick="modal.close()">Fechar</button></div>`,
     );
     el("wBack").onclick = () => home();
+    const quick = (q, sit) => {
+      Object.assign(ui, { q, sit, confed:"", season:"", limit:60 });
+      catalog();
+      el("wList").scrollTop = 0;
+    };
+    if (el("wBrazil")) el("wBrazil").onclick = () => quick("BRA-", "play");
+    if (el("wReal")) el("wReal").onclick = () => quick("", "real");
+    el("wClear").onclick = () => quick("", "play");
     let qi = el("wQ");
     qi.oninput = () => {
       ui.q = qi.value;
