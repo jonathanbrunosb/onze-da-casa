@@ -161,6 +161,7 @@
     get("controls")?.before(note);
     try {
       const v = await call("submit", { token: who.token, code, line: res.line });
+      window.ODCCareer?.unlock("online");
       note.textContent = `Placar conferido pelo servidor: ${v.gf} × ${v.ga} · ${v.pos}º de ${v.total} no ${pretty(code)}.`;
       const b = document.createElement("button");
       b.textContent = "Ver ranking";
