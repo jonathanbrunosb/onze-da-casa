@@ -34,4 +34,5 @@ jobs:
       - run: python tests/test_pwa.py
       - run: python tests/test_career.py
       - run: python tests/test_press.py
+      - run: python tests/test_sync.py
       - run: git diff --exit-code public/world/demo-pack.js
