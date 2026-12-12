@@ -1306,6 +1306,10 @@
       p.contract ??= 1 + ((h >> 7) % 3);
       p.goals ??= 0;
       p.apps ??= 0;
+      // v5: rodadas fora por lesão, jogos de suspensão e amarelos na temporada.
+      p.inj ??= 0;
+      p.ban ??= 0;
+      p.yel ??= 0;
       p.foot ??= ["D", "D", "D", "D", "D", "D", "D", "E", "E", "A"][(h >>> 5) % 10];
       p.att ??= BIAS[p.pos].map((b, k) => b + ((h >> (k * 4 + 9)) % 9) - 4);
       return p;
@@ -1333,7 +1337,7 @@
     // ================= Save =================
     // Versão do formato do save. Ao mudar a estrutura de s, incremente e
     // acrescente um passo em migrate().
-    const SAVE_VERSION = 4,
+    const SAVE_VERSION = 5,
       SAVE_KEY = "onzeCasa1";
     let saveBlocked = "",
       hadSave = false,
@@ -1349,6 +1353,7 @@
         cup: [0, 3, 2, 5, 1, 6, 4, 7],
         rounds: [],
         titles: 0,
+        seasons: [],
       };
     }
     function baseTac(mood = 1) {
@@ -1432,6 +1437,12 @@
         delete data.mood;
         [...data.squad, ...(data.market || []), ...(data.extra?.kids || [])].forEach(enrich);
         data.version = 4;
+      }
+      if (data.version === 4) {
+        // v5: lesões, suspensões, amarelos acumulados e histórico de temporadas.
+        [...data.squad, ...(data.market || []), ...(data.extra?.kids || [])].forEach(enrich);
+        data.extra.seasons ??= [];
+        data.version = 5;
       }
       return data;
     }
@@ -1540,6 +1551,10 @@
       Math.round(p.skill * (0.76 + 0.0024 * p.energy) + (p.morale - 60) / 10) -
       (r === p.pos ? 0 : (r === "G") !== (p.pos === "G") ? 40 : 12);
     const effective = (p, i) => at(p, positions()[i][2]);
+    // Fora do próximo jogo: lesionado ou suspenso.
+    const out = (p) => p.inj > 0 || p.ban > 0;
+    const outText = (p) => (p.inj > 0 ? `Lesionado · ${p.inj} rodada${p.inj > 1 ? "s" : ""}` : p.ban > 0 ? `Suspenso · ${p.ban} jogo${p.ban > 1 ? "s" : ""}` : "");
+    const outChip = (p) => (out(p) ? ` <span class="chip bad">${p.inj > 0 ? "🩹 " : "🟥 "}${outText(p)}</span>` : "");
     const teamStrength = () =>
       Math.round(s.squad.slice(0, 11).reduce((t, p, j) => t + effective(p, j), 0) / 11);
     // Melhor onze por posição: preenche o gol, depois cada vaga com o melhor disponível.
@@ -1551,7 +1566,7 @@
         let best = -1,
           bv = -1e9;
         pool.forEach((p, j) => {
-          let v = p && at(p, pos[i][2]) - (rotate && p.energy < 80 ? 8 : 0);
+          let v = p && at(p, pos[i][2]) - (rotate && p.energy < 80 ? 8 : 0) - (out(p) ? 500 : 0);
           if (p && v > bv) {
             bv = v;
             best = j;
@@ -1562,6 +1577,29 @@
       }
       s.squad = xi.concat(pool.filter(Boolean));
       sel = -1;
+    }
+    // Assistente do banco: antes do jogo, titular lesionado ou suspenso dá lugar
+    // ao melhor reserva disponível para a mesma função.
+    function cover() {
+      let pos = positions(),
+        lines = [];
+      for (let i = 0; i < 11; i++) {
+        let p = s.squad[i];
+        if (!out(p)) continue;
+        let best = -1,
+          bv = -1e9;
+        for (let j = 11; j < s.squad.length; j++) {
+          let q = s.squad[j];
+          if (out(q) || (i === 0) !== (q.pos === "G")) continue;
+          let v = at(q, pos[i][2]);
+          if (v > bv) [bv, best] = [v, j];
+        }
+        if (best < 0) continue;
+        let q = s.squad[best];
+        [s.squad[i], s.squad[best]] = [q, p];
+        lines.push(`${q.name} no lugar de ${p.name} (${p.inj > 0 ? "lesionado" : "suspenso"})`);
+      }
+      return lines;
     }
     function shirt(fill, num) {
       return `<svg viewBox="0 0 60 54" aria-hidden="true"><path fill="${fill}" stroke="#132938" stroke-width="2" d="M20 2Q30 11 40 2L52 7 59 20 49 26 45 20V51H15V20L11 26 1 20 8 7Z"/><path fill="#123049" d="M18 3Q30 18 42 3L40 2Q30 9 20 2ZM3 16L14 22 11 26 1 20ZM57 16L46 22 49 26 59 20ZM15 46H45V51H15Z"/><text x="30" y="36" text-anchor="middle" font-weight="900" font-size="21" fill="#0e263c">${num}</text></svg>`;
@@ -1605,7 +1643,7 @@
           positions().map(([x, y, r], i) => {
             let p = s.squad[i],
               v = effective(p, i);
-            return `<button class="player ${r !== p.pos ? "off" : ""} ${sel === i ? "sel" : ""}" style="left:${x}%;top:${y}%" onclick="pick(${i})" aria-label="${p.name}, ${role[p.pos]} jogando como ${role[r]}, força ${v}">${shirt(i ? kitColor() : "#ffce56", p.num)}<span class="tag">${i === roleIdx("cap") ? '<i class="badge">C</i>' : ""}${i === roleIdx("fk") ? '<i class="badge fk">F</i>' : ""}${p.name}<b class="t-${r !== p.pos ? "bad" : tone(v)}">${v}</b></span><span class="en">${meter(p.energy)}<small>${p.energy}%</small></span></button>`;
+            return `<button class="player ${r !== p.pos ? "off" : ""} ${sel === i ? "sel" : ""}" style="left:${x}%;top:${y}%" onclick="pick(${i})" aria-label="${p.name}, ${role[p.pos]} jogando como ${role[r]}, força ${v}">${shirt(i ? kitColor() : "#ffce56", p.num)}<span class="tag">${i === roleIdx("cap") ? '<i class="badge">C</i>' : ""}${i === roleIdx("fk") ? '<i class="badge fk">F</i>' : ""}${out(p) ? (p.inj > 0 ? "🩹" : "🟥") : ""}${p.name}<b class="t-${r !== p.pos ? "bad" : tone(v)}">${v}</b></span><span class="en">${meter(p.energy)}<small>${p.energy}%</small></span></button>`;
           }),
         ) +
         "</div>"
@@ -1613,7 +1651,7 @@
     }
     function benchCard(p, j) {
       let r = sel >= 0 && sel < 11 ? positions()[sel][2] : null;
-      return `<button class="item ${sel === j ? "sel" : ""}" onclick="pick(${j})">${posTag(p.pos)}<span><span class="name">${p.name}</span><span class="meta">${p.energy}% energia</span></span>${r ? `<span class="right">entra com${ovr(at(p, r))}</span>` : ovr(p.skill)}</button>`;
+      return `<button class="item ${sel === j ? "sel" : ""}" onclick="pick(${j})">${posTag(p.pos)}<span><span class="name">${p.name}</span><span class="meta">${out(p) ? outText(p) : p.energy + "% energia"}</span></span>${r ? `<span class="right">entra com${ovr(at(p, r))}</span>` : ovr(p.skill)}</button>`;
     }
     function pick(i) {
       if (sel === -1) sel = i;
@@ -1698,9 +1736,10 @@
         w = clamp(Math.round(38 + (me - opp) * 3.2), 8, 80),
         l = clamp(Math.round(34 - (me - opp) * 3.2), 8, 80),
         d = Math.max(10, 100 - w - l);
-      let tired = s.squad.slice(0, 11).filter((p) => p.energy < 75).length,
+      let missing = s.squad.filter(out),
+        tired = s.squad.slice(0, 11).filter((p) => p.energy < 75).length,
         ending = r >= 9 ? s.squad.filter((p) => p.contract <= 1).length : 0;
-      return `<section class="fixture"><div class="row"><small>Próxima partida</small><small>Rodada ${r + 1} / 14</small></div><div class="vs">${team(a)}<strong>×</strong>${team(b)}</div><small>${a ? "Fora de casa · " + ARENAS0[e.perm[a]] : ARENAS0[e.perm[0]] + " · " + CITIES0[e.perm[0]]} · 16h00</small><div class="odds" title="Chances estimadas"><i style="width:${w}%;background:var(--good)"></i><i style="width:${d}%;background:var(--fair)"></i><i style="width:${100 - w - d}%;background:var(--bad)"></i></div><div class="row"><small class="t-good">Vitória ${w}%</small><small>Empate ${d}%</small><small class="t-bad">Derrota ${100 - w - d}%</small></div>${tired ? `<p class="hint" style="margin-top:12px"><span>${tired} titular${tired > 1 ? "es" : ""} cansado${tired > 1 ? "s" : ""}.</span><button class="sm" onclick="autoPick();toast('Melhor time escalado');render()">Escalar melhores</button></p>` : ""}${ending ? `<p class="hint" style="margin-top:12px"><span>${ending} contrato${ending > 1 ? "s acabam" : " acaba"} no fim da temporada.</span><button class="sm" onclick="page=1;sortBy='pos';render()">Ver elenco</button></p>` : ""}<div class="kits"><small>Uniforme</small>${join([colors[0], "#eef2f6"].map((c, k) => `<button class="kit ${s.tac.kit === k ? "on" : ""}" aria-pressed="${s.tac.kit === k}" onclick="s.tac.kit=${k};render()">${shirt(c, "").replace("<svg", '<svg width="34"')}${k ? "Reserva" : "Titular"}</button>`))}</div><div class="cta"><button class="primary" onclick="play(true)">Assistir em 2D</button><button onclick="play(false)">Jogar por lances</button></div></section>`;
+      return `<section class="fixture"><div class="row"><small>Próxima partida</small><small>Rodada ${r + 1} / 14</small></div><div class="vs">${team(a)}<strong>×</strong>${team(b)}</div><small>${a ? "Fora de casa · " + ARENAS0[e.perm[a]] : ARENAS0[e.perm[0]] + " · " + CITIES0[e.perm[0]]} · 16h00</small><div class="odds" title="Chances estimadas"><i style="width:${w}%;background:var(--good)"></i><i style="width:${d}%;background:var(--fair)"></i><i style="width:${100 - w - d}%;background:var(--bad)"></i></div><div class="row"><small class="t-good">Vitória ${w}%</small><small>Empate ${d}%</small><small class="t-bad">Derrota ${100 - w - d}%</small></div>${tired ? `<p class="hint" style="margin-top:12px"><span>${tired} titular${tired > 1 ? "es" : ""} cansado${tired > 1 ? "s" : ""}.</span><button class="sm" onclick="autoPick();toast('Melhor time escalado');render()">Escalar melhores</button></p>` : ""}${ending ? `<p class="hint" style="margin-top:12px"><span>${ending} contrato${ending > 1 ? "s acabam" : " acaba"} no fim da temporada.</span><button class="sm" onclick="page=1;sortBy='pos';render()">Ver elenco</button></p>` : ""}${missing.length ? `<p class="hint" style="margin-top:12px"><span>Desfalques: ${missing.map((p) => `${p.name} (${p.inj > 0 ? "lesão" : "suspensão"})`).join(", ")}. O assistente escala o substituto.</span></p>` : ""}<div class="kits"><small>Uniforme</small>${join([colors[0], "#eef2f6"].map((c, k) => `<button class="kit ${s.tac.kit === k ? "on" : ""}" aria-pressed="${s.tac.kit === k}" onclick="s.tac.kit=${k};render()">${shirt(c, "").replace("<svg", '<svg width="34"')}${k ? "Reserva" : "Titular"}</button>`))}</div><div class="cta"><button class="primary" onclick="play(true)">Assistir em 2D</button><button onclick="play(false)">Jogar por lances</button></div></section>`;
     }
 
     // ================= Telas =================
@@ -1885,6 +1924,8 @@
               ? a.age - b.age
               : sortBy === "val"
                 ? value(a) - value(b)
+                : sortBy === "gol"
+                  ? b.goals - a.goals || b.apps - a.apps
                 : o[a.pos] - o[b.pos] || b.skill - a.skill,
         );
     }
@@ -1894,7 +1935,7 @@
           ([k, n]) => `<button class="${filt === k ? "on" : ""}" onclick="filt='${k}';render()">${n}</button>`,
         ),
       )}<select aria-label="Ordenar" onchange="sortBy=this.value;render()" style="min-height:34px;margin-left:auto">${join(
-        [["pos", "Posição"], ["ovr", "Força"], ["age", "Idade"], ["val", "Valor"]].map(
+        [["pos", "Posição"], ["ovr", "Força"], ["age", "Idade"], ["val", "Valor"], ["gol", "Gols"]].map(
           ([k, n]) => `<option value="${k}" ${sortBy === k ? "selected" : ""}>${n}</option>`,
         ),
       )}</select></div>`;
@@ -1902,13 +1943,13 @@
     function playerRow(p, extra = "") {
       let i = s.squad.indexOf(p),
         t = traits(p);
-      return `<button class="item" onclick="profile('${p.id}')">${posTag(p.pos)}<span><span class="name">${p.name}</span><span class="meta">${p.age} anos · Pé ${p.foot}${i >= 0 ? ` · ${i < 11 ? "Titular" : "Reserva"} · ${p.goals} gol${p.goals === 1 ? "" : "s"}` : ""}${join(t.map((x) => ` <span class="chip trait">${x}</span>`))}${i >= 0 && p.contract <= 1 ? ' <span class="chip warn">Último ano</span>' : ""}${p.listed ? ' <span class="chip">À venda</span>' : ""}${extra}</span></span><span class="right">${ovr(p.skill)}${i >= 0 ? `<span class="en">${meter(p.energy)}<small>${p.energy}%</small></span>` : `<span>POT ${potRange(p)}</span>`}</span></button>`;
+      return `<button class="item" onclick="profile('${p.id}')">${posTag(p.pos)}<span><span class="name">${p.name}</span><span class="meta">${p.age} anos · Pé ${p.foot}${i >= 0 ? ` · ${i < 11 ? "Titular" : "Reserva"} · ${p.goals} gol${p.goals === 1 ? "" : "s"}` : ""}${join(t.map((x) => ` <span class="chip trait">${x}</span>`))}${i >= 0 && p.contract <= 1 ? ' <span class="chip warn">Último ano</span>' : ""}${p.listed ? ' <span class="chip">À venda</span>' : ""}${i >= 0 ? outChip(p) : ""}${extra}</span></span><span class="right">${ovr(p.skill)}${i >= 0 ? `<span class="en">${meter(p.energy)}<small>${p.energy}%</small></span>` : `<span>POT ${potRange(p)}</span>`}</span></button>`;
     }
     const potRange = (p) => `${Math.max(p.skill, p.pot - 3)}–${Math.min(95, p.pot + 3)}`;
     function pageSquad() {
       let a = s.squad,
         wage = a.reduce((t, p) => t + p.wage, 0);
-      return `<div class="two"><section><div class="row"><h2>Elenco</h2><small>${a.length}/22 atletas</small></div><div class="kpis" style="margin-top:12px"><div class="kpi"><small>Força XI</small><b>${teamStrength()}</b></div><div class="kpi"><small>Idade média</small><b>${(a.reduce((t, p) => t + p.age, 0) / a.length).toFixed(1)}</b></div><div class="kpi"><small>Folha/rodada</small><b>${short(wage)}</b></div></div>${filters()}<div class="list">${join(sortList(a.slice()).map((p) => playerRow(p))) || '<p class="empty">Ninguém nesta posição.</p>'}</div></section><div class="stack"><section><h2>Como funciona</h2><p>Atletas até 23 anos evoluem durante a temporada rumo ao potencial (POT); o CT acelera. Depois dos 30, perdem força a cada virada de ano e podem se aposentar a partir dos 34.</p><p>Contratos acabam na virada de temporada. Renove quem você quer manter: quem chega a zero sai de graça.</p><p>Moral sobe com vitórias e minutos em campo. Cada 10 pontos acima ou abaixo de 60 valem ±1 de força.</p></section></div></div>`;
+      return `<div class="two"><section><div class="row"><h2>Elenco</h2><small>${a.length}/22 atletas</small></div><div class="kpis" style="margin-top:12px"><div class="kpi"><small>Força XI</small><b>${teamStrength()}</b></div><div class="kpi"><small>Idade média</small><b>${(a.reduce((t, p) => t + p.age, 0) / a.length).toFixed(1)}</b></div><div class="kpi"><small>Folha/rodada</small><b>${short(wage)}</b></div></div>${filters()}<div class="list">${join(sortList(a.slice()).map((p) => playerRow(p))) || '<p class="empty">Ninguém nesta posição.</p>'}</div></section><div class="stack"><section><h2>Como funciona</h2><p>Atletas até 23 anos evoluem durante a temporada rumo ao potencial (POT); o CT acelera. Depois dos 30, perdem força a cada virada de ano e podem se aposentar a partir dos 34.</p><p>Contratos acabam na virada de temporada. Renove quem você quer manter: quem chega a zero sai de graça.</p><p>Moral sobe com vitórias e minutos em campo. Cada 10 pontos acima ou abaixo de 60 valem ±1 de força.</p><p>Lesões tiram o atleta por 1 a 4 rodadas; o CT acelera a volta. Vermelho suspende por 1 jogo (2 se for direto) e cada 3 amarelos na temporada geram 1 jogo de suspensão. Antes de cada partida o assistente troca titulares indisponíveis pelo melhor reserva.</p></section></div></div>`;
     }
     function findPlayer(id) {
       return s.squad.find((p) => p.id === id) || s.market.find((p) => p.id === id);
@@ -1923,7 +1964,7 @@
       modal.innerHTML =
         `<div class="profile-head">${shirt(p.pos === "G" ? "#ffce56" : mine ? colors[0] : p.club >= 0 ? colors[p.club] : "#8796a8", p.num ?? "–").replace("<svg", '<svg width="56"')}<div><small>${club}</small><h1>${p.name}</h1><div class="gap" style="margin-top:6px">${posTag(p.pos)}<span class="chip">${p.age} anos</span><span class="chip">Pé ${FEET[p.foot]}</span>${join(t.map((x) => `<span class="chip trait">${x}</span>`))}</div></div><div class="big-ovr t-${tone(p.skill)}">${p.skill}<small>POT ${mine ? p.pot : potRange(p)}</small></div></div>` +
         `<div class="attrs">${join(labels.map((n, k) => `<div class="attr"><span>${n}</span>${meter(attrVal(p, k), tone(attrVal(p, k)) === "low" ? "low" : tone(attrVal(p, k)))}<b class="t-${tone(attrVal(p, k))}">${attrVal(p, k)}</b></div>`))}</div>` +
-        `<div class="facts"><div><small>Valor de mercado</small>${short(value(p))}</div><div><small>Salário</small>${short(p.wage)}/rodada</div><div><small>Contrato</small>${p.contract} temporada${p.contract === 1 ? "" : "s"}</div>${mine ? `<div><small>Moral</small>${moraleWord(p.morale)} · ${p.morale}</div><div><small>Energia</small>${p.energy}%</div><div><small>Na temporada</small>${p.apps} jogos · ${p.goals} gols</div>` : `<div><small>Pedida</small>${p.club < 0 ? "Luvas " + short(signFee(p)) : short(value(p))}</div>`}</div>` +
+        `<div class="facts"><div><small>Valor de mercado</small>${short(value(p))}</div><div><small>Salário</small>${short(p.wage)}/rodada</div><div><small>Contrato</small>${p.contract} temporada${p.contract === 1 ? "" : "s"}</div>${mine ? `<div><small>Moral</small>${moraleWord(p.morale)} · ${p.morale}</div><div><small>Energia</small>${p.energy}%</div><div><small>Na temporada</small>${p.apps} jogos · ${p.goals} gols · ${p.yel} 🟨</div>${out(p) ? `<div><small>Disponibilidade</small><span class="t-bad">${outText(p)}</span></div>` : ""}` : `<div><small>Pedida</small>${p.club < 0 ? "Luvas " + short(signFee(p)) : short(value(p))}</div>`}</div>` +
         `<div class="actions">${mine ? myActions(p) : marketActions(p)}</div><div class="actions"><button class="ghost" onclick="modal.close()">Fechar</button></div>`;
       if (!modal.open) modal.showModal();
     }
@@ -2153,7 +2194,16 @@
           return `<div class="cal ${k === r ? "now" : ""}"><small>${k + 1}ª</small><span class="h">${teams[a]} ${crest(a, 18)}</span><b class="lime">${x ?? ""} × ${y ?? ""}</b><span>${crest(b, 18)} ${teams[b]}</span>${res ? `<span class="res ${res}">${res}</span>` : "<span></span>"}</div>`;
         }),
       );
-      return `<div class="two"><div class="stack">${table(true)}<section><h2>Calendário</h2>${cal}</section></div><div class="stack">${cupPanel()}<section><small>Galeria do técnico</small><h1>${e.titles} título${e.titles === 1 ? "" : "s"}</h1><p>Conclua a copa e a liga para virar a temporada.</p></section></div></div>`;
+      return `<div class="two"><div class="stack">${table(true)}<section><h2>Calendário</h2>${cal}</section></div><div class="stack">${cupPanel()}${scorers()}<section><small>Galeria do técnico</small><h1>${e.titles} título${e.titles === 1 ? "" : "s"}</h1><p>Conclua a copa e a liga para virar a temporada.</p>${seasonsTable()}</section></div></div>`;
+    }
+    function scorers() {
+      let a = s.squad.filter((p) => p.goals || p.yel || out(p)).sort((x, y) => y.goals - x.goals || y.apps - x.apps).slice(0, 6);
+      return `<section><h2>Artilharia do ${teams[0]}</h2>${a.length ? `<table><tr><th>Atleta</th><th>J</th><th>Gols</th><th>🟨</th><th></th></tr>${join(a.map((p) => `<tr><td>${p.name}</td><td>${p.apps}</td><td><b>${p.goals}</b></td><td>${p.yel}</td><td>${out(p) ? (p.inj > 0 ? "🩹 " + p.inj : "🟥 " + p.ban) : ""}</td></tr>`))}</table>` : '<p class="empty">Ninguém marcou ainda nesta temporada.</p>'}</section>`;
+    }
+    function seasonsTable() {
+      let a = e.seasons || [];
+      if (!a.length) return '<p class="empty">O histórico de temporadas começa na primeira virada de ano.</p>';
+      return `<table><tr><th>Ano</th><th>Clube</th><th>Liga</th><th>Copa</th><th>Artilheiro</th></tr>${join(a.map((x) => `<tr><td>${x.year}</td><td>${x.club}</td><td class="${x.champ ? "t-top" : x.rank <= x.goal ? "t-good" : "t-low"}">${x.rank}º${x.champ ? " 🏆" : ""}</td><td>${x.cup}</td><td>${x.top}</td></tr>`))}</table>`;
     }
     function cup() {
       if (e.cup.includes(0)) play(true, "cup");
@@ -2166,7 +2216,7 @@
       while (e.cup.length > 1 && !e.cup.includes(0)) advance();
       render();
     }
-    function advance(result) {
+    function advance(result, pens) {
       let winners = [],
         lines = [];
       for (let i = 0; i < e.cup.length; i += 2) {
@@ -2175,9 +2225,10 @@
           x = Math.floor(Math.random() * 4),
           y = Math.floor(Math.random() * 4);
         if (!a) [x, y] = result;
-        let win = x === y ? (Math.random() < 0.5 ? a : b) : x > y ? a : b;
+        let win = x === y ? (!a && pens ? (pens[0] > pens[1] ? a : b) : Math.random() < 0.5 ? a : b) : x > y ? a : b;
         winners.push(win);
-        lines.push(teams[a] + " " + x + " × " + y + " " + teams[b] + (x === y ? " · " + teams[win] + " nos pênaltis" : ""));
+        if (!a || !b) e.cupRes = win ? { 8: "Quartas de final", 4: "Semifinal", 2: "Vice-campeão" }[e.cup.length] : e.cup.length === 2 ? "Campeão 🏆" : e.cupRes;
+        lines.push(teams[a] + " " + x + " × " + y + " " + teams[b] + (x === y ? " · " + teams[win] + " nos pênaltis" + (!a && pens ? ` (${pens.join(" × ")})` : "") : ""));
       }
       e.rounds.unshift(lines.join("<br>"));
       e.cup = winners;
@@ -2331,6 +2382,18 @@
       e.board = clamp(e.board + (met ? 15 : -(rank - e.goal) * 5) + (champ ? 10 : 0), 0, 100);
       e.rep = clamp(e.rep + (champ ? 15 : met ? 5 : -3), 0, 100);
       let lost = e.board <= 10;
+      let top = s.squad.slice().sort((a, b) => b.goals - a.goals)[0];
+      (e.seasons ??= []).unshift({
+        year: s.year,
+        club: teams[0],
+        rank,
+        goal,
+        champ,
+        cup: e.cupRes || "—",
+        top: top && top.goals ? `${top.name} (${top.goals})` : "—",
+        pts: ranking().find((t) => !t.i).p,
+      });
+      e.seasons = e.seasons.slice(0, 30);
       s.year++;
       s.history = [];
       for (let p of s.squad.slice()) {
@@ -2342,7 +2405,8 @@
         p.skill = clamp(p.skill + g, 50, 95);
         p.pot = Math.max(p.pot, p.skill);
         p.energy = 100;
-        p.goals = p.apps = 0;
+        p.goals = p.apps = p.yel = 0;
+        p.inj = 0;
         p.contract--;
         let retire = p.age >= 34 && Math.random() < (p.age - 33) * 0.3;
         if (retire || p.contract <= 0) {
@@ -2364,7 +2428,7 @@
       e.power = e.power.map((v, i) => (i ? clamp(v + rnd(-2, 2), 68, 84) : v));
       cash("Verba anual", 500);
       s.market = s.market.filter((p) => p.club < 0 && p.age < 35).slice(-4).concat(genMarket());
-      Object.assign(e, { kids: kids(), cup: [0, 3, 2, 5, 1, 6, 4, 7], rounds: [], interview: null, offers: [] });
+      Object.assign(e, { kids: kids(), cup: [0, 3, 2, 5, 1, 6, 4, 7], rounds: [], interview: null, offers: [], cupRes: null });
       e.goal = objective();
       news(`Começa a temporada ${s.year}. Meta da diretoria: ${goalText()}.`);
       lines.push(
@@ -2436,6 +2500,9 @@
         shots = [0, 0],
         cards = [{}, {}],
         red = [[], []],
+        // Lesionados sem substituição: contam em red (fora de campo), mas não como cartão.
+        hurt = [[], []],
+        injured = [],
         m = 0,
         paused = false,
         rate = 1,
@@ -2449,6 +2516,7 @@
         shot = false,
         done = false;
       if (career && s.tac.auto) autoPick(s.tac.auto === 2);
+      let covered = career ? cover() : [];
       let tactics = [2, 2],
         me = ids.indexOf(0),
         ai = 1 - me,
@@ -2613,10 +2681,11 @@
           "　🟨 " +
           cards.map((c) => Object.values(c).reduce((a, b) => a + b, 0)).join(" × ") +
           "　🟥 " +
-          red.map((a) => a.length).join(" × ");
+          red.map((a, i) => a.length - hurt[i].length).join(" × ");
         $("coach").textContent = local ? "Dois técnicos" : "IA • " + moods[tactics[ai]];
       }
       log("Bola rolando!");
+      covered.forEach((x) => log("🧑‍💼 Assistente: " + x + "."));
       update();
       const shapeOf = (id, i) =>
         positions().map(([x, y], j) => {
@@ -2641,6 +2710,30 @@
         let t = a.reduce((x, [, w]) => x + w, 0) * rand();
         for (let [j, w] of a) if ((t -= w) <= 0) return j;
         return a[0][0];
+      }
+      // Lesão no seu time: o assistente substitui se ainda houver troca; senão fica com 10.
+      function injure(j, how) {
+        let p = s.squad[j];
+        if (red[me].includes(j) || injured.includes(p.id)) return;
+        p.inj = rnd(1, 4);
+        injured.push(p.id);
+        let bench = s.squad.map((q, k) => [q, k]).filter(([q, k]) => k >= 11 && !subs.includes(q.id) && !out(q) && (j === 0) === (q.pos === "G"));
+        bench.sort(([a], [b]) => at(b, positions()[j][2]) - at(a, positions()[j][2]));
+        if (subs.length < 5 && bench.length) {
+          let [q, k] = bench[0];
+          [s.squad[j], s.squad[k]] = [q, p];
+          subs.push(p.id);
+          delete cards[me][j];
+          drain[q.id] = drain[q.id] || 0;
+          refreshSide();
+          log(`🚑 ${p.name} ${how} sai lesionado (${p.inj} rodada${p.inj > 1 ? "s" : ""} fora). Entra ${q.name}.`);
+        } else {
+          red[me].push(j);
+          hurt[me].push(j);
+          strength[me] = liveStrength();
+          log(`🚑 ${p.name} ${how} sai lesionado. Sem substituições, ${teams[0]} fica com um a menos.`);
+        }
+        if (!$("midtac").hidden) renderTac();
       }
       function player(i, j) {
         return career && !ids[i] ? s.squad[j].name : names2[i] + " #" + (j + 1);
@@ -2674,17 +2767,28 @@
             card = rand(),
             msg = (pen ? "🚨 PÊNALTI" : free ? "Falta perigosa" : "Falta") + " de " + player(other, j);
           if (card < 0.32 * [0.6, 1, 1.2][mark[other]] && red[other].length < 4) {
+            let mp = mine(other) ? s.squad[j] : null;
             if (card < 0.025 || cards[other][j]) {
               if (card >= 0.025) cards[other][j]++;
               red[other].push(j);
               msg += card < 0.025 ? " 🟥 Vermelho direto" : " 🟨 🟥 Segundo amarelo";
+              if (mp) {
+                mp.ban = Math.max(mp.ban, card < 0.025 ? 2 : 1);
+                msg += ` · suspenso por ${mp.ban} jogo${mp.ban > 1 ? "s" : ""}`;
+              }
             } else {
               cards[other][j] = 1;
               msg += " 🟨 Cartão amarelo";
+              if (mp && ++mp.yel % 3 === 0) {
+                mp.ban = Math.max(mp.ban, 1);
+                msg += " · 3º amarelo, desfalque no próximo jogo";
+              }
             }
           }
           log(msg);
-        }
+          // Lesão do atleta que sofreu a falta (só o seu time é acompanhado).
+          if (mine(side) && rand() < 0.07) injure(owner, "sente a pancada e");
+        } else if (career && rand() < 0.0012) injure(alive(me), "sente a coxa e");
         let goal = false;
         if (shot) {
           shots[side]++;
@@ -2842,7 +2946,30 @@
         done = true;
         let line = names2[0] + " " + score.join(" × ") + " " + names2[1];
         let win = score[me] > score[ai],
-          draw0 = score[me] === score[ai];
+          draw0 = score[me] === score[ai],
+          pensWon = null;
+        // Disputa por pênaltis na copa: cinco cobranças e depois alternadas.
+        function shootout() {
+          let kick = s.squad
+              .slice(1, 11)
+              .filter((_, j) => !red[me].includes(j + 1))
+              .sort((a, b) => attrVal(b, 0) - attrVal(a, 0)),
+            gk = attrVal(s.squad[0], 0),
+            sc = [0, 0];
+          if (!kick.length) kick = [s.squad[0]];
+          for (let k = 0; k < 30; k++) {
+            let p = kick[k % kick.length],
+              mineIn = rand() < clamp(0.75 + (attrVal(p, 0) - 75) * 0.005, 0.6, 0.9),
+              theirs = rand() < clamp(0.75 - (gk - 75) * 0.004, 0.6, 0.88);
+            sc[0] += mineIn;
+            sc[1] += theirs;
+            log(`${mineIn ? "✅" : "❌"} ${p.name} · ${theirs ? "✅" : "❌"} ${names2[ai]}`);
+            if (k >= 4 && sc[0] !== sc[1]) break;
+            if (k < 4 && (sc[0] > sc[1] + 4 - k || sc[1] > sc[0] + 4 - k)) break;
+          }
+          pensWon = sc[0] > sc[1];
+          return sc;
+        }
         if (normal) {
           let games = fixture(s.history.length).map(([a, b], i) => [
             a,
@@ -2869,8 +2996,22 @@
           }
           boardAfterMatch(win, draw0);
           genOffers();
-        } else if (mode === "cup") line = advance(score);
+        } else if (mode === "cup") {
+          let pens = draw0 ? shootout() : null;
+          line = advance(score, pens);
+          if (pens) {
+            win = pens[0] > pens[1];
+            draw0 = false;
+            log(`Pênaltis: ${teams[0]} ${pens[0]} × ${pens[1]} ${names2[ai]}`);
+          }
+        }
         if (career) {
+          // Quem cumpriu suspensão (não jogou) é liberado; lesionados se recuperam
+          // uma rodada por jogo, e o CT nível 2+ acelera.
+          s.squad.forEach((p) => {
+            if (p.ban > 0 && !(p.id in drain)) p.ban--;
+            if (p.inj > 0 && !injured.includes(p.id)) p.inj = Math.max(0, p.inj - 1 - (e.ct >= 2 && Math.random() < 0.3 ? 1 : 0));
+          });
           s.squad.forEach((p) => {
             if (p.id in drain) {
               p.apps++;
@@ -2887,7 +3028,7 @@
         }
         log("Fim de jogo • " + line);
         update();
-        let verdict = local || me < 0 ? "Fim de jogo" : win ? "Vitória!" : draw0 ? "Empate" : "Derrota";
+        let verdict = local || me < 0 ? "Fim de jogo" : pensWon !== null ? (pensWon ? "Classificado nos pênaltis!" : "Eliminado nos pênaltis") : win ? "Vitória!" : draw0 ? "Empate" : "Derrota";
         $("controls").insertAdjacentHTML("beforebegin", `<p class="verdict ${win ? "t-top" : draw0 ? "t-fair" : "t-bad"}">${verdict}</p>`);
         $("controls").innerHTML = '<button class="primary" id="back">Voltar</button><button id="send">Compartilhar placar</button><button id="poster">Baixar card</button>';
         $("back").onclick = () => {
