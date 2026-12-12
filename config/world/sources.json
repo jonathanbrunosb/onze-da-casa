@@ -14,8 +14,8 @@
       "imageTerms": "Logos e fotos da Wikimedia, muitas vezes não livres (fair use): não usados.",
       "attribution": "OpenFootballBase (florentfougeres), contribuidores da Wikipedia e da Wikidata. Página e revisão de origem preservadas por elenco (source_title, source_revid).",
       "limits": "Elenco é a união dos instantâneos das páginas da temporada, não a lista de inscritos. Atributos não existem na fonte: player_rating e player_value são índices calculados pela própria OFB a partir de estatísticas. Temporada aberta muda a cada release.",
-      "distribution": "local",
-      "distributionReason": "A licença de dados (CC BY-SA) cobre direito autoral da compilação, não marcas nem direito de imagem. Nomes e símbolos de clubes (Lei 9.615/98, art. 87; Lei 9.279/96) e nomes de atletas (CC art. 20; Lei 9.615/98, art. 87-A) exigem autorização para uso em jogo. Por isso os pacotes com nomes reais são gerados só no aparelho do responsável e nunca entram no repositório nem no build público."
+      "distribution": "public",
+      "distributionReason": "Publicada no site por decisão do responsável em 2026-12-12 (python -m tools.world export-public), ciente do risco: a licença de dados (CC BY-SA 4.0) cobre a compilação, não marcas de clubes (Lei 9.615/98, art. 87; Lei 9.279/96) nem direito de imagem de atletas (CC art. 20; Lei 9.615/98, art. 87-A). Mitigação: sem escudos, logos ou fotos reais; atribuição e licença no manifesto e na tela Dados e créditos; remoção rápida apagando public/world/base."
     },
     {
       "id": "openfootball",

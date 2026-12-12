@@ -28,7 +28,7 @@ Escolha seu nome de técnico (editável em Clube), assuma o Maré Alta e cumpra 
 Em Clube → *Modos de jogo* → **Nova carreira mundial**: escolha temporada, país, competição e clube, veja o elenco, os uniformes e o regulamento, e jogue a temporada em 2D ou por lances com o mesmo motor. Cada edição mostra a situação: *Jogável com dados reais*, *Jogável com complementos* (o jogo gera o que falta e pede aceite), *Somente consulta* ou *Bloqueada*, sempre com o motivo. A carreira mundial é salva em chave própria (`onzeCasaMundo1`); a clássica continua em *Modo clássico*.
 
 - **Demonstração pública:** `public/world/demo-pack.js`, 100% fictícia (ligas de 20, 19 com folgas e 18 clubes).
-- **Base local com dados reais:** gerada no seu computador a partir de fontes abertas (OpenFootballBase, openfootball) com `python -m tools.world build` e importada no jogo pela pasta `dist/world/<versão>`. Fica só no IndexedDB do seu navegador. Nomes de clubes e atletas reais nunca entram no repositório nem no site publicado (marcas e direito de imagem).
+- **Base completa com dados reais:** o site publica, em `public/world/base`, a base gerada a partir de fontes abertas (OpenFootballBase, openfootball), sob CC BY-SA 4.0 e com atribuição na tela Dados e créditos. Em Nova carreira mundial, escolha Usar base completa. Escudos e uniformes são gerados pelo jogo. Para usar outra versão, gere com `python -m tools.world build` e importe a pasta `dist/world/<versão>` (fica só no IndexedDB do navegador).
 - Comandos, atualização, reversão, fórmula de força 1–99 e modelo de dados: [docs/base-mundial.md](docs/base-mundial.md). Cobertura e conferência do Brasil: [reports/world/](reports/world/).
 
 ## Contribuições

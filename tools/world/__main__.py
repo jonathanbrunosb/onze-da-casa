@@ -8,6 +8,7 @@
   verify    confere hashes, reprodutibilidade e ausência de nomes reais no build público
   status    mostra a versão ativa e as anteriores
   rollback  reativa a versão anterior
+  export-public  copia a versão ativa para public/world/base (servida pelo site)
 """
 from __future__ import annotations
 
@@ -236,7 +237,7 @@ def load_pickle():
 def public_leak_check(names: set[str]) -> list[str]:
     allow = set((CONFIG / "public_allowlist.txt").read_text(encoding="utf-8").split("\n")) if (CONFIG / "public_allowlist.txt").exists() else set()
     # Tudo o que é versionado e pode ir para o build público ou para o repositório.
-    targets = [ROOT / "index.html", ROOT / "README.md", *sorted(PUBLIC.rglob("*")), *sorted((ROOT / "src").rglob("*")), *sorted((ROOT / "reports" / "world").rglob("*")), *sorted((ROOT / "docs").rglob("*")), *sorted((ROOT / "tests").rglob("*.py")), *sorted((ROOT / "tests").rglob("*.mjs"))]
+    targets = [ROOT / "index.html", ROOT / "README.md", *sorted(p for p in PUBLIC.rglob("*") if (PUBLIC / "base") not in p.parents), *sorted((ROOT / "src").rglob("*")), *sorted((ROOT / "reports" / "world").rglob("*")), *sorted((ROOT / "docs").rglob("*")), *sorted((ROOT / "tests").rglob("*.py")), *sorted((ROOT / "tests").rglob("*.mjs"))]
     text = "\n".join(p.read_text(encoding="utf-8", errors="ignore") for p in targets if p.is_file())
     # Busca por sequência exata de palavras (equivale a \bnome\b), em tempo linear.
     tokens = re.findall(r"\w+", text)
@@ -297,6 +298,43 @@ def cmd_rollback(a):
     log("reativada", prev)
 
 
+# Decisão do responsável em 2026-12-12: publicar a base completa no site, ciente dos
+# riscos de marca e de direito de imagem apontados em config/world/sources.json.
+# Os dados seguem a licença da fonte (CC BY-SA 4.0 + CC0), com atribuição no manifesto.
+PUBLIC_NOTICE = (
+    "Base completa publicada no site. Nomes de clubes e atletas vêm de fontes abertas "
+    "(OpenFootballBase, Wikipedia, Wikidata, OpenFootball). Dados derivados da Wikipedia "
+    "sob CC BY-SA 4.0, redistribuídos sob a mesma licença. Escudos e uniformes são gerados "
+    "pelo jogo; não há marcas nem fotos de clubes ou atletas."
+)
+
+
+def cmd_export_public(a):
+    cur = current()
+    if not cur:
+        sys.exit("nenhuma versão ativa: rode build antes")
+    src = DIST / cur["path"]
+    m = json.loads((src / "manifest.json").read_text())
+    bad = [p["path"] for p in m["packs"] if sha256_file(src / p["path"]) != p["sha256"]]
+    if bad or sha256_file(src / "index.json") != m["index"]["sha256"]:
+        sys.exit(f"hashes divergentes, nada copiado: {bad or ['index.json']}")
+    out = PUBLIC / "base"
+    cand = PUBLIC / ".base-candidate"
+    if cand.exists():
+        shutil.rmtree(cand)
+    for p in [m["index"]["path"], *[x["path"] for x in m["packs"]]]:
+        (cand / p).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(src / p, cand / p)
+    m["distribution"] = "public"
+    m["notice"] = PUBLIC_NOTICE
+    dump_json(cand / "manifest.json", m)
+    if out.exists():
+        shutil.rmtree(out)
+    os.replace(cand, out)
+    size = sum(f.stat().st_size for f in out.rglob("*") if f.is_file())
+    log(f"base pública: {m['dataVersion']} · {len(m['packs'])} pacotes · {size/1e6:.1f} MB em {out.relative_to(ROOT)}")
+
+
 def cmd_demo(a):
     from . import demo
 
@@ -306,7 +344,7 @@ def cmd_demo(a):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="python -m tools.world", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=["discover", "sync", "validate", "build", "report", "verify", "status", "rollback", "demo"])
+    ap.add_argument("command", choices=["discover", "sync", "validate", "build", "report", "verify", "status", "rollback", "demo", "export-public"])
     ap.add_argument("--all", action="store_true", help="todas as fontes habilitadas e todo o catálogo autorizado (padrão)")
     ap.add_argument("--resume", action="store_true", help="retoma downloads parciais (sempre ativo)")
     ap.add_argument("--offline", action="store_true", help="usa só o cache local")
@@ -319,7 +357,7 @@ def main(argv=None):
     ap.add_argument("--edition", nargs="*", help="filtro por edição (ex.: 2026 2025/26)")
     ap.add_argument("--source", nargs="*", help="filtro por fonte (ofb, openfootball)")
     a = ap.parse_args(argv)
-    globals()["cmd_" + a.command](a)
+    globals()["cmd_" + a.command.replace("-", "_")](a)
 
 
 if __name__ == "__main__":

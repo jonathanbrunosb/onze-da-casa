@@ -1,13 +1,15 @@
 # Base mundial do Onze da Casa
 
-Modo opcional que leva temporadas, competições, clubes e elencos de fontes abertas para o jogo, sem mudar o modo clássico. O motor, as telas e a base fictícia de demonstração são públicos. Dados com nomes reais só existem na **base local** de quem a gera, no próprio computador e no próprio navegador.
+Modo opcional que leva temporadas, competições, clubes e elencos de fontes abertas para o jogo, sem mudar o modo clássico. O site publica a **base completa** (`public/world/base`), com nomes reais de clubes e atletas, além da base fictícia de demonstração.
 
 ## Linha legal
 
-- **Público (repositório e site):** código, motor, gerador de escudos e uniformes, base de demonstração fictícia e relatórios sem nomes de clubes nem de atletas (os conflitos saem com chave SHA-1 e IDs internos).
-- **Só local (pastas `data/` e `dist/`, fora do Git):** nomes reais de clubes e atletas. Nomes e símbolos de clubes são marcas (Lei 9.615/98, art. 87; Lei 9.279/96) e nomes de atletas são direito de imagem (CC art. 20; Lei 9.615/98, art. 87-A). A licença CC BY-SA 4.0 dos dados não cobre esses direitos.
-- `python -m tools.world verify` procura cada nome real da base local em tudo o que é versionado (`index.html`, `src/`, `public/`, `reports/world/`, `docs/`, `tests/`, `README.md`) e reprova se achar algum.
-- Escudos e uniformes reais não são importados: todos são desenhos originais gerados a partir das cores da fonte (`src/world/kits.js`).
+- **Decisão de 2026-12-12:** o responsável pelo projeto decidiu publicar a base completa no site, ciente do risco. A licença CC BY-SA 4.0 dos dados cobre a compilação, mas não cobre marcas de clubes (Lei 9.615/98, art. 87; Lei 9.279/96) nem direito de imagem de atletas (CC art. 20; Lei 9.615/98, art. 87-A).
+- **Mitigação:** nenhum escudo, logo, uniforme ou foto real. Escudos e uniformes são desenhos originais gerados a partir das cores da fonte (`src/world/kits.js`). Atribuição e licença ficam no manifesto e na tela Dados e créditos, e os dados são redistribuídos sob CC BY-SA 4.0.
+- **Para retirar do ar:** apague `public/world/base` e publique. O jogo volta a oferecer só a demonstração e a base local.
+- **Atualizar a base publicada:** `python -m tools.world build --all`, depois `python -m tools.world export-public`. O comando confere os hashes antes de copiar.
+- **Só local (pastas `data/` e `dist/`, fora do Git):** dados brutos e intermediários.
+- `python -m tools.world verify` procura cada nome real em tudo o que é versionado, exceto `public/world/base` (`index.html`, `src/`, `public/`, `reports/world/`, `docs/`, `tests/`, `README.md`), e reprova se achar algum. Assim os nomes reais ficam só nos pacotes de dados.
 
 ## Fontes
 
