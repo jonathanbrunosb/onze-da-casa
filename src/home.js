@@ -77,7 +77,15 @@
     on("hResume", () => switchMode("mundo"));
     on("hNew", () => {
       close();
-      if (!window.ODCWorldUI?.openPublic) return render_();
+      // Script do modo mundial de versão anterior (cache do navegador): usa a escolha de base.
+      if (!window.ODCWorldUI?.openPublic) {
+        if (window.ODCWorldUI?.open) {
+          modal.addEventListener("close", () => setTimeout(() => !modal.open && render_(), 0), { once: true });
+          return ODCWorldUI.open();
+        }
+        render_();
+        return window.toast?.("O jogo ainda está atualizando. Recarregue a página e tente de novo.");
+      }
       // Fechou sem criar a carreira (Voltar): a tela inicial volta.
       modal.addEventListener("close", () => setTimeout(() => !modal.open && render_(), 0), { once: true });
       ODCWorldUI.openPublic();
