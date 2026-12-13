@@ -1290,6 +1290,10 @@
       padding: var(--s3);
       border-radius: var(--r-md);
     }
+    /* Painel aberto: mesma altura em 2D e por lances (sem o campo, o painel ficava espremido). */
+    #desk.tacon {
+      min-height: min(560px, 72vh);
+    }
     #midtac[hidden] {
       display: none;
     }
@@ -1365,7 +1369,7 @@
       #desk #ticker {
         height: 124px;
       }
-      .live.text #ticker {
+      .live.text #desk #ticker {
         height: 35vh;
       }
       #board {
@@ -2126,6 +2130,7 @@
         pool[best] = null;
       }
       s.squad = xi.concat(pool.filter(Boolean));
+      delete s.tac.hand;
       sel = -1;
     }
     // Assistente do banco: antes do jogo, titular lesionado ou suspenso dá lugar
@@ -2214,7 +2219,9 @@
           return toast("No gol só entra goleiro"), (sel = -1), render();
         [a[x], a[y]] = [a[y], a[x]];
         let n = a[Math.min(x, y)];
-        toast(Math.min(x, y) < 11 ? n.name + " entra no time" : "Troca feita");
+        // Troca feita à mão vale para o próximo jogo, mesmo com seleção automática.
+        if (Math.min(x, y) < 11) s.tac.hand = 1;
+        toast(Math.min(x, y) < 11 ? n.name + " entra no time" + (s.tac.auto ? " (vale no próximo jogo)" : "") : "Troca feita");
         sel = -1;
       }
       render();
@@ -3462,7 +3469,7 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
         owner = 6,
         shot = false,
         done = false;
-      if (career && s.tac.auto) autoPick(s.tac.auto === 2);
+      if (career && s.tac.auto && !s.tac.hand) autoPick(s.tac.auto === 2);
       let covered = career ? cover() : [];
       let tactics = [2, 2],
         me = ids.indexOf(0),
@@ -3557,10 +3564,12 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
         $("pause").textContent = "Continuar";
         renderTac();
         $("midtac").hidden = false;
+        $("desk").classList.add("tacon");
       }
       function closeTac() {
         if (!$("midtac") || $("midtac").hidden) return;
         $("midtac").hidden = true;
+        $("desk").classList.remove("tacon");
         if (resumeAfter) {
           paused = false;
           $("pause").textContent = "Pausar";
@@ -3927,6 +3936,7 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
       function finish() {
         if (done) return;
         done = true;
+        if (career) delete s.tac.hand;
         sfx?.whistle("fim");
         let line = names2[0] + " " + score.join(" × ") + " " + names2[1];
         let win = score[me] > score[ai],
