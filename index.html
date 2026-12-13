@@ -723,6 +723,45 @@
       font: 900 9px var(--font);
       font-style: normal;
     }
+    /* Desfalques: cartão vermelho (suspenso) e cruz médica (lesionado). */
+    .oi {
+      display: inline-block;
+      flex: none;
+      vertical-align: -2px;
+      margin-right: 5px;
+      font-style: normal;
+    }
+    .oi.red {
+      width: 10px;
+      height: 14px;
+      border-radius: 2px;
+      background: #e5484d;
+      box-shadow: 0 0 0 1px #00000040;
+      transform: rotate(8deg);
+    }
+    .oi.inj {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background:
+        linear-gradient(#e5484d, #e5484d) center / 8px 2.6px no-repeat,
+        linear-gradient(#e5484d, #e5484d) center / 2.6px 8px no-repeat,
+        #fff;
+      box-shadow: 0 0 0 1px #e5484d;
+    }
+    .player .flag {
+      position: absolute;
+      top: 0;
+      right: calc(50% - 26px);
+      line-height: 0;
+    }
+    .player .flag .oi {
+      margin: 0;
+      transform: scale(1.25);
+    }
+    .player .flag .oi.red {
+      transform: scale(1.25) rotate(8deg);
+    }
     .badge.fk {
       background: var(--accent-2);
     }
@@ -2108,7 +2147,11 @@
     // Fora do próximo jogo: lesionado ou suspenso.
     const out = (p) => p.inj > 0 || p.ban > 0;
     const outText = (p) => (p.inj > 0 ? `Lesionado · ${p.inj} rodada${p.inj > 1 ? "s" : ""}` : p.ban > 0 ? `Suspenso · ${p.ban} jogo${p.ban > 1 ? "s" : ""}` : "");
-    const outChip = (p) => (out(p) ? ` <span class="chip bad">${p.inj > 0 ? "🩹 " : "🟥 "}${outText(p)}</span>` : "");
+    // Sinal visual de desfalque: cartão vermelho para suspenso, cruz médica para lesionado.
+    const outIcon = (p) =>
+      p.inj > 0 ? `<i class="oi inj" role="img" aria-label="${outText(p)}" title="${outText(p)}"></i>` : p.ban > 0 ? `<i class="oi red" role="img" aria-label="${outText(p)}" title="${outText(p)}"></i>` : "";
+    const outMark = (p) => (p.inj > 0 ? "✚ " : p.ban > 0 ? "🟥 " : "");
+    const outChip = (p) => (out(p) ? ` <span class="chip bad">${outIcon(p)} ${outText(p)}</span>` : "");
     const teamStrength = () =>
       Math.round(s.squad.slice(0, 11).reduce((t, p, j) => t + effective(p, j), 0) / 11);
     // Melhor onze por posição: preenche o gol, depois cada vaga com o melhor disponível.
@@ -2198,7 +2241,7 @@
           positions().map(([x, y, r], i) => {
             let p = s.squad[i],
               v = effective(p, i);
-            return `<button class="player ${r !== p.pos ? "off" : ""} ${sel === i ? "sel" : ""}" style="--x:${x};left:${x}%;top:${y}%" onclick="pick(${i})" aria-label="${p.name}, ${role[p.pos]} jogando como ${role[r]}, força ${v}">${shirt(i ? kitColor() : "#ffce56", p.num)}<span class="tag">${i === roleIdx("cap") ? '<i class="badge">C</i>' : ""}${i === roleIdx("fk") ? '<i class="badge fk">F</i>' : ""}${out(p) ? (p.inj > 0 ? "🩹" : "🟥") : ""}${p.name}<b class="t-${r !== p.pos ? "bad" : tone(v)}">${v}</b></span><span class="en">${meter(p.energy)}<small>${p.energy}%</small></span></button>`;
+            return `<button class="player ${r !== p.pos ? "off" : ""} ${sel === i ? "sel" : ""}" style="--x:${x};left:${x}%;top:${y}%" onclick="pick(${i})" aria-label="${p.name}, ${role[p.pos]} jogando como ${role[r]}, força ${v}${out(p) ? ", " + outText(p) : ""}">${shirt(i ? kitColor() : "#ffce56", p.num)}${out(p) ? `<span class="flag">${outIcon(p)}</span>` : ""}<span class="tag">${i === roleIdx("cap") ? '<i class="badge">C</i>' : ""}${i === roleIdx("fk") ? '<i class="badge fk">F</i>' : ""}${p.name}<b class="t-${r !== p.pos ? "bad" : tone(v)}">${v}</b></span><span class="en">${meter(p.energy)}<small>${p.energy}%</small></span></button>`;
           }),
         ) +
         "</div>"
@@ -2206,7 +2249,7 @@
     }
     function benchCard(p, j) {
       let r = sel >= 0 && sel < 11 ? positions()[sel][2] : null;
-      return `<button class="item ${sel === j ? "sel" : ""}" onclick="pick(${j})">${posTag(p.pos)}<span><span class="name">${p.name}</span><span class="meta">${out(p) ? outText(p) : p.energy + "% energia"}</span></span>${r ? `<span class="right">entra com${ovr(at(p, r))}</span>` : ovr(p.skill)}</button>`;
+      return `<button class="item ${sel === j ? "sel" : ""}" onclick="pick(${j})">${posTag(p.pos)}<span><span class="name">${outIcon(p)}${p.name}</span><span class="meta">${out(p) ? outText(p) : p.energy + "% energia"}</span></span>${r ? `<span class="right">entra com${ovr(at(p, r))}</span>` : ovr(p.skill)}</button>`;
     }
     function pick(i) {
       if (sel === -1) sel = i;
@@ -2567,7 +2610,7 @@
     function playerRow(p, extra = "") {
       let i = s.squad.indexOf(p),
         t = traits(p);
-      return `<button class="item" onclick="profile('${p.id}')">${posTag(p.pos)}<span><span class="name">${p.name}</span><span class="meta">${p.age} anos · Pé ${p.foot}${i >= 0 ? ` · ${i < 11 ? "Titular" : "Reserva"} · ${p.goals} gol${p.goals === 1 ? "" : "s"}` : ""}${join(t.map((x) => ` <span class="chip trait">${x}</span>`))}${i >= 0 && p.contract <= 1 ? ' <span class="chip warn">Último ano</span>' : ""}${p.listed ? ' <span class="chip">À venda</span>' : ""}${i >= 0 ? outChip(p) : ""}${extra}</span></span><span class="right">${ovr(p.skill)}${i >= 0 ? `<span class="en">${meter(p.energy)}<small>${p.energy}%</small></span>` : `<span>POT ${potRange(p)}</span>`}</span></button>`;
+      return `<button class="item" onclick="profile('${p.id}')">${posTag(p.pos)}<span><span class="name">${i >= 0 ? outIcon(p) : ""}${p.name}</span><span class="meta">${p.age} anos · Pé ${p.foot}${i >= 0 ? ` · ${i < 11 ? "Titular" : "Reserva"} · ${p.goals} gol${p.goals === 1 ? "" : "s"}` : ""}${join(t.map((x) => ` <span class="chip trait">${x}</span>`))}${i >= 0 && p.contract <= 1 ? ' <span class="chip warn">Último ano</span>' : ""}${p.listed ? ' <span class="chip">À venda</span>' : ""}${i >= 0 ? outChip(p) : ""}${extra}</span></span><span class="right">${ovr(p.skill)}${i >= 0 ? `<span class="en">${meter(p.energy)}<small>${p.energy}%</small></span>` : `<span>POT ${potRange(p)}</span>`}</span></button>`;
     }
     const potRange = (p) => `${Math.max(p.skill, p.pot - 3)}–${Math.min(95, p.pot + 3)}`;
     function pageSquad() {
@@ -2586,7 +2629,7 @@
       let club = clubOf(p);
       modal.className = "";
       modal.innerHTML =
-        `<div class="profile-head">${shirt(p.pos === "G" ? "#ffce56" : mine ? colors[0] : p.club >= 0 ? colors[p.club] : "#8796a8", p.num ?? "–").replace("<svg", '<svg width="56"')}<div><small>${club}</small><h1>${p.name}</h1><div class="gap" style="margin-top:6px">${posTag(p.pos)}<span class="chip">${p.age} anos</span><span class="chip">Pé ${FEET[p.foot]}</span>${join(t.map((x) => `<span class="chip trait">${x}</span>`))}</div></div><div class="big-ovr t-${tone(p.skill)}">${p.skill}<small>POT ${mine ? p.pot : potRange(p)}</small></div></div>` +
+        `<div class="profile-head">${shirt(p.pos === "G" ? "#ffce56" : mine ? colors[0] : p.club >= 0 ? colors[p.club] : "#8796a8", p.num ?? "–").replace("<svg", '<svg width="56"')}<div><small>${club}</small><h1>${p.name}</h1><div class="gap" style="margin-top:6px">${posTag(p.pos)}${mine ? outChip(p) : ""}<span class="chip">${p.age} anos</span><span class="chip">Pé ${FEET[p.foot]}</span>${join(t.map((x) => `<span class="chip trait">${x}</span>`))}</div></div><div class="big-ovr t-${tone(p.skill)}">${p.skill}<small>POT ${mine ? p.pot : potRange(p)}</small></div></div>` +
         `<div class="attrs">${join(labels.map((n, k) => `<div class="attr"><span>${n}</span>${meter(attrVal(p, k), tone(attrVal(p, k)) === "low" ? "low" : tone(attrVal(p, k)))}<b class="t-${tone(attrVal(p, k))}">${attrVal(p, k)}</b></div>`))}</div>` +
         `<div class="facts"><div><small>Valor de mercado</small>${short(value(p))}</div><div><small>Salário</small>${short(p.wage)}/rodada</div><div><small>Contrato</small>${p.contract} temporada${p.contract === 1 ? "" : "s"}</div>${mine ? `<div><small>Moral</small>${moraleWord(p.morale)} · ${p.morale}</div><div><small>Energia</small>${p.energy}%</div><div><small>Na temporada</small>${p.apps} jogos · ${p.goals} gols · ${p.yel} 🟨</div>${out(p) ? `<div><small>Disponibilidade</small><span class="t-bad">${outText(p)}</span></div>` : ""}` : `<div><small>Pedida</small>${p.club === -1 ? "Luvas " + short(signFee(p)) : short(value(p))}</div>`}</div>` +
         `<div class="actions">${mine ? myActions(p) : lentOf(p) ? `<p class="t-fair">Emprestado ao ${lentOf(p).to}. Volta ${lendWhen(lentOf(p).back)}.</p>` : marketActions(p)}</div><div class="actions"><button class="ghost" onclick="modal.close()">Fechar</button></div>`;
@@ -2852,7 +2895,7 @@
     }
     function scorers() {
       let a = s.squad.filter((p) => p.goals || p.yel || out(p)).sort((x, y) => y.goals - x.goals || y.apps - x.apps).slice(0, 6);
-      return `<section><h2>Artilharia do ${teams[0]}</h2>${a.length ? `<table><tr><th>Atleta</th><th>J</th><th>Gols</th><th>🟨</th><th></th></tr>${join(a.map((p) => `<tr><td>${p.name}</td><td>${p.apps}</td><td><b>${p.goals}</b></td><td>${p.yel}</td><td>${out(p) ? (p.inj > 0 ? "🩹 " + p.inj : "🟥 " + p.ban) : ""}</td></tr>`))}</table>` : '<p class="empty">Ninguém marcou ainda nesta temporada.</p>'}</section>`;
+      return `<section><h2>Artilharia do ${teams[0]}</h2>${a.length ? `<table><tr><th>Atleta</th><th>J</th><th>Gols</th><th>🟨</th><th></th></tr>${join(a.map((p) => `<tr><td>${p.name}</td><td>${p.apps}</td><td><b>${p.goals}</b></td><td>${p.yel}</td><td>${out(p) ? outIcon(p) + " " + (p.inj > 0 ? p.inj : p.ban) : ""}</td></tr>`))}</table>` : '<p class="empty">Ninguém marcou ainda nesta temporada.</p>'}</section>`;
     }
     function seasonsTable() {
       let a = e.seasons || [];
@@ -3627,7 +3670,7 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
           `<p style="margin-top:12px">Força em campo ${ovr(liveStrength())} · ${["Cansaço baixo", "Cansaço normal", "Cansaço alto"][mark[me]]} por minuto</p>` +
           `<h3 style="margin-top:12px">Substituições · ${left} de 5 restantes</h3>` +
           (left > 0 && bench.length
-            ? `<div class="subs"><label class="tfield"><span>Sai</span><select id="subOut" aria-label="Sai">${join(xi.map(([p, j]) => `<option value="${j}">${p.name} · ${p.pos} · ${tired(p)}%</option>`))}</select></label><label class="tfield"><span>Entra</span><select id="subIn" aria-label="Entra">${join(bench.map(([p, j]) => `<option value="${j}">${p.name} · ${p.pos} · ${ovr0(p)} · ${p.energy}%</option>`))}</select></label><button id="subGo">Substituir</button></div>`
+            ? `<div class="subs"><label class="tfield"><span>Sai</span><select id="subOut" aria-label="Sai">${join(xi.map(([p, j]) => `<option value="${j}">${outMark(p)}${p.name} · ${p.pos} · ${tired(p)}%</option>`))}</select></label><label class="tfield"><span>Entra</span><select id="subIn" aria-label="Entra">${join(bench.map(([p, j]) => `<option value="${j}">${outMark(p)}${p.name} · ${p.pos} · ${ovr0(p)} · ${p.energy}%</option>`))}</select></label><button id="subGo">Substituir</button></div>`
             : `<p class="empty">${left > 0 ? "Sem atletas no banco." : "Você já fez as 5 substituições."}</p>`);
         $("midtac").querySelectorAll("select[data-k]").forEach((el) => (el.onchange = () => liveSet(el.dataset.k, +el.value)));
         $("tacback").onclick = closeTac;
