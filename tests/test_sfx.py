@@ -79,6 +79,24 @@ with sync_playwright() as pw:
     p.click("#sound")
     check("som religado", p.evaluate("ODCSfx.on()") is True and "🔊" in p.inner_text("#sound"))
     p.click("#skip")
+    p.click("#back")
+    p.evaluate("modal.open&&modal.close()")
+
+    # iPhone: o sistema deixa o contexto "interrupted" (tela bloqueada, outro app).
+    # O próximo toque precisa retomá-lo, e o apito seguinte tem que soar.
+    p.evaluate("""(()=>{let c=ODCSfx.unlock();window.__rs=0;let st='interrupted';
+      Object.defineProperty(c,'state',{configurable:true,get:()=>st});
+      c.resume=()=>{window.__rs++;st='running';return Promise.resolve()};})()""")
+    p.click("body", position={"x": 5, "y": 5})
+    check("toque retoma o áudio interrompido", p.evaluate("window.__rs") >= 1 and p.evaluate("ODCSfx.unlock().state") == "running")
+    p.evaluate("""(()=>{let c=ODCSfx.unlock();window.__rs=0;let st='interrupted';
+      Object.defineProperty(c,'state',{configurable:true,get:()=>st});
+      c.resume=()=>{window.__rs++;st='running';return Promise.resolve()};})()""")
+    p.evaluate("ODCSfx.whistle('fim')")
+    check("apito retoma o áudio interrompido", p.evaluate("window.__rs") >= 1)
+    p.evaluate("ODCSfx.unlock().close()")
+    p.wait_for_timeout(100)
+    check("contexto fechado é recriado", p.evaluate("ODCSfx.unlock()?.state") in ("running", "suspended"))
     check("sem erros de página", not errors, str(errors))
     b.close()
 
