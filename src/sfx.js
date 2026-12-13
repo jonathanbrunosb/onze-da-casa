@@ -17,11 +17,18 @@
   };
   // Cria (ou retoma) o contexto de áudio. Chamar a partir de um toque do jogador,
   // porque o navegador só libera som depois de um gesto.
+  // iPhone: o contexto fica "interrupted" (não "suspended") depois de bloquear a tela,
+  // trocar de app ou receber ligação, e só volta com resume() dentro de um toque.
+  // Sem a sessão "playback", o Safari também silencia o Web Audio na chave de silencioso.
   function unlock() {
     if (!on()) return null;
     let AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
     try {
+      if (navigator.audioSession && navigator.audioSession.type !== "playback") navigator.audioSession.type = "playback";
+    } catch {}
+    try {
+      if (ctx && ctx.state === "closed") ctx = master = noise = null;
       if (!ctx) {
         ctx = new AC();
         master = ctx.createGain();
@@ -29,12 +36,28 @@
         let comp = ctx.createDynamicsCompressor();
         master.connect(comp).connect(ctx.destination);
       }
-      if (ctx.state === "suspended") ctx.resume();
+      if (ctx.state !== "running") {
+        let r = ctx.resume();
+        if (r && r.catch) r.catch(() => {});
+        // Safari antigo só libera de vez depois de tocar algo dentro do gesto.
+        let src = ctx.createBufferSource();
+        src.buffer = ctx.createBuffer(1, 1, 22050);
+        src.connect(ctx.destination);
+        src.start(0);
+      }
     } catch {
       ctx = null;
     }
     return ctx;
   }
+  // Qualquer toque retoma um contexto que o sistema pausou no meio da carreira.
+  function wake() {
+    if (ctx && ctx.state !== "running" && on()) unlock();
+  }
+  ["pointerdown", "touchend", "click", "keydown"].forEach((t) => document.addEventListener(t, wake, { capture: true, passive: true }));
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) wake();
+  });
   function noiseBuffer() {
     if (noise) return noise;
     let len = ctx.sampleRate * 4,
