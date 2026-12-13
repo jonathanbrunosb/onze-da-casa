@@ -1530,6 +1530,7 @@
   <script src="src/world/kits.js"></script>
   <script src="src/sfx.js"></script>
   <script src="src/motion.js"></script>
+  <script src="src/tv.js"></script>
   <script src="src/market.js"></script>
   <script src="src/contracts.js"></script>
   <script src="src/sim.js"></script>
@@ -3589,7 +3590,7 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
         modal.oncancel = null;
         modal.onclose = null;
       };
-      modal.innerHTML = `<div class="row mhead"><small>${label}</small><b id="clock">0′</b><span class="mtools"><button id="sound" class="sm" aria-pressed="true"></button><button id="flip" class="sm"></button></span></div><div id="board"><div>${crest2(ids[0], 38)} ${names2[0]}</div><div id="score">0 × 0</div><div>${names2[1]} ${crest2(ids[1], 38)}</div></div><div id="desk"><canvas width="960" height="560" id="field"></canvas><div id="ticker" aria-live="polite"></div><div id="midtac" hidden role="region" aria-label="Tática durante a partida"></div></div><div class="row"><p id="stats"></p><p id="coach"></p></div><div class="actions" id="controls">${picker(me)}${local ? picker(1) : ""}<button id="pause">Pausar</button><button id="speed">1×</button><button id="skip">Até o fim</button></div>`;
+      modal.innerHTML = `<div class="row mhead"><small>${label}</small><b id="clock">0′</b><span class="mtools"><button id="sound" class="sm" aria-pressed="true"></button><button id="view" class="sm"></button><button id="flip" class="sm"></button></span></div><div id="board"><div>${crest2(ids[0], 38)} ${names2[0]}</div><div id="score">0 × 0</div><div>${names2[1]} ${crest2(ids[1], 38)}</div></div><div id="desk"><canvas width="960" height="560" id="field"></canvas><div id="ticker" aria-live="polite"></div><div id="midtac" hidden role="region" aria-label="Tática durante a partida"></div></div><div class="row"><p id="stats"></p><p id="coach"></p></div><div class="actions" id="controls">${picker(me)}${local ? picker(1) : ""}<button id="pause">Pausar</button><button id="speed">1×</button><button id="skip">Até o fim</button></div>`;
       modal.showModal();
       // Sons: torcida no gol e apitos. O toque que abriu a partida libera o áudio.
       const sfx = window.ODCSfx;
@@ -3609,10 +3610,29 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
         sfx?.set(!sfx.on());
         soundBtn();
       };
+      // Visão TV (2,5D): ver drawTV. Escolha guardada em onze.visao.
+      const tv = window.ODCTV ? window.ODCTV.create() : null;
+      let tvOn = !!tv && localStorage.getItem("onze.visao") !== "2d",
+        tvTrail = [];
       function flip() {
         modal.classList.toggle("text", !visual);
         $("flip").textContent = visual ? "Jogar por lances" : "Assistir em 2D";
+        viewBtn();
       }
+      // Alterna a câmera da partida: TV (2,5D) ou campo visto de cima (2D).
+      function viewBtn() {
+        let b = $("view");
+        b.hidden = !visual || !tv;
+        b.textContent = tvOn ? "2D" : "TV";
+        b.title = tvOn ? "Ver o campo de cima (2D)" : "Ver com câmera de TV";
+        b.setAttribute("aria-label", b.title);
+      }
+      $("view").onclick = () => {
+        tvOn = !tvOn;
+        localStorage.setItem("onze.visao", tvOn ? "tv" : "2d");
+        viewBtn();
+        draw(performance.now());
+      };
       flip();
       $("flip").onclick = () => {
         visual = !visual;
@@ -4012,11 +4032,53 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
         cam.x = clamp(cam.x, hw, 960 - hw);
         cam.y = clamp(cam.y, hh, 560 - hh);
       }
+      // Boneco de um atleta, com a origem no pé (o chamador posiciona e escala).
+      function sprite(c, i, j, ph, run, face, hk) {
+        const rect = (x, y, w, h, col) => rect0(c, x, y, w, h, col);
+        const dot = (x, y, r, col) => {
+          c.fillStyle = col;
+          c.beginPath();
+          c.arc(x, y, r, 0, Math.PI * 2);
+          c.fill();
+        };
+        c.fillStyle = "#002d2899";
+        c.beginPath();
+        c.ellipse(3, 3, 15, 5, 0, 0, 7);
+        c.fill();
+        if (hk === i + ":" + j) {
+          c.strokeStyle = "#edff72";
+          c.lineWidth = 2;
+          c.stroke();
+        }
+        let kit = mk ? (j ? (i ? mk.away.shirt : mk.home.shirt) : i ? mk.gkAway.shirt : mk.gkHome.shirt) : j ? (mine(i) ? kitColor() : vs && ids[i] === 99 ? vs.color : colors[ids[i]]) : i ? "#fa84ee" : "#ffcf41",
+          skin = ["#b97146", "#fac094", "#81492f"][j % 3],
+          step = Math.sin(ph) * 3.4 * run;
+        for (let k of [-1, 1]) {
+          rect(k * 4 - 2, -8, 4, 9 + step * k, "#eee");
+          rect(k * 4 - 3, step * k - 1, 7, 3, "#102038");
+          rect(k * 10 - 2, -20, 4, 10 + step * k, skin);
+        }
+        rect(-8, -12, 16, 7, "#101d32");
+        rect(-11, -24, 22, 8, kit);
+        rect(-8, -22, 16, 12, kit);
+        rect(-8, -13, 16, 2, "#fff9");
+        dot(0, -29, 8, skin);
+        rect(-7, -36, 14, 6, j === 3 ? "#e5a240" : "#231f28");
+        rect(-5, -38, 10, 3, "#231f28");
+        c.font = "bold 10px Arial";
+        c.textAlign = "center";
+        c.fillStyle = "#101a28";
+        c.scale(face, 1);
+        c.fillText(career && !ids[i] ? s.squad[j].num : j + 1, 0, -14);
+        c.scale(face, 1);
+        if (cards[i][j]) rect(9, -36, 6, 9, "yellow");
+      }
       function draw(time) {
         if (!visual) return;
         let c = ctx,
           sc = hold?.kind === "replay" ? replayScene() : liveScene();
         camera(sc);
+        if (tvOn) return drawTV(c, sc, time);
         c.setTransform(1, 0, 0, 1, 0, 0);
         rect0(c, 0, 0, 960, 560, "#0c513b");
         c.setTransform(cam.z, 0, 0, cam.z, 480 - cam.x * cam.z, 280 - cam.y * cam.z);
@@ -4079,37 +4141,7 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
           c.save();
           c.translate(x, y);
           c.scale(1.16 * face, 1.16);
-          c.fillStyle = "#002d2899";
-          c.beginPath();
-          c.ellipse(3, 3, 15, 5, 0, 0, 7);
-          c.fill();
-          if (sc.hk === i + ":" + j) {
-            c.strokeStyle = "#edff72";
-            c.lineWidth = 2;
-            c.stroke();
-          }
-          let kit = mk ? (j ? (i ? mk.away.shirt : mk.home.shirt) : i ? mk.gkAway.shirt : mk.gkHome.shirt) : j ? (mine(i) ? kitColor() : vs && ids[i] === 99 ? vs.color : colors[ids[i]]) : i ? "#fa84ee" : "#ffcf41",
-            skin = ["#b97146", "#fac094", "#81492f"][j % 3],
-            step = Math.sin(ph) * 3.4 * run;
-          for (let k of [-1, 1]) {
-            rect(k * 4 - 2, -8, 4, 9 + step * k, "#eee");
-            rect(k * 4 - 3, step * k - 1, 7, 3, "#102038");
-            rect(k * 10 - 2, -20, 4, 10 + step * k, skin);
-          }
-          rect(-8, -12, 16, 7, "#101d32");
-          rect(-11, -24, 22, 8, kit);
-          rect(-8, -22, 16, 12, kit);
-          rect(-8, -13, 16, 2, "#fff9");
-          dot(0, -29, 8, skin);
-          rect(-7, -36, 14, 6, j === 3 ? "#e5a240" : "#231f28");
-          rect(-5, -38, 10, 3, "#231f28");
-          c.font = "bold 10px Arial";
-          c.textAlign = "center";
-          c.fillStyle = "#101a28";
-          c.scale(face, 1);
-          c.fillText(career && !ids[i] ? s.squad[j].num : j + 1, 0, -14);
-          c.scale(face, 1);
-          if (cards[i][j]) rect(9, -36, 6, 9, "yellow");
+          sprite(c, i, j, ph, run, face, sc.hk);
           c.restore();
         }
         // Nome de quem marcou acima da cabeça.
@@ -4139,6 +4171,11 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
         dot(x, y, 3, "#1b2737");
         // Tela: clarão no gol e selo do replay.
         c.setTransform(1, 0, 0, 1, 0, 0);
+        screenFx(c, time);
+      }
+      // Clarão no gol e selo do replay, por cima do campo (2D e TV), em coordenadas de tela.
+      function screenFx(c, time) {
+        c.setTransform(1, 0, 0, 1, 0, 0);
         if (netFx && time - netFx.t < 220) rect0(c, 0, 0, 960, 560, `rgba(255,255,255,${0.35 * (1 - (time - netFx.t) / 220)})`);
         if (hold?.kind === "replay") {
           rect0(c, 0, 0, 960, 34, "#041226cc");
@@ -4152,6 +4189,96 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
           c.fillStyle = "#ffffffd9";
           c.fillText("Toque no campo para pular", 186, 81);
         }
+      }
+      // ===== Visão TV (2,5D, só visual) =====
+      // Câmera alta atrás da lateral, que acompanha a bola. Os mesmos atletas, a mesma bola
+      // e o mesmo roteiro do 2D, só que projetados em perspectiva (src/tv.js). Nada aqui usa
+      // rand(): trocar de visão nunca muda o placar.
+      // (tv, tvOn e tvTrail ficam declarados junto do botão de visão, no cabeçalho.)
+      function tvCamera(sc) {
+        let b = sc.ball,
+          g = hold?.g,
+          tx = b.x,
+          ty = 280 + (b.y - 280) * 0.45,
+          tz = 1,
+          k = 0.05;
+        if (hold?.kind === "cheer") {
+          let p = sc.list.find((q) => q.i === g.side && q.j === g.owner) || b;
+          (tx = p.x), (ty = p.y), (tz = 1.3);
+        } else if (hold?.kind === "replay") (tz = 1.35), (k = 0.1);
+        else if (shotT && progress > shotT.at - 0.32 && progress < shotT.end + 0.08) (tx = (b.x + (b.x > 480 ? 935 : 25)) / 2), (tz = 1.2);
+        else if (rate >= 4) k = 0.1;
+        tv.follow(tx, ty, tz, k);
+      }
+      function drawTV(c, sc, time) {
+        tvCamera(sc);
+        c.setTransform(1, 0, 0, 1, 0, 0);
+        let a = netFx && time - netFx.t < 900 ? 1 - (time - netFx.t) / 900 : 0;
+        tv.pitch(c, a ? { side: netFx.side, a: a * (0.7 + 0.3 * Math.sin((time - netFx.t) / 60)) } : null);
+        const P = tv.project,
+          S = 0.95,
+          g = hold?.g,
+          ball = sc.ball,
+          ell = (x, y, rx, ry, col) => {
+            c.fillStyle = col;
+            c.beginPath();
+            c.ellipse(x, y, rx, ry, 0, 0, 7);
+            c.fill();
+          };
+        // Sombra da bola no gramado (fica embaixo de todos).
+        let [bx, by, bk] = P(ball.x, ball.y, 0);
+        ell(bx + 2 * bk, by + 1 * bk, 7 * bk, 3 * bk, "#0d2a1c80");
+        // Rastro do chute.
+        if (!hold && motion.shooting()) tvTrail.push([ball.x, ball.y, ball.z]);
+        else if (!hold) tvTrail = [];
+        tvTrail = tvTrail.slice(-10);
+        tvTrail.forEach(([x, y, z], n) => {
+          let [tx, ty, tk] = P(x, y, z);
+          ell(tx, ty, (2 + n * 0.45) * tk, (2 + n * 0.45) * tk, `rgba(255,255,255,${(n + 1) / 22})`);
+        });
+        // Atletas e bola em ordem de profundidade: quem está mais longe é desenhado antes.
+        let items = sc.list.map((q) => ({ ...q, d: q.y })).concat([{ ball: true, d: ball.y + 0.5 }]);
+        items.sort((p, q) => p.d - q.d);
+        for (let q of items) {
+          if (q.ball) {
+            let [x, y, k] = P(ball.x, ball.y, ball.z),
+              r = 6.6 * k * 0.9;
+            ell(x, y, r + 1.4 * k, r + 1.4 * k, "#102131");
+            ell(x, y, r, r, "white");
+            ell(x - r * 0.15, y - r * 0.15, r * 0.45, r * 0.45, "#1b2737");
+            continue;
+          }
+          let { i, j, ph, run, face } = q,
+            [x, y, k] = P(q.x, q.y, 0);
+          if (g && i === g.side && j === g.owner) {
+            c.strokeStyle = "#cafb0b";
+            c.lineWidth = 3;
+            c.beginPath();
+            c.ellipse(x + 3 * k, y + 2 * k, 22 * k, 7 * k, 0, 0, 7);
+            c.stroke();
+          }
+          c.save();
+          c.translate(x, y);
+          c.scale(1.16 * face * k * S, 1.16 * k * S);
+          sprite(c, i, j, ph, run, face, sc.hk);
+          c.restore();
+        }
+        // Nome de quem marcou acima da cabeça.
+        if (g) {
+          let p = sc.list.find((q) => q.i === g.side && q.j === g.owner);
+          if (p) {
+            let [x, y] = P(p.x, p.y, 52),
+              label = g.who.length > 22 ? g.who.slice(0, 21) + "…" : g.who;
+            c.font = "bold 22px Arial";
+            c.textAlign = "center";
+            let w = c.measureText(label).width + 22;
+            c.fillStyle = "#041226e6";
+            c.fillRect(x - w / 2, y - 34, w, 30);
+            c.fillStyle = "#cafb0b";
+            c.fillText(label, x, y - 11);
+          }
+        }
+        screenFx(c, time);
       }
       const rect0 = (c, x, y, w, h, col) => {
         c.fillStyle = col;
