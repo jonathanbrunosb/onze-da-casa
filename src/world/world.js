@@ -714,7 +714,7 @@
     let d = buildSave(src, pack, x, ed, cid, { coach, seed });
     return d;
   }
-  window.ODCWorldUI = { open, openPublic, credits, home, importFiles, loadDemo, loadLocal, loadPublic, packFor, buildSave, commit, quickStart };
+  window.ODCWorldUI = { open, openPublic, credits, home, importFiles, loadDemo, loadLocal, loadPublic, packFor, buildSave, commit, quickStart, rosterOf, cleanClub };
   // O jogo já renderizou antes deste arquivo: redesenha para mostrar os botões do modo mundial.
   try {
     render();

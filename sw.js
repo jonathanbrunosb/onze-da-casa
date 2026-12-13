@@ -2,7 +2,7 @@
 // Rede primeiro (sempre a versão publicada, sem misturar arquivos de versões diferentes);
 // cache só quando não há conexão.
 // O ranking online (Supabase) nunca passa pelo cache.
-const CACHE = "onze-v11";
+const CACHE = "onze-v12";
 const SHELL = [
   "./",
   "index.html",
@@ -25,6 +25,7 @@ const SHELL = [
   "src/world/engine.js",
   "src/world/kits.js",
   "src/world/world.js",
+  "src/world/globe.js",
   "public/icons/icon-192.png",
   "public/icons/icon-512.png",
   "public/icons/favicon-48.png",
