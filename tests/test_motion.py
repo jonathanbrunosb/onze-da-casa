@@ -26,7 +26,7 @@ SAMPLE = """(ms) => new Promise((done) => {
   let out = [], t0 = performance.now();
   function f(now) {
     let m = ODCMotion.last, st = m._state();
-    out.push({ t: now, b: { ...st.ball }, P: st.P.map((tm) => tm.map((p) => [p.x, p.y])), held: !!st.holder,
+    out.push({ t: now, b: { ...st.ball }, P: st.P.map((tm) => tm.map((p) => [p.x, p.y])), held: !!st.holder, hold: !!(ODCMotion.inHold && ODCMotion.inHold()),
       clock: document.getElementById('clock').textContent });
     if (now - t0 < ms) requestAnimationFrame(f); else done(out);
   }
@@ -87,14 +87,17 @@ with sync_playwright() as pw:
     print("     fps", round(len(frames) / 12, 1))
     goals = sum(int(x) for x in p.inner_text("#score").split("×"))
     check("bola só reaparece na saída de gol ou bola parada", teleports <= goals + 3, f"saltos={teleports} gols={goals}")
+    # Durante a comemoração e o replay o relógio para e a bola fica na rede.
+    live = [f for f in frames if not f["hold"]]
+    print("     quadros em comemoração/replay", len(frames) - len(live))
     near = 0
-    for f in frames:
+    for f in live:
         bx, by = f["b"]["x"], f["b"]["y"]
         dmin = min(((x - bx) ** 2 + (y - by) ** 2) ** 0.5 for tm in f["P"] for x, y in tm)
         near += dmin < 30
-    check("bola perto de um atleta na maior parte do tempo", near / len(frames) > 0.6, f"{near}/{len(frames)}")
-    moving = sum(1 for a, c in zip(frames, frames[1:]) if a["b"] != c["b"])
-    check("bola em movimento", moving > len(frames) * 0.4, f"{moving}/{len(frames)}")
+    check("bola perto de um atleta na maior parte do tempo", near / len(live) > 0.6, f"{near}/{len(live)}")
+    moving = sum(1 for a, c in zip(live, live[1:]) if a["b"] != c["b"])
+    check("bola em movimento", moving > len(live) * 0.4, f"{moving}/{len(live)}")
     spread = max(x for x, y in frames[-1]["P"][0]) - min(x for x, y in frames[-1]["P"][0])
     check("time mantém forma (não embola)", spread > 250, f"largura {spread:.0f}")
     p.screenshot(path=str(ROOT / "artifacts" / "motion.png"))

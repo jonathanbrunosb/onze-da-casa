@@ -93,7 +93,7 @@ with sync_playwright() as pw:
     k = p.evaluate(f"(lendSuitors(s.squad.find(q=>q.id==='{young}')).find(c=>c.role==='titular')||lendSuitors(s.squad.find(q=>q.id==='{young}'))[0]).k")
     role = p.evaluate(f"lendSuitors(s.squad.find(q=>q.id==='{young}')).find(c=>c.k==={k}).role")
     p.evaluate(f"lendOut('{young}','inteira',{k})")
-    p.evaluate("e.cup=[0];s.history=Array.from({length:ROUNDS},()=>[]);next()")
+    p.evaluate("e.ctSeen=s.year;e.cup=[0];s.history=Array.from({length:ROUNDS},()=>[]);next()")
     p.evaluate("modal.open&&modal.close()")
     check("segue fora depois da virada", p.evaluate(f"!s.squad.some(q=>q.id==='{young}')&&e.lent.length===1"))
     check("envelhece lá fora", p.evaluate("e.lent[0].p.age") == age0 + 1)
