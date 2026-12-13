@@ -28,6 +28,8 @@ jobs:
       - run: python tests/test_responsive.py
       - run: python tests/test_central.py
       - run: python tests/test_motion.py
+      - run: python tests/test_lance_gol.py
+      - run: python tests/test_contratos.py
       - run: python tests/test_market.py
       - run: python tests/test_lend.py
       - run: python tests/test_sim.py

@@ -83,7 +83,7 @@ with sync_playwright() as pw:
     check("título continental", p.evaluate("e.cn.res")=="Campeão 🏆" and p.evaluate("e.titles")==titles+1)
 
     # Virada de temporada: completa e grava no histórico; vaga pela Série A.
-    p.evaluate("e.st=newState();e.cn=null;e.cnQual=false;e.cup=[0];s.history=Array.from({length:ROUNDS},()=>fixture(0).map(([a,b])=>[a,b,a===0?3:0,0]));next()")
+    p.evaluate("e.ctSeen=s.year;e.st=newState();e.cn=null;e.cnQual=false;e.cup=[0];s.history=Array.from({length:ROUNDS},()=>fixture(0).map(([a,b])=>[a,b,a===0?3:0,0]));next()")
     p.evaluate("modal.open&&modal.close()")
     check("histórico com o estadual", p.evaluate("!!e.seasons[0].st&&e.seasons[0].st!=='—'"), str(p.evaluate("e.seasons[0]")))
     check("nova temporada com estadual novo", p.evaluate("(compsReady(),e.st.y===s.year&&e.st.r===0)"))

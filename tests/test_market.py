@@ -78,7 +78,7 @@ with sync_playwright() as pw:
         p.evaluate(f"profile('{lid}')")
         check("emprestado não pode ser posto à venda", "Emprestado pelo" in p.inner_text("dialog[open]"))
         p.evaluate("modal.close()")
-        p.evaluate("e.cup=[0];s.history=Array.from({length:ROUNDS},()=>[]);next()")
+        p.evaluate("e.ctSeen=s.year;e.cup=[0];s.history=Array.from({length:ROUNDS},()=>[]);next()")
         p.evaluate("modal.open&&modal.close()")
         check("emprestado volta na virada da temporada", p.evaluate(f"!s.squad.some(x=>x.id==='{lid}')&&!s.squad.some(x=>x.loan!=null)"))
     else:
