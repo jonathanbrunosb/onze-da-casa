@@ -39,4 +39,5 @@ jobs:
       - run: python tests/test_sync.py
       - run: python tests/test_ponte.py
       - run: python tests/test_home.py
+      - run: python tests/test_escalacao.py
       - run: git diff --exit-code public/world/demo-pack.js
