@@ -4,7 +4,11 @@ Uso: CHROME_PATH=/opt/pw-browsers/chromium python3 tests/test_responsive.py
 Abre index.html por file:// em larguras de celular, tablet e computador e verifica:
 - nenhuma tela do modo clássico nem do modo mundial (demo fictícia) gera rolagem lateral;
 - o cabeçalho da partida (competição, relógio, som e modo) fica em uma única linha;
-- os botões de uniforme não quebram o texto no meio da palavra.
+- os botões de uniforme não quebram o texto no meio da palavra;
+- com dados de pior caso (emprestados a clubes de nome longo, atletas de nome longo), Elenco e Mercado
+  continuam sem rolagem lateral e a barra de abas ocupa a largura toda;
+- no campo da escalação, em todas as formações, nomes, camisas e barras de energia não se sobrepõem
+  nem saem do campo.
 """
 import os
 from pathlib import Path
@@ -77,6 +81,49 @@ def header_ok(p, where):
     check(f"{where}: nome do clube em até 2 linhas", lines <= 2, lines)
 
 
+# Pior caso de texto: emprestados a clube de nome longo e titulares com nomes compridos.
+STRESS = """() => {
+  const long = 'Real Club Deportivo Espanyol de Barcelona';
+  const names = ['Thibaut Courtois', 'Trent Alexander-Arnold', 'Virgil van Dijk', 'Ibrahima Konaté', 'Maximiliano Bartholomeu',
+    'Federico Valverde', 'Jude Bellingham', 'Aurélien Tchouaméni', 'Vinícius Júnior', 'Kylian Mbappé Lottin', 'Rodrygo Silva de Goes'];
+  s.squad.slice(0, 11).forEach((p, i) => p.name = names[i]);
+  const away = s.squad.slice(-3);
+  e.lent = away.map((p, i) => ({ p, to: long, role: i ? 'reserva' : 'titular', len: 2, back: { y: 2026, r: 999 } }));
+  s.squad = s.squad.filter(p => !away.includes(p));
+  s.squad[12].listed = true; s.squad[12].contract = 1;
+  render();
+}"""
+# Partes de cada atleta no campo (camisa, nome, energia): nenhuma encosta na de outro atleta nem sai do campo.
+PITCH = """() => {
+  const P = document.querySelector('.pitch').getBoundingClientRect(), out = [];
+  const parts = [...document.querySelectorAll('.pitch .player')].flatMap(pl =>
+    [...pl.querySelectorAll(':scope > svg, :scope > .tag, :scope > .en')].map(x => [x.getBoundingClientRect(), pl.title + ' ' + (x.tagName === 'svg' ? 'camisa' : x.className), pl]));
+  for (const [r, n] of parts) if (r.left < P.left - 1 || r.right > P.right + 1 || r.top < P.top - 1 || r.bottom > P.bottom + 1) out.push('fora do campo: ' + n);
+  for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) {
+    if (parts[i][2] === parts[j][2]) continue;
+    const a = parts[i][0], b = parts[j][0];
+    if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) out.push(parts[i][1] + ' x ' + parts[j][1]);
+  }
+  return out.slice(0, 4);
+}"""
+
+
+def stress_ok(p, where, nav):
+    p.evaluate(STRESS)
+    for t in ["Elenco", "Mercado"]:
+        nav(t)
+        no_overflow(p, f"{where} {t} com emprestados e nomes longos")
+        w = p.evaluate("[document.querySelector('nav#nav').getBoundingClientRect().width, document.documentElement.clientWidth]")
+        if p.evaluate("getComputedStyle(document.querySelector('nav#nav')).position") == "fixed":
+            check(f"{where} {t}: barra de abas na largura da tela", abs(w[0] - w[1]) <= 1, w)
+    nav("Time")
+    for k in range(p.evaluate("plans.length")):
+        p.evaluate(f"s.plan={k};render()")
+        bad = p.evaluate(PITCH)
+        check(f"{where}: campo sem nomes sobrepostos ({p.evaluate('plans[s.plan]')})", not bad, bad)
+    p.evaluate("s.plan=0;render()")
+
+
 def match_header(p, where):
     p.click(".fixture:has(.vs) .cta .primary")
     p.wait_for_selector("#flip")
@@ -143,6 +190,7 @@ with sync_playwright() as w:
                 standings_ok(p, f"{name} mundial")
         nav("Time")
         match_header(p, f"{name} mundial")
+        stress_ok(p, f"{name} mundial", nav)
         check(f"{name}: sem erros de JavaScript", not errors, errors)
         ctx.close()
     b.close()
