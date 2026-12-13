@@ -364,5 +364,5 @@ function lendSeason() {
 function lentHTML(title = "Emprestados") {
   let a = e.lent || [];
   if (!a.length) return "";
-  return `<h3>${title}</h3><div class="list">${a.map((l) => playerRow(l.p, ` · <span class="chip">Emprestado ao ${l.to}</span> · volta ${lendWhen(l.back)}`)).join("")}</div>`;
+  return `<h3>${title}</h3><div class="list">${a.map((l) => playerRow(l.p, `<span class="chip">Emprestado ao ${l.to}</span><span>Volta ${lendWhen(l.back)}</span>`)).join("")}</div>`;
 }

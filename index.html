@@ -214,6 +214,13 @@
       font-size: var(--fs-xs);
       font-weight: 800;
       white-space: nowrap;
+      max-width: 100%;
+    }
+    /* Chips com texto longo (clube de destino, nome de liga) quebram dentro da faixa em vez de vazar. */
+    .item .meta .chip,
+    .chip.wrap {
+      white-space: normal;
+      overflow-wrap: break-word;
     }
     .chip.warn {
       background: #f2c94c22;
@@ -327,7 +334,8 @@
     }
     .item {
       display: grid;
-      grid-template-columns: auto 1fr auto;
+      /* minmax(0, 1fr): o texto do meio encolhe e quebra em vez de empurrar a linha para fora da tela. */
+      grid-template-columns: auto minmax(0, 1fr) auto;
       align-items: center;
       gap: var(--s3);
       width: 100%;
@@ -612,7 +620,7 @@
     /* ============ Campo e escalação ============ */
     .pitch {
       position: relative;
-      height: clamp(380px, 112vw, 520px);
+      height: clamp(410px, 112vw, 520px);
       margin: var(--s3) 0;
       border-radius: var(--r-md);
       overflow: hidden;
@@ -620,6 +628,9 @@
         radial-gradient(ellipse at 50% 0%, #6ff0a033, transparent 70%),
         repeating-linear-gradient(#16754f 0 10%, #13694a 10% 20%);
       box-shadow: inset 0 0 60px #001a1199;
+    }
+    .pitch {
+      container-type: inline-size;
     }
     .pitch > svg {
       position: absolute;
@@ -632,6 +643,27 @@
       /* Pontas mais para dentro: o nome não corta na borda do campo. */
       .pitch .player {
         left: calc(10% + var(--x) * 0.8%) !important;
+      }
+      .pitch .player .tag {
+        max-width: calc(var(--wm) * 1cqw - 4px);
+      }
+      /* Linha com 4 ou 5 atletas: um sim, um não mostra o nome acima da camisa, e os nomes não se sobrepõem.
+         O deslocamento mantém a camisa na mesma altura das vizinhas. */
+      .pitch .player[data-st] {
+        transform: translate(-50%, calc(-50% - var(--tagh) - var(--enh) - 4px));
+      }
+      .pitch .player[data-st] .tag {
+        order: -2;
+      }
+      .pitch .player[data-st] .en {
+        order: -1;
+      }
+      .pitch .player[data-st] .flag {
+        top: calc(var(--tagh) + var(--enh) + 4px);
+      }
+      /* Volante central de linha de 3 sobe para a linha dos meias: abre espaço para os nomes da defesa. */
+      .pitch .player[data-mc] {
+        top: 40% !important;
       }
     }
     .player {
@@ -649,6 +681,11 @@
       font-size: 11px;
       font-weight: 700;
       border-radius: var(--r-md);
+      --tagh: 19px;
+      --enh: 11px;
+    }
+    .player .en {
+      height: var(--enh);
     }
     .player svg {
       display: block;
@@ -662,7 +699,19 @@
       gap: 4px;
       background: #071a1df0;
       border-radius: 6px;
-      padding: 3px 5px;
+      padding: 0 5px;
+      height: var(--tagh);
+      box-sizing: border-box;
+      max-width: calc(var(--wd, 30) * 1cqw - 4px);
+    }
+    .player .tag .pn {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .player .tag b,
+    .player .tag .badge {
+      flex-shrink: 0;
     }
     .player .tag b {
       font-weight: 900;
@@ -868,12 +917,13 @@
     @media (max-width: 420px) {
       .player {
         font-size: 10px;
+        --tagh: 17px;
       }
       .player svg {
         width: 38px;
       }
       .player .tag {
-        padding: 2px 3px;
+        padding: 0 3px;
         gap: 2px;
       }
       .player .meter {
@@ -1820,7 +1870,7 @@
     // Versão do formato do save. Ao mudar a estrutura de s, incremente e
     // acrescente um passo em migrate().
     // Novidades: o aviso aparece uma vez para quem já tinha carreira salva antes desta versão.
-    const NEWS_VER = 16;
+    const NEWS_VER = 17;
     const SAVE_VERSION = 8,
       CLASSIC_KEY = "onzeCasa2",
       OLD_KEY = "onzeCasa1",
@@ -2235,14 +2285,46 @@
         ];
       return `<div class="tactics"><label class="tfield"><span>Formação</span>${select(plans, "plan")}</label>${tsel("Estilo de jogo", "style", moods.map((n, i) => [i, n]))}${tsel("Marcação", "mark", MARKS.map((n, i) => [i, n]))}${tsel("Concentrar ataques", "focus", FOCUS.map((n, i) => [i, n]))}${tsel("Cobrança de faltas", "fk", [["", "Automático · " + fk.name], ...players])}${tsel("Capitão", "cap", [["", "Automático · " + cap.name], ...players])}${tsel("Seleção automática", "auto", AUTOS.map((n, i) => [i, n]))}</div><p class="tip">${tips.join(" ")}</p>`;
     }
+    // Nome curto no campo: sobrenome quando o nome é longo ("Fede Valverde" → "Valverde", "Vinícius Júnior" → "Vinícius").
+    function pitchName(n) {
+      let w = n.split(/\s+/).filter(Boolean);
+      while (w.length > 1 && /^(j[uú]nior|jr\.?|filho|neto|sobrinho)$/i.test(w[w.length - 1])) w.pop();
+      if (n.length <= 11 || w.length < 2) return w.join(" ");
+      let k = w.length - 1;
+      if (k > 1 && /^(van|von|de|da|do|das|dos|di|del|la|le|ter|ten)$/.test(w[k - 1])) k--;
+      return w.slice(k).join(" ");
+    }
+    // Largura máxima da etiqueta de cada atleta (em % do campo), para não encostar no vizinho nem sair do campo.
+    // No celular (< 600px) as pontas ficam mais para dentro (10% + 0,8x) e linhas com 4+ atletas alternam a altura,
+    // então cada etiqueta pode ocupar o espaço de dois vizinhos.
+    function pitchSlots() {
+      let a = [{ n: 1, k: 0 }];
+      let rows = plans[s.plan].split("-").map(Number);
+      rows.forEach((n, j) => {
+        for (let k = 0; k < n; k++) a.push({ n, k, j });
+      });
+      return a.map(({ n, k, j }) => {
+        // Meio de uma linha de 3 já fica em outra altura (positions), então também pode usar dois espaços.
+        // No celular o volante central sobe para a linha dos meias quando a defesa tem 4+ (mc) e perde esse espaço extra.
+        let st = n >= 4 && k % 2 === 1,
+          mc = j === 1 && n === 3 && k === 1 && rows[0] >= 4,
+          wide = n >= 4 || (n === 3 && k === 1 && !mc),
+          gapD = 100 / n,
+          gapM = 80 / n,
+          edgeD = n === 1 ? 100 : 100 / n,
+          edgeM = n === 1 ? 100 : 20 + 80 / n;
+        return { st, mc, wd: n === 3 && k === 1 ? 2 * gapD : Math.min(gapD, edgeD), wm: Math.min(wide ? 2 * gapM : gapM, edgeM) };
+      });
+    }
     function pitch() {
+      let slots = pitchSlots();
       return (
         `<div class="pitch"><svg viewBox="0 0 500 450" preserveAspectRatio="none" fill="none" stroke="white" stroke-width="2"><rect x="1" y="1" width="498" height="448"/><path d="M0 225H500M130 1V78H370V1M190 1V31H310V1M130 449V372H370V449M190 449V419H310V449"/><circle cx="250" cy="225" r="57"/><circle cx="250" cy="225" r="4" fill="white"/></svg>` +
         join(
           positions().map(([x, y, r], i) => {
             let p = s.squad[i],
               v = effective(p, i);
-            return `<button class="player ${r !== p.pos ? "off" : ""} ${sel === i ? "sel" : ""}" style="--x:${x};left:${x}%;top:${y}%" onclick="pick(${i})" aria-label="${p.name}, ${role[p.pos]} jogando como ${role[r]}, força ${v}${out(p) ? ", " + outText(p) : ""}">${shirt(i ? kitColor() : "#ffce56", p.num)}${out(p) ? `<span class="flag">${outIcon(p)}</span>` : ""}<span class="tag">${i === roleIdx("cap") ? '<i class="badge">C</i>' : ""}${i === roleIdx("fk") ? '<i class="badge fk">F</i>' : ""}${p.name}<b class="t-${r !== p.pos ? "bad" : tone(v)}">${v}</b></span><span class="en">${meter(p.energy)}<small>${p.energy}%</small></span></button>`;
+            return `<button class="player ${r !== p.pos ? "off" : ""} ${sel === i ? "sel" : ""}" style="--x:${x};--wd:${slots[i].wd.toFixed(1)};--wm:${slots[i].wm.toFixed(1)};left:${x}%;top:${y}%" ${slots[i].st ? "data-st" : ""} ${slots[i].mc ? "data-mc" : ""} title="${p.name}" onclick="pick(${i})" aria-label="${p.name}, ${role[p.pos]} jogando como ${role[r]}, força ${v}${out(p) ? ", " + outText(p) : ""}">${shirt(i ? kitColor() : "#ffce56", p.num)}${out(p) ? `<span class="flag">${outIcon(p)}</span>` : ""}<span class="tag">${i === roleIdx("cap") ? '<i class="badge">C</i>' : ""}${i === roleIdx("fk") ? '<i class="badge fk">F</i>' : ""}<span class="pn">${pitchName(p.name)}</span><b class="t-${r !== p.pos ? "bad" : tone(v)}">${v}</b></span><span class="en">${meter(p.energy)}<small>${p.energy}%</small></span></button>`;
           }),
         ) +
         "</div>"
@@ -4146,7 +4228,7 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
     }
     // Quadro de novidades: a cada atualização com melhorias, acrescente uma entrada no topo
     // com a versão seguinte e suba NEWS_VER. Quem abre o jogo vê só o que mudou desde a última visita.
-    const NEWS = [{"v": 16, "items": [["Mercado com atletas do mundo todo", "No modo mundial, o Mercado traz atletas de clubes de todas as outras ligas da base, na temporada vigente de cada uma. Filtre por Sua liga, Outras ligas ou Livres."], ["Propostas de emprego de outras ligas", "Clubes da sua liga e de outras ligas podem chamar você depois de uma rodada. A proposta aparece em Clube e vale até a próxima rodada. Ao pedir demissão, também aparecem clubes de outras ligas. Reputação, experiência, conquistas e troféus vão com você."], ["Quadro de novidades", "A cada atualização do jogo, este quadro mostra o que mudou desde a sua última visita."], ["Desfalques à vista", "Suspensos aparecem com cartão vermelho e lesionados com cruz médica no campo, no banco, no elenco e nas substituições."], ["Escalação respeitada", "Trocas feitas antes do jogo entram em campo mesmo com seleção automática. A janela de substituições é a mesma no 2D e no modo por lances."], ["Som no iPhone", "O som da partida volta sozinho depois de bloquear a tela ou trocar de app, e toca mesmo com a chave de silencioso."], ["Só a temporada vigente", "No Novo jogo, cada liga aparece na temporada atual: Brasil 2026, Europa 2026/27. As antigas ficam em Todas."]]}, {"v": 15, "items": [["Nova marca: Manda11", "O Onze da Casa agora se chama Manda11, com escudo, cores e endereço novos: manda11.jonathanbezerra.com.br. Sua carreira, troféus e conquistas continuam os mesmos."], ["Tela inicial e clubes reais", "Ao abrir o jogo, escolha entre continuar a carreira (com clube, temporada e próximo jogo), começar um novo jogo, carregar um save ou continuar de outro aparelho. O novo jogo já começa com a base completa: ligas, clubes, atletas e escudos atualizados."], ["Coletivas de imprensa", "Antes de cada rodada, a imprensa pergunta sobre o momento do clube: sequência ruim, liderança, artilheiro, diretoria ou adversário forte. Cada resposta mexe com torcida, diretoria e moral do elenco."], ["Carreira do técnico", "Vitórias, títulos e conquistas dão experiência. Suba da Licença C até Lenda do banco e ganhe benefícios reais: mais paciência nas negociações, salários menores e diretoria mais paciente. A sala de troféus e as 18 conquistas ficam em Clube."], ["Instale no celular", "O Manda11 agora é um aplicativo instalável: abre em tela cheia pelo ícone e funciona sem internet depois da primeira visita. Veja como instalar em Clube."], ["Estadual e Copa Continental", "Em Torneios: o Estadual da Costa (6 clubes, turno único e final) e, para quem termina entre os 4 da Série A ou ganha a Copa da Costa, a Copa Continental contra clubes do exterior, com grupo, semifinal e final. Jogue quando quiser na temporada; o que faltar é simulado na virada do ano."], ["Ranking online e duelos verificados", "Novo atalho Ranking: escolha um apelido, jogue o desafio do dia valendo ranking e chame amigos para duelos. O servidor refaz a partida com as suas posturas e confere o placar. Uma tentativa por desafio."], ["Mercado com negociação", "Negocie de verdade: o clube pede um valor, você faz a proposta e ele aceita, contrapropõe ou encerra a conversa. Depois, o salário com o atleta. Peça empréstimos até o fim da temporada, responda propostas pedindo mais e acompanhe as transferências entre clubes e com o exterior."], ["Partida 2D mais viva", "Os atletas correm de verdade: o time sobe e recua com a bola, o mais próximo pressiona, a bola vai de pé em pé com passes e lançamentos, o goleiro reage ao chute e quem marca corre para comemorar. O placar não muda por assistir em 2D."], ["Base mundial (opcional)", "Nova carreira mundial em Clube: escolha temporada, país, competição e clube de uma base instalada no seu aparelho, com calendário, regras de desempate e folgas da edição. Vem com uma base de demonstração fictícia. Sua carreira clássica continua salva à parte."], ["Ligas nacionais de 16 clubes", "Série A (Liga do Sol) e Série B (Liga da Brisa), com 16 clubes cada e 30 rodadas em turno e returno. Os 4 últimos da A caem e os 4 primeiros da B sobem. Veja as zonas na tabela e a outra divisão em Torneios."], ["Lesões, suspensões e assistente do banco", "Faltas podem lesionar; vermelho e 3 amarelos suspendem. O assistente substitui quem se machuca e cobre os desfalques antes do jogo. Status em Elenco."], ["Copa da Costa com oitavas e pênaltis", "Empate vai para a disputa de pênaltis com os seus cobradores e o seu goleiro."], ["Artilharia e galeria de temporadas", "Em Torneios: gols, amarelos e o histórico de cada temporada."], ["Clubes e escudos próprios", "32 clubes fictícios de cidades brasileiras, com escudos e cores originais, já vêm no jogo. Nomes reais só por pacote local, em Social."]]}];
+    const NEWS = [{"v": 17, "items": [["Telas no tamanho do celular", "Atletas emprestados, propostas e nomes longos de clubes ficam dentro do card em Elenco e Mercado: a tela não escapa mais para o lado nem deixa a barra de abas estreita."], ["Escalação legível", "No campo, cada atleta aparece pelo sobrenome e os nomes não se sobrepõem mais. Em linhas com 4 ou 5 atletas no celular, um sim, um não mostra o nome acima da camisa."]]}, {"v": 16, "items": [["Mercado com atletas do mundo todo", "No modo mundial, o Mercado traz atletas de clubes de todas as outras ligas da base, na temporada vigente de cada uma. Filtre por Sua liga, Outras ligas ou Livres."], ["Propostas de emprego de outras ligas", "Clubes da sua liga e de outras ligas podem chamar você depois de uma rodada. A proposta aparece em Clube e vale até a próxima rodada. Ao pedir demissão, também aparecem clubes de outras ligas. Reputação, experiência, conquistas e troféus vão com você."], ["Quadro de novidades", "A cada atualização do jogo, este quadro mostra o que mudou desde a sua última visita."], ["Desfalques à vista", "Suspensos aparecem com cartão vermelho e lesionados com cruz médica no campo, no banco, no elenco e nas substituições."], ["Escalação respeitada", "Trocas feitas antes do jogo entram em campo mesmo com seleção automática. A janela de substituições é a mesma no 2D e no modo por lances."], ["Som no iPhone", "O som da partida volta sozinho depois de bloquear a tela ou trocar de app, e toca mesmo com a chave de silencioso."], ["Só a temporada vigente", "No Novo jogo, cada liga aparece na temporada atual: Brasil 2026, Europa 2026/27. As antigas ficam em Todas."]]}, {"v": 15, "items": [["Nova marca: Manda11", "O Onze da Casa agora se chama Manda11, com escudo, cores e endereço novos: manda11.jonathanbezerra.com.br. Sua carreira, troféus e conquistas continuam os mesmos."], ["Tela inicial e clubes reais", "Ao abrir o jogo, escolha entre continuar a carreira (com clube, temporada e próximo jogo), começar um novo jogo, carregar um save ou continuar de outro aparelho. O novo jogo já começa com a base completa: ligas, clubes, atletas e escudos atualizados."], ["Coletivas de imprensa", "Antes de cada rodada, a imprensa pergunta sobre o momento do clube: sequência ruim, liderança, artilheiro, diretoria ou adversário forte. Cada resposta mexe com torcida, diretoria e moral do elenco."], ["Carreira do técnico", "Vitórias, títulos e conquistas dão experiência. Suba da Licença C até Lenda do banco e ganhe benefícios reais: mais paciência nas negociações, salários menores e diretoria mais paciente. A sala de troféus e as 18 conquistas ficam em Clube."], ["Instale no celular", "O Manda11 agora é um aplicativo instalável: abre em tela cheia pelo ícone e funciona sem internet depois da primeira visita. Veja como instalar em Clube."], ["Estadual e Copa Continental", "Em Torneios: o Estadual da Costa (6 clubes, turno único e final) e, para quem termina entre os 4 da Série A ou ganha a Copa da Costa, a Copa Continental contra clubes do exterior, com grupo, semifinal e final. Jogue quando quiser na temporada; o que faltar é simulado na virada do ano."], ["Ranking online e duelos verificados", "Novo atalho Ranking: escolha um apelido, jogue o desafio do dia valendo ranking e chame amigos para duelos. O servidor refaz a partida com as suas posturas e confere o placar. Uma tentativa por desafio."], ["Mercado com negociação", "Negocie de verdade: o clube pede um valor, você faz a proposta e ele aceita, contrapropõe ou encerra a conversa. Depois, o salário com o atleta. Peça empréstimos até o fim da temporada, responda propostas pedindo mais e acompanhe as transferências entre clubes e com o exterior."], ["Partida 2D mais viva", "Os atletas correm de verdade: o time sobe e recua com a bola, o mais próximo pressiona, a bola vai de pé em pé com passes e lançamentos, o goleiro reage ao chute e quem marca corre para comemorar. O placar não muda por assistir em 2D."], ["Base mundial (opcional)", "Nova carreira mundial em Clube: escolha temporada, país, competição e clube de uma base instalada no seu aparelho, com calendário, regras de desempate e folgas da edição. Vem com uma base de demonstração fictícia. Sua carreira clássica continua salva à parte."], ["Ligas nacionais de 16 clubes", "Série A (Liga do Sol) e Série B (Liga da Brisa), com 16 clubes cada e 30 rodadas em turno e returno. Os 4 últimos da A caem e os 4 primeiros da B sobem. Veja as zonas na tabela e a outra divisão em Torneios."], ["Lesões, suspensões e assistente do banco", "Faltas podem lesionar; vermelho e 3 amarelos suspendem. O assistente substitui quem se machuca e cobre os desfalques antes do jogo. Status em Elenco."], ["Copa da Costa com oitavas e pênaltis", "Empate vai para a disputa de pênaltis com os seus cobradores e o seu goleiro."], ["Artilharia e galeria de temporadas", "Em Torneios: gols, amarelos e o histórico de cada temporada."], ["Clubes e escudos próprios", "32 clubes fictícios de cidades brasileiras, com escudos e cores originais, já vêm no jogo. Nomes reais só por pacote local, em Social."]]}];
     const NEWS_KEY = "onze.novidades";
     const newsSeenDevice = () => {
       try {

@@ -60,7 +60,7 @@ with sync_playwright() as pw:
     check("prazo registrado", p.evaluate("e.lent[0].back") == {"y": year, "r": half}, str(p.evaluate("e.lent[0]")))
     check("elenco mostra emprestados", "emprestados a outros clubes" in p.inner_text("#app").lower())
     p.evaluate("page=2;render()")
-    check("mercado mostra emprestados", "emprestados" in p.inner_text("#app").lower() and "volta na rodada" in p.inner_text("#app"))
+    check("mercado mostra emprestados", "emprestados" in p.inner_text("#app").lower() and "volta na rodada" in p.inner_text("#app").lower())
     p.evaluate(f"profile('{pid}')")
     check("perfil do emprestado diz onde ele está", "Emprestado ao" in p.inner_text("dialog[open]"))
     p.evaluate("modal.close()")
