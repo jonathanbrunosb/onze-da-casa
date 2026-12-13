@@ -24,6 +24,8 @@ const abroadName = (k) => `${ABROAD[k][0]} (${ABROAD[k][1]})`;
 const isAbroad = (p) => p.club === -2;
 function clubOf(p) {
   if (s.squad.includes(p)) return teams[0];
+  // Atleta de outra liga da base mundial (src/world/globe.js): clube e liga de origem.
+  if (isAbroad(p) && p.ext) return `${p.ext.n} (${p.ext.l})`;
   return p.club >= 0 ? teams[p.club] : isAbroad(p) ? abroadName(p.abroad) : "Sem clube";
 }
 // Escudo simples para clubes do exterior: sigla do país sobre um brasão neutro.
