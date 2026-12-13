@@ -902,6 +902,27 @@
       border-color: var(--accent);
       background: #cafb0b14;
     }
+    .hint.ctwarn {
+      background: #ffb34714;
+      border-color: #ffb34766;
+    }
+    .ctcard {
+      margin: 12px 0;
+      padding: 12px;
+      border: 1px solid #ffffff22;
+      border-radius: var(--r-md);
+      background: #ffffff08;
+    }
+    .ctcard h2 {
+      font-size: 1.05em;
+    }
+    .ctcard.urgent {
+      border-color: #ffb34799;
+      box-shadow: 0 0 0 1px #ffb34755 inset;
+    }
+    .ctcard .item.ct {
+      cursor: default;
+    }
     .hint {
       display: flex;
       align-items: center;
@@ -1415,12 +1436,28 @@
       display: grid;
       place-items: center;
       pointer-events: none;
-      font: italic 900 clamp(48px, 13vw, 120px) / 1 var(--display);
+      align-content: start;
+      gap: 6px;
+      padding-top: 6%;
+      font: italic 900 clamp(40px, 10vw, 96px) / 1 var(--display);
       color: var(--accent);
       text-shadow:
         0 6px 0 #0b1420,
         0 0 40px #cafb0b99;
-      animation: goal 1.6s var(--ease) forwards;
+      animation: goal 2.2s var(--ease) forwards;
+    }
+    .goal.low {
+      align-content: end;
+      padding: 0 0 5%;
+    }
+    .goal small {
+      font: 800 clamp(13px, 3.4vw, 20px) / 1.2 var(--font, system-ui);
+      font-style: normal;
+      color: white;
+      background: #041226e0;
+      padding: 6px 12px;
+      border-radius: 999px;
+      text-shadow: none;
     }
     .goal.them {
       color: white;
@@ -1544,6 +1581,7 @@
   <script src="src/sfx.js"></script>
   <script src="src/motion.js"></script>
   <script src="src/market.js"></script>
+  <script src="src/contracts.js"></script>
   <script src="src/sim.js"></script>
   <script src="src/comps.js"></script>
   <script src="src/career.js"></script>
@@ -1870,7 +1908,7 @@
     // Versão do formato do save. Ao mudar a estrutura de s, incremente e
     // acrescente um passo em migrate().
     // Novidades: o aviso aparece uma vez para quem já tinha carreira salva antes desta versão.
-    const NEWS_VER = 17;
+    const NEWS_VER = 18;
     const SAVE_VERSION = 8,
       CLASSIC_KEY = "onzeCasa2",
       OLD_KEY = "onzeCasa1",
@@ -2429,7 +2467,7 @@
       let r = s.history.length,
         [a, b] = myGame(r) || [];
       if (r === ROUNDS)
-        return `<section class="fixture"><small>Fim de temporada</small><h1>${teams[ranking()[0].i]} campeão!</h1><p>${teams[0]} terminou em ${myRank()}º lugar. Meta: top ${e.goal}.</p><div class="cta"><button class="primary" onclick="next()" ${e.cup.length > 1 ? "disabled" : ""}>${e.cup.length > 1 ? "Conclua a copa em Torneios" : "Próxima temporada"} →</button></div></section>`;
+        return `<section class="fixture"><small>Fim de temporada</small><h1>${teams[ranking()[0].i]} campeão!</h1><p>${teams[0]} terminou em ${myRank()}º lugar. Meta: top ${e.goal}.</p>${ctEnding().length ? `<p class="hint ctwarn"><span>📝 ${ctEnding().length} contrato${ctEnding().length > 1 ? "s terminam" : " termina"} agora. Renove antes de virar o ano.</span><button class="sm" onclick="page=1;render()">Renovar</button></p>` : ""}<div class="cta"><button class="primary" onclick="next()" ${e.cup.length > 1 ? "disabled" : ""}>${e.cup.length > 1 ? "Conclua a copa em Torneios" : "Próxima temporada"} →</button></div></section>`;
       if (a === undefined)
         return `<section class="fixture"><div class="row"><small>Rodada ${r + 1} / ${ROUNDS}</small><small>Folga</small></div><h1>Rodada de folga</h1><p>Com ${NT} clubes, cada rodada tem um time de fora. O seu clube descansa: a energia do elenco se recupera e os outros jogos são simulados.</p><div class="cta"><button class="primary" onclick="restRound()">Simular a rodada</button></div></section>`;
       let me = teamStrength() + 2 * !a,
@@ -2438,9 +2476,8 @@
         l = clamp(Math.round(34 - (me - opp) * 3.2), 8, 80),
         d = Math.max(10, 100 - w - l);
       let missing = s.squad.filter(out),
-        tired = s.squad.slice(0, 11).filter((p) => p.energy < 75).length,
-        ending = r >= ROUNDS - 5 ? s.squad.filter((p) => p.contract <= 1).length : 0;
-      return `<section class="fixture"><div class="row"><small>Próxima partida</small><small>Rodada ${r + 1} / ${ROUNDS}</small></div><div class="vs">${team(a)}<strong>×</strong>${team(b)}</div><small>${a ? "Fora de casa · " + idArena(e.perm[a]) : idArena(e.perm[0]) + " · " + idCity(e.perm[0])} · 16h00</small><div class="odds" title="Chances estimadas"><i style="width:${w}%;background:var(--good)"></i><i style="width:${d}%;background:var(--fair)"></i><i style="width:${100 - w - d}%;background:var(--bad)"></i></div><div class="row"><small class="t-good">Vitória ${w}%</small><small>Empate ${d}%</small><small class="t-bad">Derrota ${100 - w - d}%</small></div>${tired ? `<p class="hint" style="margin-top:12px"><span>${tired} titular${tired > 1 ? "es" : ""} cansado${tired > 1 ? "s" : ""}.</span><button class="sm" onclick="autoPick();toast('Melhor time escalado');render()">Escalar melhores</button></p>` : ""}${ending ? `<p class="hint" style="margin-top:12px"><span>${ending} contrato${ending > 1 ? "s acabam" : " acaba"} no fim da temporada.</span><button class="sm" onclick="page=1;sortBy='pos';render()">Ver elenco</button></p>` : ""}${missing.length ? `<p class="hint" style="margin-top:12px"><span>Desfalques: ${missing.map((p) => `${p.name} (${p.inj > 0 ? "lesão" : "suspensão"})`).join(", ")}. O assistente escala o substituto.</span></p>` : ""}${s.world && window.ODCKits ? worldKits(a, b) : `<div class="kits"><small>Uniforme</small>${join([colors[0], "#eef2f6"].map((c, k) => `<button class="kit ${s.tac.kit === k ? "on" : ""}" aria-pressed="${s.tac.kit === k}" onclick="s.tac.kit=${k};render()">${shirt(c, "").replace("<svg", '<svg width="34"')}${k ? "Reserva" : "Titular"}</button>`))}</div>`}${window.ODCPress ? ODCPress.card() : ""}<div class="cta"><button class="primary" onclick="play(true)">Assistir em 2D</button><button onclick="play(false)">Jogar por lances</button></div></section>`;
+        tired = s.squad.slice(0, 11).filter((p) => p.energy < 75).length;
+      return `<section class="fixture"><div class="row"><small>Próxima partida</small><small>Rodada ${r + 1} / ${ROUNDS}</small></div><div class="vs">${team(a)}<strong>×</strong>${team(b)}</div><small>${a ? "Fora de casa · " + idArena(e.perm[a]) : idArena(e.perm[0]) + " · " + idCity(e.perm[0])} · 16h00</small><div class="odds" title="Chances estimadas"><i style="width:${w}%;background:var(--good)"></i><i style="width:${d}%;background:var(--fair)"></i><i style="width:${100 - w - d}%;background:var(--bad)"></i></div><div class="row"><small class="t-good">Vitória ${w}%</small><small>Empate ${d}%</small><small class="t-bad">Derrota ${100 - w - d}%</small></div>${tired ? `<p class="hint" style="margin-top:12px"><span>${tired} titular${tired > 1 ? "es" : ""} cansado${tired > 1 ? "s" : ""}.</span><button class="sm" onclick="autoPick();toast('Melhor time escalado');render()">Escalar melhores</button></p>` : ""}${ctHint()}${missing.length ? `<p class="hint" style="margin-top:12px"><span>Desfalques: ${missing.map((p) => `${p.name} (${p.inj > 0 ? "lesão" : "suspensão"})`).join(", ")}. O assistente escala o substituto.</span></p>` : ""}${s.world && window.ODCKits ? worldKits(a, b) : `<div class="kits"><small>Uniforme</small>${join([colors[0], "#eef2f6"].map((c, k) => `<button class="kit ${s.tac.kit === k ? "on" : ""}" aria-pressed="${s.tac.kit === k}" onclick="s.tac.kit=${k};render()">${shirt(c, "").replace("<svg", '<svg width="34"')}${k ? "Reserva" : "Titular"}</button>`))}</div>`}${window.ODCPress ? ODCPress.card() : ""}<div class="cta"><button class="primary" onclick="play(true)">Assistir em 2D</button><button onclick="play(false)">Jogar por lances</button></div></section>`;
     }
 
     // ================= Telas =================
@@ -2699,7 +2736,7 @@
     function pageSquad() {
       let a = s.squad,
         wage = a.reduce((t, p) => t + p.wage, 0);
-      return `<div class="two"><section><div class="row"><h2>Elenco</h2><small>${a.length}/22 atletas</small></div><div class="kpis" style="margin-top:12px"><div class="kpi"><small>Força XI</small><b>${teamStrength()}</b></div><div class="kpi"><small>Idade média</small><b>${(a.reduce((t, p) => t + p.age, 0) / a.length).toFixed(1)}</b></div><div class="kpi"><small>Folha/rodada</small><b>${short(wage)}</b></div></div>${filters()}<div class="list">${join(sortList(a.slice()).map((p) => playerRow(p))) || '<p class="empty">Ninguém nesta posição.</p>'}</div>${lentHTML("Emprestados a outros clubes")}</section><div class="stack"><section><h2>Como funciona</h2><p>Atletas até 23 anos evoluem durante a temporada rumo ao potencial (POT); o CT acelera. Depois dos 30, perdem força a cada virada de ano e podem se aposentar a partir dos 34.</p><p>Pelo perfil do atleta você pode emprestá-lo por meia temporada ou temporada completa: o outro clube paga uma taxa e o salário, e ele volta mais experiente se jogar como titular.</p><p>Contratos acabam na virada de temporada. Renove quem você quer manter: quem chega a zero sai de graça.</p><p>Moral sobe com vitórias e minutos em campo. Cada 10 pontos acima ou abaixo de 60 valem ±1 de força.</p><p>Lesões tiram o atleta por 1 a 4 rodadas; o CT acelera a volta. Vermelho suspende por 1 jogo (2 se for direto) e cada 3 amarelos na temporada geram 1 jogo de suspensão. Antes de cada partida o assistente troca titulares indisponíveis pelo melhor reserva.</p></section></div></div>`;
+      return `<div class="two"><section><div class="row"><h2>Elenco</h2><small>${a.length}/${squadMax()} atletas</small></div>${ctCard()}<div class="kpis" style="margin-top:12px"><div class="kpi"><small>Força XI</small><b>${teamStrength()}</b></div><div class="kpi"><small>Idade média</small><b>${(a.reduce((t, p) => t + p.age, 0) / a.length).toFixed(1)}</b></div><div class="kpi"><small>Folha/rodada</small><b>${short(wage)}</b></div></div>${filters()}<div class="list">${join(sortList(a.slice()).map((p) => playerRow(p))) || '<p class="empty">Ninguém nesta posição.</p>'}</div>${lentHTML("Emprestados a outros clubes")}</section><div class="stack"><section><h2>Como funciona</h2><p>Atletas até 23 anos evoluem durante a temporada rumo ao potencial (POT); o CT acelera. Depois dos 30, perdem força a cada virada de ano e podem se aposentar a partir dos 34.</p><p>Pelo perfil do atleta você pode emprestá-lo por meia temporada ou temporada completa: o outro clube paga uma taxa e o salário, e ele volta mais experiente se jogar como titular.</p><p>Contratos acabam na virada de temporada. Renove quem você quer manter: quem chega a zero sai de graça.</p><p>Moral sobe com vitórias e minutos em campo. Cada 10 pontos acima ou abaixo de 60 valem ±1 de força.</p><p>Lesões tiram o atleta por 1 a 4 rodadas; o CT acelera a volta. Vermelho suspende por 1 jogo (2 se for direto) e cada 3 amarelos na temporada geram 1 jogo de suspensão. Antes de cada partida o assistente troca titulares indisponíveis pelo melhor reserva.</p></section></div></div>`;
     }
     function findPlayer(id) {
       return s.squad.find((p) => p.id === id) || s.market.find((p) => p.id === id) || e.lent?.find((l) => l.p.id === id)?.p;
@@ -2828,14 +2865,8 @@
       sel = -1;
     }
     function renew(id) {
-      let p = findPlayer(id),
-        cost = p.wage * 6;
-      if (s.cash < cost) return;
-      cash("Renovação de " + p.name, -cost);
-      p.contract = p.age >= 33 ? 1 : 3;
-      p.wage = Math.max(p.wage, Math.round(wageFor(p.skill) * 1.15));
-      p.morale = Math.min(100, p.morale + 12);
-      news(`${p.name} renova até ${s.year + p.contract}.`);
+      let p = findPlayer(id);
+      if (!ctRenew(p)) return;
       toast("Contrato renovado");
       profile(id);
       render();
@@ -3224,6 +3255,8 @@
     // Virada de temporada: idade, evolução, contratos, aposentadorias e diretoria.
     function next() {
       if (e.cup.length > 1) return;
+      // Contratos no último ano: mostra quem sai antes de virar o ano (src/contracts.js).
+      if (ctGate()) return;
       let order = ranking().map((t) => t.i),
         rank = myRank(),
         goal = e.goal,
@@ -3286,14 +3319,8 @@
           } else p.contract = 1;
         }
       }
-      // Garante o elenco mínimo com garotos da base.
-      while (s.squad.length < 14 || s.squad.filter((p) => p.pos === "G").length < 2) {
-        let needG = s.squad.filter((p) => p.pos === "G").length < 2,
-          p = makePlayer(needG ? "G" : "DMA"[rnd(0, 2)], rnd(64, 69), 18, s.squad.map((q) => q.name));
-        Object.assign(p, { num: freeNum(), contract: 2 });
-        s.squad.push(p);
-        gone.push(p.name + " sobe da base para completar o elenco");
-      }
+      // Garante o elenco mínimo por posição com jovens da base (src/contracts.js).
+      ctRefill(gone);
       let moves = swapDivisions(order);
       window.ODCCareer?.season(moves.me > 0);
       let [lo, hi] = s.world ? s.world.range[e.div] : RANGE[e.div],
@@ -3364,6 +3391,7 @@
       cash("Folha", -s.squad.reduce((t, p) => t + p.wage, 0));
       news(`Rodada ${r + 1}: ${teams[0]} folgou. Elenco descansou.`);
       lendTick();
+      ctTick();
       if (s.history.length === ROUNDS && ranking()[0].i === 0) {
         cash("Campeão da liga", income(750));
         e.titles++;
@@ -3687,6 +3715,8 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
       };
       $("skip").onclick = () => {
         closeTac();
+        land(false);
+        hold = null;
         while (m < 90) tick(true);
         finish();
       };
@@ -3772,17 +3802,61 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
         $("ticker").insertAdjacentHTML("afterbegin", `<p><b>${m}′</b>　${text}</p>`);
         $("ticker").scrollTop = 0;
       }
-      function celebrate(mine) {
+      function celebrate(mine, who) {
+        $("desk").querySelector(".goal")?.remove();
         let d = document.createElement("div");
-        d.className = "goal" + (mine || local ? "" : " them");
-        d.textContent = "GOL!";
+        d.className = "goal" + (mine || local ? "" : " them") + (visual && motion.cheer()?.flag[1] < 280 ? " low" : "");
+        d.innerHTML = `<span>GOL!</span>${who ? `<small>${who} · ${shownScore().join(" × ")}</small>` : ""}`;
         $("desk").append(d);
-        setTimeout(() => d.remove(), 1700);
+        setTimeout(() => d.remove(), 2300);
         navigator.vibrate?.(mine ? [60, 40, 120] : 40);
         sfx?.crowd(mine || local);
       }
+      // ===== Lance de gol (só visual) =====
+      // O gol é decidido no começo do minuto, mas só aparece quando a bola entra: placar,
+      // narração e comemoração esperam o chute. Depois vem a comemoração com a câmera no
+      // autor do gol e um replay em câmera lenta. Nada aqui usa rand().
+      let pend = null, // gol do minuto, ainda não mostrado: { side, owner, at, line, who, mine }
+        hold = null, // pausa do relógio: { kind: "cheer" | "replay", t, dur, g, ... }
+        tape = [], // últimos quadros desenhados, para o replay
+        trail = [], // rastro da bola no chute
+        shotT = null, // { at, end } do chute no minuto atual
+        netFx = null, // { side, t } rede balançando
+        cam = { x: 480, y: 280, z: 1 };
+      window.ODCMotion.inHold = () => !!hold;
+      const shownScore = () => (pend ? score.map((v, i) => v - (i === pend.side)) : score);
+      // Mostra o gol pendente: narração, placar e comemoração.
+      function land(show = true) {
+        if (!pend) return null;
+        let g = pend;
+        pend = null;
+        log(g.line);
+        if (show) celebrate(g.mine, g.who);
+        update();
+        return g;
+      }
+      function goalNow(time) {
+        let g = land();
+        if (!g || !visual) return;
+        netFx = { side: g.side, t: time };
+        hold = { kind: "cheer", t: 0, dur: rate >= 4 ? 900 : rate >= 2 ? 1300 : 1900, g };
+      }
+      function nextHold() {
+        let g = hold.g;
+        if (hold.kind === "cheer" && rate < 4 && tape.length > 10) {
+          // Replay: os últimos 1,6 s antes do gol, a 55% da velocidade.
+          let end = tape.at(-1).ts,
+            from = tape.findIndex((f) => f.ts >= end - 1600),
+            part = tape.slice(Math.max(0, from));
+          hold = { kind: "replay", t: 0, g, part, t0: part[0].ts, dur: (end - part[0].ts) / 0.55 + 450 };
+        } else hold = null;
+        if (!hold) tape = [];
+      }
+      $("field").onclick = () => {
+        if (hold) (hold = null), (tape = []);
+      };
       function update() {
-        $("score").textContent = score.join(" × ");
+        $("score").textContent = shownScore().join(" × ");
         $("clock").textContent = done ? "Fim de jogo" : m + "′";
         $("stats").textContent =
           "Finalizações " +
@@ -3922,16 +3996,19 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
                       (lvl(side) > 1 ? 0.015 * (lvl(side) - 1) : 0) +
                       (lvl(other) > 1 ? 0.015 * (lvl(other) - 1) : -0.02 * (1 - lvl(other))),
                   ));
+          let line = (goal ? "⚽ GOL! " : "Defesa do goleiro! ") + player(side, owner) + (pen ? " na cobrança de pênalti." : free ? (goal ? " na cobrança de falta!" : " cobra a falta.") : goal ? " acerta o canto!" : " finalizou.");
           if (goal) {
             score[side]++;
             if (career && !ids[side]) s.squad[owner].goals++;
-            if (!fast) celebrate(side === me);
+            // No 2D o gol espera a bola entrar (lance de gol, abaixo).
+            if (!fast && visual) pend = { side, owner, at: 1, line, who: player(side, owner), mine: side === me };
+            else if (!fast) celebrate(side === me, player(side, owner));
           }
-          log((goal ? "⚽ GOL! " : "Defesa do goleiro! ") + player(side, owner) + (pen ? " na cobrança de pênalti." : free ? (goal ? " na cobrança de falta!" : " cobra a falta.") : goal ? " acerta o canto!" : " finalizou."));
+          if (!pend) log(line);
         } else if (!foul && m % 4 === 0)
           log(player(side, owner) + [" abre na direita.", " recebe entre as linhas.", " inverte a jogada.", " acelera pelo meio."][Math.floor(rand() * 4)]);
         if (m === 45) {
-          log("Intervalo • " + score.join(" × "));
+          log("Intervalo • " + shownScore().join(" × "));
           if (!fast) sfx?.whistle("intervalo");
         }
         // Mesma ordem de sorteios de antes: os códigos de desafio seguem dando o mesmo placar.
@@ -3941,8 +4018,10 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
           aim = [side ? 150 : 810, pen ? 280 : 230 + 90 * rand()];
           net = [side ? (goal ? 14 : 55) : goal ? 946 : 905, goal ? 245 + 70 * rand() : null];
         }
-        if (!fast && visual)
-          motion.minute({
+        shotT = null;
+        trail = [];
+        if (!fast && visual) {
+          let r = motion.minute({
             side,
             owner,
             shot,
@@ -3955,13 +4034,74 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
             lvl: [lvl(0), lvl(1)],
             red,
           });
-        else motion.skip({ side, owner, goal });
+          if (r) shotT = { at: r.shotAt, end: r.goalAt ?? r.saveAt };
+          if (pend && r?.goalAt) pend.at = r.goalAt;
+        } else motion.skip({ side, owner, goal });
         update();
       }
       const ctx = $("field").getContext("2d");
+      // Cena do quadro: ao vivo (movimento) ou gravada (replay).
+      function liveScene() {
+        let list = [],
+          hk = null;
+        for (let i of [0, 1])
+          for (let j = 0; j < 11; j++) {
+            if (red[i].includes(j)) continue;
+            let q = motion.at(i, j);
+            list.push({ i, j, x: q.x, y: q.y, ph: q.ph, run: q.run, face: q.face });
+            if (motion.holds(i, j)) hk = i + ":" + j;
+          }
+        return { list, ball: motion.ball(), hk };
+      }
+      function record(time, sc) {
+        tape.push({ ts: time, ...sc });
+        while (tape.length && tape[0].ts < time - 2600) tape.shift();
+      }
+      function replayScene() {
+        let h = hold,
+          at = h.t0 + h.t * 0.55,
+          f = h.part[0];
+        for (let x of h.part) {
+          if (x.ts > at) break;
+          f = x;
+        }
+        return f;
+      }
+      // Câmera: aproxima no chute, segue quem marcou na comemoração e a bola no replay.
+      function camera(sc) {
+        let ball = sc.ball,
+          tx = 480,
+          ty = 280,
+          tz = 1,
+          g = hold?.g,
+          k = 0.08;
+        if (hold?.kind === "cheer") {
+          let p = sc.list.find((q) => q.i === g.side && q.j === g.owner) || ball;
+          (tx = p.x), (ty = p.y), (tz = 1.35);
+        } else if (hold?.kind === "replay") {
+          (tx = ball.x), (ty = ball.y), (tz = 1.55), (k = 0.12);
+        } else if (shotT && progress > shotT.at - 0.32 && progress < shotT.end + 0.08) {
+          let gx = ball.x > 480 ? 935 : 25;
+          (tx = (ball.x + gx) / 2), (ty = (ball.y + 280) / 2), (tz = 1.4);
+        } else if (rate < 4) {
+          (tx = ball.x), (ty = ball.y), (tz = 1.08);
+        }
+        cam.z += (tz - cam.z) * k;
+        cam.x += (tx - cam.x) * k;
+        cam.y += (ty - cam.y) * k;
+        let hw = 480 / cam.z,
+          hh = 280 / cam.z;
+        cam.x = clamp(cam.x, hw, 960 - hw);
+        cam.y = clamp(cam.y, hh, 560 - hh);
+      }
       function draw(time) {
         if (!visual) return;
-        let c = ctx;
+        let c = ctx,
+          sc = hold?.kind === "replay" ? replayScene() : liveScene();
+        camera(sc);
+        c.setTransform(1, 0, 0, 1, 0, 0);
+        rect0(c, 0, 0, 960, 560, "#0c513b");
+        c.setTransform(cam.z, 0, 0, cam.z, 480 - cam.x * cam.z, 280 - cam.y * cam.z);
         function rect(x, y, w, h, color) {
           c.fillStyle = color;
           c.fillRect(x, y, w, h);
@@ -3995,15 +4135,29 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
           for (let y = 235; y < 329; y += 8) rect(5, y, 20, 1, "#fff9");
           c.restore();
         }
-        const t = Math.min(1, progress);
-        let list = [];
-        for (let i of [0, 1])
-          for (let j = 0; j < 11; j++) {
-            if (red[i].includes(j)) continue;
-            let q = motion.at(i, j);
-            list.push({ i, j, x: q.x, y: q.y, ph: q.ph, run: q.run, face: q.face });
+        // Rede: balança quando a bola entra.
+        if (netFx && time - netFx.t < 900) {
+          let a = 1 - (time - netFx.t) / 900,
+            gx = netFx.side ? 25 : 935,
+            d = netFx.side ? -1 : 1,
+            b = Math.sin((time - netFx.t) / 60) * 9 * a + 10 * a;
+          c.strokeStyle = `rgba(255,255,255,${0.5 + 0.5 * a})`;
+          c.lineWidth = 2;
+          c.beginPath();
+          c.moveTo(gx, 232);
+          c.quadraticCurveTo(gx + d * (21 + b), 280, gx, 328);
+          c.stroke();
+        }
+        let g = hold?.g;
+        for (let { i, j, x, y, ph, run, face } of sc.list.slice().sort((a, b) => a.y - b.y)) {
+          // Destaque de quem marcou na comemoração e no replay.
+          if (g && i === g.side && j === g.owner) {
+            c.strokeStyle = "#cafb0b";
+            c.lineWidth = 3;
+            c.beginPath();
+            c.ellipse(x + 3, y + 3, 22, 8, 0, 0, 7);
+            c.stroke();
           }
-        for (let { i, j, x, y, ph, run, face } of list.sort((a, b) => a.y - b.y)) {
           c.save();
           c.translate(x, y);
           c.scale(1.16 * face, 1.16);
@@ -4011,7 +4165,7 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
           c.beginPath();
           c.ellipse(3, 3, 15, 5, 0, 0, 7);
           c.fill();
-          if (motion.holds(i, j)) {
+          if (sc.hk === i + ":" + j) {
             c.strokeStyle = "#edff72";
             c.lineWidth = 2;
             c.stroke();
@@ -4040,28 +4194,79 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
           if (cards[i][j]) rect(9, -36, 6, 9, "yellow");
           c.restore();
         }
-        let { x, y, z } = motion.ball();
+        // Nome de quem marcou acima da cabeça.
+        if (g) {
+          let p = sc.list.find((q) => q.i === g.side && q.j === g.owner);
+          if (p) {
+            let label = g.who.length > 22 ? g.who.slice(0, 21) + "…" : g.who;
+            c.font = "bold 20px Arial";
+            c.textAlign = "center";
+            let w = c.measureText(label).width + 20;
+            c.fillStyle = "#041226e6";
+            c.fillRect(p.x - w / 2, p.y - 78, w, 28);
+            c.fillStyle = "#cafb0b";
+            c.fillText(label, p.x, p.y - 57);
+          }
+        }
+        let { x, y, z } = sc.ball;
+        // Rastro da bola no chute.
+        if (!hold && motion.shooting()) trail.push([x, y - z]);
+        else if (!hold) trail = [];
+        trail = trail.slice(-10);
+        trail.forEach(([tx, ty], k) => dot(tx, ty, 2 + k * 0.45, `rgba(255,255,255,${(k + 1) / 22})`));
         dot(x, y, 8, "#16322280");
         y -= z;
         dot(x, y, 8, "#102131");
         dot(x, y, 6.6, "white");
         dot(x, y, 3, "#1b2737");
+        // Tela: clarão no gol e selo do replay.
+        c.setTransform(1, 0, 0, 1, 0, 0);
+        if (netFx && time - netFx.t < 220) rect0(c, 0, 0, 960, 560, `rgba(255,255,255,${0.35 * (1 - (time - netFx.t) / 220)})`);
+        if (hold?.kind === "replay") {
+          rect0(c, 0, 0, 960, 34, "#041226cc");
+          rect0(c, 0, 526, 960, 34, "#041226cc");
+          rect0(c, 20, 50, 150, 46, "#e5383b");
+          c.font = "bold 28px Arial";
+          c.textAlign = "left";
+          c.fillStyle = "white";
+          c.fillText("REPLAY", 36, 83);
+          c.font = "bold 22px Arial";
+          c.fillStyle = "#ffffffd9";
+          c.fillText("Toque no campo para pular", 186, 81);
+        }
       }
+      const rect0 = (c, x, y, w, h, col) => {
+        c.fillStyle = col;
+        c.fillRect(x, y, w, h);
+      };
       function frame(time) {
         if (done) return;
         if (!paused) {
-          let dt = (Math.min(80, time - last) * rate) / 900;
-          progress += dt;
-          if (visual) motion.step(Math.min(progress, 1), dt * 0.9);
-          if (progress >= 1) {
-            progress = 0;
-            if (m === 90) {
-              finish();
-              return;
+          let real = Math.min(80, time - last),
+            dt = (real * rate) / 900;
+          if (hold) {
+            // Relógio parado: a comemoração continua no campo; o replay toca a gravação.
+            hold.t += real;
+            if (visual) motion.step(Math.min(progress, 1), dt * 0.9);
+            if (hold.t >= hold.dur) nextHold();
+          } else {
+            // Câmera lenta do chute até a bola chegar (a 4× o jogo segue direto).
+            if (visual && shotT && rate < 4 && progress > shotT.at - 0.1 && progress < shotT.end + 0.03) dt *= 0.4;
+            progress += dt;
+            if (visual) motion.step(Math.min(progress, 1), dt * 0.9);
+            if (pend && progress >= pend.at) goalNow(time);
+            if (progress >= 1 && !hold) {
+              progress = 0;
+              if (m === 90) {
+                land();
+                finish();
+                return;
+              }
+              tick();
             }
-            tick();
           }
           draw(time);
+          if (visual && !hold) record(time, liveScene());
         }
         last = time;
         requestAnimationFrame(frame);
@@ -4131,6 +4336,7 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
           aiTransfers();
           talksTidy();
           lendTick();
+          ctTick();
         } else if (vs) {
           let pens = opts.knockout && draw0 ? shootout() : null;
           if (pens) {
@@ -4228,7 +4434,7 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
     }
     // Quadro de novidades: a cada atualização com melhorias, acrescente uma entrada no topo
     // com a versão seguinte e suba NEWS_VER. Quem abre o jogo vê só o que mudou desde a última visita.
-    const NEWS = [{"v": 17, "items": [["Telas no tamanho do celular", "Atletas emprestados, propostas e nomes longos de clubes ficam dentro do card em Elenco e Mercado: a tela não escapa mais para o lado nem deixa a barra de abas estreita."], ["Escalação legível", "No campo, cada atleta aparece pelo sobrenome e os nomes não se sobrepõem mais. Em linhas com 4 ou 5 atletas no celular, um sim, um não mostra o nome acima da camisa."]]}, {"v": 16, "items": [["Mercado com atletas do mundo todo", "No modo mundial, o Mercado traz atletas de clubes de todas as outras ligas da base, na temporada vigente de cada uma. Filtre por Sua liga, Outras ligas ou Livres."], ["Propostas de emprego de outras ligas", "Clubes da sua liga e de outras ligas podem chamar você depois de uma rodada. A proposta aparece em Clube e vale até a próxima rodada. Ao pedir demissão, também aparecem clubes de outras ligas. Reputação, experiência, conquistas e troféus vão com você."], ["Quadro de novidades", "A cada atualização do jogo, este quadro mostra o que mudou desde a sua última visita."], ["Desfalques à vista", "Suspensos aparecem com cartão vermelho e lesionados com cruz médica no campo, no banco, no elenco e nas substituições."], ["Escalação respeitada", "Trocas feitas antes do jogo entram em campo mesmo com seleção automática. A janela de substituições é a mesma no 2D e no modo por lances."], ["Som no iPhone", "O som da partida volta sozinho depois de bloquear a tela ou trocar de app, e toca mesmo com a chave de silencioso."], ["Só a temporada vigente", "No Novo jogo, cada liga aparece na temporada atual: Brasil 2026, Europa 2026/27. As antigas ficam em Todas."]]}, {"v": 15, "items": [["Nova marca: Manda11", "O Onze da Casa agora se chama Manda11, com escudo, cores e endereço novos: manda11.jonathanbezerra.com.br. Sua carreira, troféus e conquistas continuam os mesmos."], ["Tela inicial e clubes reais", "Ao abrir o jogo, escolha entre continuar a carreira (com clube, temporada e próximo jogo), começar um novo jogo, carregar um save ou continuar de outro aparelho. O novo jogo já começa com a base completa: ligas, clubes, atletas e escudos atualizados."], ["Coletivas de imprensa", "Antes de cada rodada, a imprensa pergunta sobre o momento do clube: sequência ruim, liderança, artilheiro, diretoria ou adversário forte. Cada resposta mexe com torcida, diretoria e moral do elenco."], ["Carreira do técnico", "Vitórias, títulos e conquistas dão experiência. Suba da Licença C até Lenda do banco e ganhe benefícios reais: mais paciência nas negociações, salários menores e diretoria mais paciente. A sala de troféus e as 18 conquistas ficam em Clube."], ["Instale no celular", "O Manda11 agora é um aplicativo instalável: abre em tela cheia pelo ícone e funciona sem internet depois da primeira visita. Veja como instalar em Clube."], ["Estadual e Copa Continental", "Em Torneios: o Estadual da Costa (6 clubes, turno único e final) e, para quem termina entre os 4 da Série A ou ganha a Copa da Costa, a Copa Continental contra clubes do exterior, com grupo, semifinal e final. Jogue quando quiser na temporada; o que faltar é simulado na virada do ano."], ["Ranking online e duelos verificados", "Novo atalho Ranking: escolha um apelido, jogue o desafio do dia valendo ranking e chame amigos para duelos. O servidor refaz a partida com as suas posturas e confere o placar. Uma tentativa por desafio."], ["Mercado com negociação", "Negocie de verdade: o clube pede um valor, você faz a proposta e ele aceita, contrapropõe ou encerra a conversa. Depois, o salário com o atleta. Peça empréstimos até o fim da temporada, responda propostas pedindo mais e acompanhe as transferências entre clubes e com o exterior."], ["Partida 2D mais viva", "Os atletas correm de verdade: o time sobe e recua com a bola, o mais próximo pressiona, a bola vai de pé em pé com passes e lançamentos, o goleiro reage ao chute e quem marca corre para comemorar. O placar não muda por assistir em 2D."], ["Base mundial (opcional)", "Nova carreira mundial em Clube: escolha temporada, país, competição e clube de uma base instalada no seu aparelho, com calendário, regras de desempate e folgas da edição. Vem com uma base de demonstração fictícia. Sua carreira clássica continua salva à parte."], ["Ligas nacionais de 16 clubes", "Série A (Liga do Sol) e Série B (Liga da Brisa), com 16 clubes cada e 30 rodadas em turno e returno. Os 4 últimos da A caem e os 4 primeiros da B sobem. Veja as zonas na tabela e a outra divisão em Torneios."], ["Lesões, suspensões e assistente do banco", "Faltas podem lesionar; vermelho e 3 amarelos suspendem. O assistente substitui quem se machuca e cobre os desfalques antes do jogo. Status em Elenco."], ["Copa da Costa com oitavas e pênaltis", "Empate vai para a disputa de pênaltis com os seus cobradores e o seu goleiro."], ["Artilharia e galeria de temporadas", "Em Torneios: gols, amarelos e o histórico de cada temporada."], ["Clubes e escudos próprios", "32 clubes fictícios de cidades brasileiras, com escudos e cores originais, já vêm no jogo. Nomes reais só por pacote local, em Social."]]}];
+    const NEWS = [{"v": 18, "items": [["Telas no tamanho do celular", "Atletas emprestados, propostas e nomes longos de clubes ficam dentro do card em Elenco e Mercado: a tela não escapa mais para o lado nem deixa a barra de abas estreita."], ["Escalação legível", "No campo, cada atleta aparece pelo sobrenome e os nomes não se sobrepõem mais. Em linhas com 4 ou 5 atletas no celular, um sim, um não mostra o nome acima da camisa."]]}, {"v": 17, "items": [["Gol que dá para ver", "Na partida 2D, o chute entra em câmera lenta com a câmera perto do gol. O placar e a narração só mudam quando a bola entra na rede. Depois vem a comemoração com o nome de quem marcou e um replay. Toque no campo para pular o replay."], ["Aviso de fim de contrato", "Atletas no último ano de contrato aparecem no topo de Elenco, com renovação individual, dos titulares ou de todos. Avisos chegam a 10, 5 e 1 rodada do fim, e antes de virar a temporada o jogo mostra quem vai sair."], ["Elenco nunca esvaziado", "Na virada da temporada, o clube completa o elenco até 18 atletas, com pelo menos 2 goleiros, 5 defensores, 5 meias e 3 atacantes, usando jovens da base no nível do seu elenco."]]}, {"v": 16, "items": [["Mercado com atletas do mundo todo", "No modo mundial, o Mercado traz atletas de clubes de todas as outras ligas da base, na temporada vigente de cada uma. Filtre por Sua liga, Outras ligas ou Livres."], ["Propostas de emprego de outras ligas", "Clubes da sua liga e de outras ligas podem chamar você depois de uma rodada. A proposta aparece em Clube e vale até a próxima rodada. Ao pedir demissão, também aparecem clubes de outras ligas. Reputação, experiência, conquistas e troféus vão com você."], ["Quadro de novidades", "A cada atualização do jogo, este quadro mostra o que mudou desde a sua última visita."], ["Desfalques à vista", "Suspensos aparecem com cartão vermelho e lesionados com cruz médica no campo, no banco, no elenco e nas substituições."], ["Escalação respeitada", "Trocas feitas antes do jogo entram em campo mesmo com seleção automática. A janela de substituições é a mesma no 2D e no modo por lances."], ["Som no iPhone", "O som da partida volta sozinho depois de bloquear a tela ou trocar de app, e toca mesmo com a chave de silencioso."], ["Só a temporada vigente", "No Novo jogo, cada liga aparece na temporada atual: Brasil 2026, Europa 2026/27. As antigas ficam em Todas."]]}, {"v": 15, "items": [["Nova marca: Manda11", "O Onze da Casa agora se chama Manda11, com escudo, cores e endereço novos: manda11.jonathanbezerra.com.br. Sua carreira, troféus e conquistas continuam os mesmos."], ["Tela inicial e clubes reais", "Ao abrir o jogo, escolha entre continuar a carreira (com clube, temporada e próximo jogo), começar um novo jogo, carregar um save ou continuar de outro aparelho. O novo jogo já começa com a base completa: ligas, clubes, atletas e escudos atualizados."], ["Coletivas de imprensa", "Antes de cada rodada, a imprensa pergunta sobre o momento do clube: sequência ruim, liderança, artilheiro, diretoria ou adversário forte. Cada resposta mexe com torcida, diretoria e moral do elenco."], ["Carreira do técnico", "Vitórias, títulos e conquistas dão experiência. Suba da Licença C até Lenda do banco e ganhe benefícios reais: mais paciência nas negociações, salários menores e diretoria mais paciente. A sala de troféus e as 18 conquistas ficam em Clube."], ["Instale no celular", "O Manda11 agora é um aplicativo instalável: abre em tela cheia pelo ícone e funciona sem internet depois da primeira visita. Veja como instalar em Clube."], ["Estadual e Copa Continental", "Em Torneios: o Estadual da Costa (6 clubes, turno único e final) e, para quem termina entre os 4 da Série A ou ganha a Copa da Costa, a Copa Continental contra clubes do exterior, com grupo, semifinal e final. Jogue quando quiser na temporada; o que faltar é simulado na virada do ano."], ["Ranking online e duelos verificados", "Novo atalho Ranking: escolha um apelido, jogue o desafio do dia valendo ranking e chame amigos para duelos. O servidor refaz a partida com as suas posturas e confere o placar. Uma tentativa por desafio."], ["Mercado com negociação", "Negocie de verdade: o clube pede um valor, você faz a proposta e ele aceita, contrapropõe ou encerra a conversa. Depois, o salário com o atleta. Peça empréstimos até o fim da temporada, responda propostas pedindo mais e acompanhe as transferências entre clubes e com o exterior."], ["Partida 2D mais viva", "Os atletas correm de verdade: o time sobe e recua com a bola, o mais próximo pressiona, a bola vai de pé em pé com passes e lançamentos, o goleiro reage ao chute e quem marca corre para comemorar. O placar não muda por assistir em 2D."], ["Base mundial (opcional)", "Nova carreira mundial em Clube: escolha temporada, país, competição e clube de uma base instalada no seu aparelho, com calendário, regras de desempate e folgas da edição. Vem com uma base de demonstração fictícia. Sua carreira clássica continua salva à parte."], ["Ligas nacionais de 16 clubes", "Série A (Liga do Sol) e Série B (Liga da Brisa), com 16 clubes cada e 30 rodadas em turno e returno. Os 4 últimos da A caem e os 4 primeiros da B sobem. Veja as zonas na tabela e a outra divisão em Torneios."], ["Lesões, suspensões e assistente do banco", "Faltas podem lesionar; vermelho e 3 amarelos suspendem. O assistente substitui quem se machuca e cobre os desfalques antes do jogo. Status em Elenco."], ["Copa da Costa com oitavas e pênaltis", "Empate vai para a disputa de pênaltis com os seus cobradores e o seu goleiro."], ["Artilharia e galeria de temporadas", "Em Torneios: gols, amarelos e o histórico de cada temporada."], ["Clubes e escudos próprios", "32 clubes fictícios de cidades brasileiras, com escudos e cores originais, já vêm no jogo. Nomes reais só por pacote local, em Social."]]}];
     const NEWS_KEY = "onze.novidades";
     const newsSeenDevice = () => {
       try {

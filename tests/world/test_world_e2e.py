@@ -177,7 +177,7 @@ def demo_tests(b):
     check("temporada de 19 completa: 342 jogos e 2 folgas do seu clube", hist == [38, 342, 19] and byes == 2, [hist, byes])
     rank = p.evaluate("myRank()")
     year = p.evaluate("s.year")
-    p.evaluate("next()")
+    p.evaluate("e.ctSeen=s.year;next()")
     after = p.evaluate("[s.year, s.history.length, e.div, NT, ROUNDS, e.perm.length+e.other.ids.length]")
     check("1ª virada: ano avança, calendário zera, acesso respeitado", after[0] == year + 1 and after[1] == 0 and (after[2] == 1) == (rank <= 4) and after[5] == 39, [rank, after])
     check("calendário se ajusta à nova divisão", (after[3], after[4]) == ((20, 38) if after[2] == 1 else (19, 38)), after)
@@ -187,7 +187,7 @@ def demo_tests(b):
     p.reload()
     check("save recarrega na mesma temporada", p.evaluate("[s.year, SAVE_KEY]") == [year + 1, "onzeCasaMundo1"])
     play_season(p)
-    p.evaluate("next()")
+    p.evaluate("e.ctSeen=s.year;next()")
     p.evaluate("modal.open&&modal.close()")
     if p.locator("dialog[open] .choice").count():
         p.locator("dialog[open] .choice").first.click()

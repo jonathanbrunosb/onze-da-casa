@@ -26,7 +26,8 @@
       lvl = [1, 1],
       red = [[], []],
       clock = 0,
-      restart = false;
+      restart = false,
+      cheer = null; // comemoração: { i, j, at, flag }
 
     const alive = (i, j) => !red[i].includes(j);
     const key = (i, j) => i + ":" + j;
@@ -84,6 +85,7 @@
 
     // Roteiro do minuto. info: { side, owner, shot, goal, pen, free, foul, aim, net, lvl, red }
     function minute(info) {
+      cheer = null;
       finishLegs();
       over = {};
       lvl = info.lvl || lvl;
@@ -127,18 +129,37 @@
           point = [info.net[0], aimY];
         // Goleiro reage ao chute: vai na direção da bola, e no gol chega atrasado.
         over[key(other, 0)] = [shape[other][0][0], goal ? CY + (aimY - CY) * 0.55 : aimY];
+        let shotAt = t;
         if (goal) {
           legs.push({ point, t0: t, t1: t + 0.16, lift: pen ? 2 : 7, shot: true });
           t += 0.16;
           restart = true;
-          // Comemoração: quem marcou corre para a bandeirinha.
-          let flag = [side ? 70 : 890, aimY < CY ? 60 : 500];
-          over[key(side, owner)] = (tt) => (tt < 0.82 ? info.aim : flag);
-        } else {
-          legs.push({ to: { i: other, j: 0 }, t0: t, t1: t + 0.17, lift: 6, shot: true });
-          t += 0.17;
+          // Comemoração: quem marcou corre para a bandeirinha e os três companheiros mais
+          // próximos vão atrás dele, logo depois de a bola entrar.
+          let at = t,
+            flag = [side ? 70 : 890, aimY < CY ? 70 : 490];
+          cheer = { i: side, j: owner, at, flag };
+          over[key(side, owner)] = (tt) => (tt < at ? info.aim : flag);
+          let mates = [];
+          for (let k = 0; k < 3; k++) {
+            let best = -1,
+              bd = 1e9;
+            for (let j = 1; j < 11; j++) {
+              if (j === owner || mates.includes(j) || !alive(side, j)) continue;
+              let d = (P[side][j].x - info.aim[0]) ** 2 + (P[side][j].y - info.aim[1]) ** 2;
+              if (d < bd) (bd = d), (best = j);
+            }
+            if (best < 0) break;
+            mates.push(best);
+            let q = best,
+              off = [[-dir(side) * 30, -18], [-dir(side) * 26, 22], [-dir(side) * 52, 2]][k];
+            over[key(side, q)] = (tt) => (tt < at + 0.03 ? null : [flag[0] + off[0], clamp(flag[1] + off[1], 40, 520)]);
+          }
+          return { shotAt, goalAt: at };
         }
-        return;
+        legs.push({ to: { i: other, j: 0 }, t0: t, t1: t + 0.17, lift: 6, shot: true });
+        t += 0.17;
+        return { shotAt, saveAt: t };
       }
       // Sem finalização: uma ou duas trocas de passe até o atleta que termina com a bola.
       let mid = -1;
@@ -160,6 +181,7 @@
 
     // Pula vários minutos sem desenho ("Até o fim" ou por lances).
     function skip(info) {
+      cheer = null;
       finishLegs();
       over = {};
       poss = info.side;
@@ -204,7 +226,8 @@
 
     function targetOf(i, j, t, press) {
       let o = over[key(i, j)];
-      if (o) return typeof o === "function" ? o(t) : o;
+      if (typeof o === "function") o = o(t);
+      if (o) return o;
       if (holder && holder.i === i && holder.j === j) {
         // Quem conduz avança com a bola.
         let [x, y] = anchor(i, j, ball.x, ball.y);
@@ -284,6 +307,9 @@
         return { x: p.x, y: p.y, ph: p.ph, run: Math.min(1, sp / 110), face: p.face };
       },
       holds: (i, j) => !!holder && holder.i === i && holder.j === j,
+      // Finalização em andamento (para o rastro da bola e a câmera).
+      shooting: () => legs.some((L) => L.shot && L.from && !L.done),
+      cheer: () => cheer,
       ball: () => ({ ...ball }),
       // Para testes: estado bruto.
       _state: () => ({ P, ball, holder, legs, restart }),

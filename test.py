@@ -111,7 +111,7 @@ with sync_playwright() as w:
   width=p.evaluate('document.documentElement.scrollWidth')
   assert width<=390,f'aba {name} transborda: {width}px'
   if name=='Elenco':
-   p.locator('.list .item').first.click()
+   p.locator('.list button.item').first.click()
    assert p.locator('dialog .attr').count()==4
    p.screenshot(path='Perfil.png')
    p.get_by_text('Colocar à venda').click()
@@ -197,7 +197,11 @@ with sync_playwright() as w:
  p.screenshot(path='Continuar.png')
  p.get_by_text('Continuar carreira').click()
  assert not p.is_visible('#resume')
- p.click('.fixture button')
+ p.click('.fixture .cta button')
+ # Antes da virada, a lista de contratos no último ano
+ if p.is_visible('#ctgo'):
+  assert 'CONTRATOS' in p.inner_text('dialog').upper()
+  p.click('#ctgo')
  assert 'TEMPORADA 2028' in p.inner_text('header').upper()
  assert p.is_visible('dialog[open]') and 'RESUMO DA TEMPORADA' in p.inner_text('dialog').upper()
  p.screenshot(path='Temporada.png')
@@ -335,7 +339,7 @@ with sync_playwright() as w:
  # Série B volta. As 16 identidades seguem divididas entre as duas divisões.
  div=q.evaluate('''(()=>{let snap=JSON.stringify(s),r={};
   const season=(me)=>{s.history=[];for(let k=0;k<ROUNDS;k++){s.history.push(fixture(k).map(([a,b])=>[a,b,a===0?me[0]:b===0?me[1]:a,b===0?me[0]:a===0?me[1]:b]))}
-   e.cup=[e.cup[1]];next();modal.close();};
+   e.cup=[e.cup[1]];e.ctSeen=s.year;next();modal.close();};
   const part=()=>[...e.perm,...e.other.ids].sort((a,b)=>a-b).join()===Array.from({length:32},(_,i)=>i).join(),isB=k=>IDS_B.includes(k);
   let club=teams[0];
   season([0,5]);
