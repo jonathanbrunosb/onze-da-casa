@@ -40,7 +40,7 @@
 
     // Segue o alvo: tx, ty no campo, tz aproximação, k suavização por quadro.
     function follow(tx, ty, tz, k = 0.06) {
-      cam.x += (clamp(tx, 250, 710) - cam.x) * k;
+      cam.x += (clamp(tx, 170, 790) - cam.x) * k;
       cam.y += (clamp(ty, 230, 360) - cam.y) * k;
       cam.z += (tz - cam.z) * k;
       aim();
