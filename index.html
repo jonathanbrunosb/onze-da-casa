@@ -1582,6 +1582,7 @@
   <script src="src/motion.js"></script>
   <script src="src/tv.js"></script>
   <script src="src/market.js"></script>
+  <script src="src/bids.js"></script>
   <script src="src/contracts.js"></script>
   <script src="src/sim.js"></script>
   <script src="src/comps.js"></script>
@@ -1909,7 +1910,7 @@
     // Versão do formato do save. Ao mudar a estrutura de s, incremente e
     // acrescente um passo em migrate().
     // Novidades: o aviso aparece uma vez para quem já tinha carreira salva antes desta versão.
-    const NEWS_VER = 19;
+    const NEWS_VER = 20;
     const SAVE_VERSION = 8,
       CLASSIC_KEY = "onzeCasa2",
       OLD_KEY = "onzeCasa1",
@@ -2147,6 +2148,8 @@
       sortBy = "pos";
     s.version = SAVE_VERSION;
     let e = s.extra;
+    // Conversas do mercado antigo (negociação na hora) deram lugar às propostas (src/bids.js).
+    delete e.talks;
     function syncDims() {
       NT = e.perm.length;
       LEGS = s.world?.rule?.legs || 2;
@@ -2740,7 +2743,7 @@
       return `<div class="two"><section><div class="row"><h2>Elenco</h2><small>${a.length}/${squadMax()} atletas</small></div>${ctCard()}<div class="kpis" style="margin-top:12px"><div class="kpi"><small>Força XI</small><b>${teamStrength()}</b></div><div class="kpi"><small>Idade média</small><b>${(a.reduce((t, p) => t + p.age, 0) / a.length).toFixed(1)}</b></div><div class="kpi"><small>Folha/rodada</small><b>${short(wage)}</b></div></div>${filters()}<div class="list">${join(sortList(a.slice()).map((p) => playerRow(p))) || '<p class="empty">Ninguém nesta posição.</p>'}</div>${lentHTML("Emprestados a outros clubes")}</section><div class="stack"><section><h2>Como funciona</h2><p>Atletas até 23 anos evoluem durante a temporada rumo ao potencial (POT); o CT acelera. Depois dos 30, perdem força a cada virada de ano e podem se aposentar a partir dos 34.</p><p>Pelo perfil do atleta você pode emprestá-lo por meia temporada ou temporada completa: o outro clube paga uma taxa e o salário, e ele volta mais experiente se jogar como titular.</p><p>Contratos acabam na virada de temporada. Renove quem você quer manter: quem chega a zero sai de graça.</p><p>Moral sobe com vitórias e minutos em campo. Cada 10 pontos acima ou abaixo de 60 valem ±1 de força.</p><p>Lesões tiram o atleta por 1 a 4 rodadas; o CT acelera a volta. Vermelho suspende por 1 jogo (2 se for direto) e cada 3 amarelos na temporada geram 1 jogo de suspensão. Antes de cada partida o assistente troca titulares indisponíveis pelo melhor reserva.</p></section></div></div>`;
     }
     function findPlayer(id) {
-      return s.squad.find((p) => p.id === id) || s.market.find((p) => p.id === id) || e.lent?.find((l) => l.p.id === id)?.p;
+      return s.squad.find((p) => p.id === id) || s.market.find((p) => p.id === id) || e.lent?.find((l) => l.p.id === id)?.p || window.ODCBids?.find(id);
     }
     function profile(id) {
       let p = findPlayer(id),
@@ -2790,7 +2793,7 @@
         (renew
           ? `<button onclick="renew('${p.id}')" ${s.cash < cost ? "disabled" : ""}>Renovar +${p.age >= 33 ? 1 : 3} · luvas ${short(cost)}</button>`
           : "") +
-        (p.loan != null ? `<p class="t-fair">Emprestado pelo ${teams[p.loan]} até o fim da temporada.</p>` : `<button onclick="toggleList('${p.id}')">${p.listed ? "Retirar da venda" : "Colocar à venda"}</button><button onclick="lendDialog('${p.id}')">Emprestar</button>`) +
+        (p.loan != null ? `<p class="t-fair">Emprestado pelo ${p.loanSrc ? ODCBids.loanName(p) + " " + ODCBids.until(p.loanBack) : teams[p.loan] + " até o fim da temporada"}.</p>` : `<button onclick="toggleList('${p.id}')">${p.listed ? "Retirar da venda" : "Colocar à venda"}</button><button onclick="lendDialog('${p.id}')">Emprestar</button>`) +
         `<button class="danger" onclick="release('${p.id}')" ${!minOk(p) || s.cash < p.wage * 3 * p.contract ? "disabled" : ""}>Dispensar · ${short(p.wage * 3 * p.contract)}</button>`
       );
     }
@@ -2802,14 +2805,7 @@
         return `<p class="t-fair">${p.name} não quer trabalhar com um técnico de reputação ${Math.round(e.rep)}. Conquiste títulos para atrair nomes maiores.</p>`;
       if (p.club === -1)
         return `<button class="primary" onclick="buy('${p.id}',0)" ${s.cash < signFee(p) ? "disabled" : ""}>Contratar agente livre · ${short(signFee(p))}</button>`;
-      if (!windowOpen())
-        return `<p class="t-fair">Janela fechada. Contratações de outros clubes só nas rodadas 1 a 3 e ${Math.floor(ROUNDS / 2) + 1} a ${Math.floor(ROUNDS / 2) + 2}, ou entre temporadas.</p>`;
-      if (p.refused === r)
-        return `<p class="t-fair">O ${clubOf(p)} não quer negociar agora. Tente de novo depois da próxima rodada.</p>`;
-      return (
-        `<button class="primary" onclick="talk('${p.id}')">Negociar com ${clubOf(p)}</button>` +
-        (loanable(p) ? `<button onclick="loanIn('${p.id}')" ${s.cash < loanFee(p) ? "disabled" : ""}>Pedir empréstimo · ${short(loanFee(p))}</button>` : "")
-      );
+      return ODCBids.actions(p);
     }
     function freeNum() {
       let n = 1;
@@ -2934,8 +2930,7 @@
       let open = windowOpen(),
         r = s.history.length,
         reopen = r < 15 ? "rodada 16" : "fim da temporada";
-      // Modo mundial: filtro de origem (sua liga, outras ligas, livres).
-      let pool = sortList(s.market.filter((p) => !orig || (orig === "fora" ? !!p.ext : orig === "livre" ? p.club === -1 : !p.ext && p.club !== -1)));
+      let pool = ODCBids.list();
       let offers = e.offers
         .map((o, i) => {
           let p = s.squad.find((q) => q.id === o.id);
@@ -2945,7 +2940,7 @@
         })
         .join("");
       let listed = s.squad.filter((p) => p.listed);
-      return `<div class="two"><div class="stack"><div class="banner ${open ? "" : "closed"}"><b>${open ? "Janela aberta" : "Janela fechada"}</b><span>${open ? s.world ? "Negocie com clubes da sua liga e de outras ligas do mundo." : "Negocie com clubes da liga e do exterior." : "Reabre na " + reopen + ". Agentes livres podem ser contratados a qualquer momento."}</span></div><section><div class="row"><h2>Propostas recebidas</h2><small>Valem até a próxima partida</small></div><div class="list">${offers || '<p class="empty">Nenhuma proposta. Coloque atletas à venda no perfil deles.</p>'}</div>${listed.length ? `<h3>À venda</h3><div class="list">${join(listed.map((p) => playerRow(p)))}</div>` : ""}${lentHTML()}</section><section><h2>Seu caixa</h2><div class="kpis" style="margin-top:12px"><div class="kpi"><small>Disponível</small><b class="lime">${short(s.cash)}</b></div><div class="kpi"><small>Elenco</small><b>${s.squad.length}/${squadMax()}</b></div></div><p>Recusas ficam marcadas até a rodada seguinte. Atletas muito acima da sua reputação não negociam.</p></section>${movesHTML()}</div><section><div class="row"><h2>Mercado de atletas</h2><small>${pool.length} nomes</small></div>${filters()}${s.world ? `<div class="filters">${join([["", "Todas as ligas"], ["liga", "Sua liga"], ["fora", "Outras ligas"], ["livre", "Livres"]].map(([k, n]) => `<button class="${orig === k ? "on" : ""}" onclick="orig='${k}';render()">${n}</button>`))}</div>` : ""}<div class="list">${join(pool.map((p) => playerRow(p, ` · ${p.club === -1 ? '<span class="chip ok">Livre</span>' : clubOf(p)} · ${short(p.club === -1 ? signFee(p) : value(p))}`))) || '<p class="empty">Ninguém nesta posição.</p>'}</div></section></div>`;
+      return `<div class="two"><div class="stack">${ODCBids.card()}<div class="banner ${open ? "" : "closed"}"><b>${open ? "Janela aberta" : "Janela fechada"}</b><span>${open ? s.world ? "Negocie com clubes da sua liga e de outras ligas do mundo." : "Negocie com clubes da liga e do exterior." : "Reabre na " + reopen + ". Agentes livres podem ser contratados a qualquer momento."}</span></div><section><div class="row"><h2>Propostas recebidas</h2><small>Valem até a próxima partida</small></div><div class="list">${offers || '<p class="empty">Nenhuma proposta. Coloque atletas à venda no perfil deles.</p>'}</div>${listed.length ? `<h3>À venda</h3><div class="list">${join(listed.map((p) => playerRow(p)))}</div>` : ""}${lentHTML()}</section><section><h2>Seu caixa</h2><div class="kpis" style="margin-top:12px"><div class="kpi"><small>Disponível</small><b class="lime">${short(s.cash)}</b></div><div class="kpi"><small>Elenco</small><b>${s.squad.length}/${squadMax()}</b></div></div><p>Propostas a clubes são respondidas depois da próxima rodada. Atletas muito acima da sua reputação não negociam.</p></section>${movesHTML()}</div><section><div class="row"><h2>Mercado de atletas</h2><small id="mkn">${pool.n.toLocaleString("pt-BR")} nomes</small></div>${ODCBids.box()}${filters()}<div class="filters">${join([["", "Destaques"], ["todos", "Todos os clubes"], ["liga", "Sua liga"], ["fora", s.world ? "Outras ligas" : "Exterior"], ["livre", "Livres"]].map(([k, n]) => `<button class="${orig === k ? "on" : ""}" onclick="orig='${k}';render()">${n}</button>`))}</div><div class="list" id="mkres">${pool.html}</div></section></div>`;
     }
 
     // ================= Clube, base, imprensa =================
@@ -3291,13 +3286,14 @@
       s.year++;
       s.history = [];
       // Emprestados voltam ao clube de origem.
-      for (let p of s.squad.filter((q) => q.loan != null)) {
+      for (let p of s.squad.filter((q) => q.loan != null && !q.loanSrc)) {
         removeFromSquad(p);
         s.market.push({ ...p, club: p.loan, loan: undefined, listed: false });
         gone.push(p.name + " (fim do empréstimo)");
       }
       // Seus emprestados que cumpriram o prazo voltam; os outros envelhecem lá fora.
       gone.push(...lendTick());
+      gone.push(...ODCBids.loanTick());
       lendSeason();
       for (let p of s.squad.slice()) {
         p.age++;
@@ -3310,8 +3306,9 @@
         p.energy = 100;
         p.goals = p.apps = p.yel = 0;
         p.inj = 0;
-        p.contract--;
-        let retire = p.age >= 34 && Math.random() < (p.age - 33) * 0.3;
+        if (!p.loanSrc) p.contract--;
+        // Quem renovou nesta temporada cumpre o contrato novo antes de pensar em parar.
+        let retire = p.age >= 34 && p.renewed !== s.year - 1 && Math.random() < (p.age - 33) * 0.3;
         if (retire || p.contract <= 0) {
           gone.push(p.name + (retire ? " (aposentou)" : " (fim de contrato)"));
           if (s.squad.length > 11) {
@@ -3330,9 +3327,11 @@
       e.other.power = e.other.power.map((v) => clamp(v + rnd(-2, 2), lo2, hi2));
       cash("Verba anual", income(500));
       if (moves.me) cash(moves.me > 0 ? "Prêmio de acesso" : "Queda de receitas", moves.me > 0 ? 400 : -150);
-      s.market = s.market.filter((p) => p.club === -1 && p.age < 35).slice(-4).concat(genMarket());
+      let bidOn = s.market.filter((p) => p.club !== -1 && ODCBids.has(p.id));
+      s.market = s.market.filter((p) => p.club === -1 && p.age < 35).slice(-4).concat(genMarket(), s.world ? [] : bidOn);
       Object.assign(e, { kids: kids(), cup: s.world ? [] : cupDraw(), rounds: [], interview: null, offers: [], cupRes: null, cards: {} });
       if (s.world) worldSeasonRollover();
+      ODCBids.tick();
       e.goal = objective();
       news(`Começa a temporada ${s.year}. Meta da diretoria: ${goalText()}.`);
       lines.push(
@@ -3391,7 +3390,9 @@
       cash("Patrocínio", income(20 + Math.floor(e.fans / 5)));
       cash("Folha", -s.squad.reduce((t, p) => t + p.wage, 0));
       news(`Rodada ${r + 1}: ${teams[0]} folgou. Elenco descansou.`);
+      ODCBids.tick();
       lendTick();
+      ODCBids.loanTick();
       ctTick();
       if (s.history.length === ROUNDS && ranking()[0].i === 0) {
         cash("Campeão da liga", income(750));
@@ -4464,8 +4465,9 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
           genOffers();
           window.ODCGlobe?.tick();
           aiTransfers();
-          talksTidy();
+          ODCBids.tick();
           lendTick();
+          ODCBids.loanTick();
           ctTick();
         } else if (vs) {
           let pens = opts.knockout && draw0 ? shootout() : null;
@@ -4564,7 +4566,7 @@ ${s.world ? "" : `<section><h2>Editor da liga</h2><p>Um nome por linha. Comparti
     }
     // Quadro de novidades: a cada atualização com melhorias, acrescente uma entrada no topo
     // com a versão seguinte e suba NEWS_VER. Quem abre o jogo vê só o que mudou desde a última visita.
-    const NEWS = [{"v": 19, "items": [["Partida com câmera de TV", "A partida agora pode ser vista como numa transmissão: câmera alta na lateral, campo em perspectiva, gols com rede, placas e torcida. O botão TV/2D no alto da partida troca a visão a qualquer momento e o jogo lembra a sua escolha. O placar é o mesmo nas duas visões."]]}, {"v": 18, "items": [["Telas no tamanho do celular", "Atletas emprestados, propostas e nomes longos de clubes ficam dentro do card em Elenco e Mercado: a tela não escapa mais para o lado nem deixa a barra de abas estreita."], ["Escalação legível", "No campo, cada atleta aparece pelo sobrenome e os nomes não se sobrepõem mais. Em linhas com 4 ou 5 atletas no celular, um sim, um não mostra o nome acima da camisa."]]}, {"v": 17, "items": [["Gol que dá para ver", "Na partida 2D, o chute entra em câmera lenta com a câmera perto do gol. O placar e a narração só mudam quando a bola entra na rede. Depois vem a comemoração com o nome de quem marcou e um replay. Toque no campo para pular o replay."], ["Aviso de fim de contrato", "Atletas no último ano de contrato aparecem no topo de Elenco, com renovação individual, dos titulares ou de todos. Avisos chegam a 10, 5 e 1 rodada do fim, e antes de virar a temporada o jogo mostra quem vai sair."], ["Elenco nunca esvaziado", "Na virada da temporada, o clube completa o elenco até 18 atletas, com pelo menos 2 goleiros, 5 defensores, 5 meias e 3 atacantes, usando jovens da base no nível do seu elenco."]]}, {"v": 16, "items": [["Mercado com atletas do mundo todo", "No modo mundial, o Mercado traz atletas de clubes de todas as outras ligas da base, na temporada vigente de cada uma. Filtre por Sua liga, Outras ligas ou Livres."], ["Propostas de emprego de outras ligas", "Clubes da sua liga e de outras ligas podem chamar você depois de uma rodada. A proposta aparece em Clube e vale até a próxima rodada. Ao pedir demissão, também aparecem clubes de outras ligas. Reputação, experiência, conquistas e troféus vão com você."], ["Quadro de novidades", "A cada atualização do jogo, este quadro mostra o que mudou desde a sua última visita."], ["Desfalques à vista", "Suspensos aparecem com cartão vermelho e lesionados com cruz médica no campo, no banco, no elenco e nas substituições."], ["Escalação respeitada", "Trocas feitas antes do jogo entram em campo mesmo com seleção automática. A janela de substituições é a mesma no 2D e no modo por lances."], ["Som no iPhone", "O som da partida volta sozinho depois de bloquear a tela ou trocar de app, e toca mesmo com a chave de silencioso."], ["Só a temporada vigente", "No Novo jogo, cada liga aparece na temporada atual: Brasil 2026, Europa 2026/27. As antigas ficam em Todas."]]}, {"v": 15, "items": [["Nova marca: Manda11", "O Onze da Casa agora se chama Manda11, com escudo, cores e endereço novos: manda11.jonathanbezerra.com.br. Sua carreira, troféus e conquistas continuam os mesmos."], ["Tela inicial e clubes reais", "Ao abrir o jogo, escolha entre continuar a carreira (com clube, temporada e próximo jogo), começar um novo jogo, carregar um save ou continuar de outro aparelho. O novo jogo já começa com a base completa: ligas, clubes, atletas e escudos atualizados."], ["Coletivas de imprensa", "Antes de cada rodada, a imprensa pergunta sobre o momento do clube: sequência ruim, liderança, artilheiro, diretoria ou adversário forte. Cada resposta mexe com torcida, diretoria e moral do elenco."], ["Carreira do técnico", "Vitórias, títulos e conquistas dão experiência. Suba da Licença C até Lenda do banco e ganhe benefícios reais: mais paciência nas negociações, salários menores e diretoria mais paciente. A sala de troféus e as 18 conquistas ficam em Clube."], ["Instale no celular", "O Manda11 agora é um aplicativo instalável: abre em tela cheia pelo ícone e funciona sem internet depois da primeira visita. Veja como instalar em Clube."], ["Estadual e Copa Continental", "Em Torneios: o Estadual da Costa (6 clubes, turno único e final) e, para quem termina entre os 4 da Série A ou ganha a Copa da Costa, a Copa Continental contra clubes do exterior, com grupo, semifinal e final. Jogue quando quiser na temporada; o que faltar é simulado na virada do ano."], ["Ranking online e duelos verificados", "Novo atalho Ranking: escolha um apelido, jogue o desafio do dia valendo ranking e chame amigos para duelos. O servidor refaz a partida com as suas posturas e confere o placar. Uma tentativa por desafio."], ["Mercado com negociação", "Negocie de verdade: o clube pede um valor, você faz a proposta e ele aceita, contrapropõe ou encerra a conversa. Depois, o salário com o atleta. Peça empréstimos até o fim da temporada, responda propostas pedindo mais e acompanhe as transferências entre clubes e com o exterior."], ["Partida 2D mais viva", "Os atletas correm de verdade: o time sobe e recua com a bola, o mais próximo pressiona, a bola vai de pé em pé com passes e lançamentos, o goleiro reage ao chute e quem marca corre para comemorar. O placar não muda por assistir em 2D."], ["Base mundial (opcional)", "Nova carreira mundial em Clube: escolha temporada, país, competição e clube de uma base instalada no seu aparelho, com calendário, regras de desempate e folgas da edição. Vem com uma base de demonstração fictícia. Sua carreira clássica continua salva à parte."], ["Ligas nacionais de 16 clubes", "Série A (Liga do Sol) e Série B (Liga da Brisa), com 16 clubes cada e 30 rodadas em turno e returno. Os 4 últimos da A caem e os 4 primeiros da B sobem. Veja as zonas na tabela e a outra divisão em Torneios."], ["Lesões, suspensões e assistente do banco", "Faltas podem lesionar; vermelho e 3 amarelos suspendem. O assistente substitui quem se machuca e cobre os desfalques antes do jogo. Status em Elenco."], ["Copa da Costa com oitavas e pênaltis", "Empate vai para a disputa de pênaltis com os seus cobradores e o seu goleiro."], ["Artilharia e galeria de temporadas", "Em Torneios: gols, amarelos e o histórico de cada temporada."], ["Clubes e escudos próprios", "32 clubes fictícios de cidades brasileiras, com escudos e cores originais, já vêm no jogo. Nomes reais só por pacote local, em Social."]]}];
+    const NEWS = [{"v": 20, "items": [["Busca em todos os clubes", "No Mercado, busque qualquer atleta pelo nome, clube ou liga, ou toque em Todos os clubes para ver os mais fortes de cada posição. No modo mundial, a busca cobre a sua liga, a divisão vizinha e todas as outras ligas da base."], ["Propostas com resposta na rodada seguinte", "Pelo perfil do atleta, faça uma proposta de compra ou de empréstimo (meia temporada ou temporada completa). O clube analisa e responde depois da próxima rodada: aceita, pede outro valor ou recusa. Acompanhe tudo em Suas propostas, no Mercado."], ["Renovação que vale", "Renovar um veterano no último ano agora soma a temporada ao contrato (antes ele continuava no último ano e saía na virada). Quem acabou de renovar também não se aposenta na mesma virada."], ["Salário negociado antes de assinar", "Com o clube de acordo, você negocia o salário e a duração do contrato com o atleta. Abaixo do que ele aceita, ele contrapropõe; sem paciência, recusa. O acordo vale até a partida seguinte."]]}, {"v": 19, "items": [["Partida com câmera de TV", "A partida agora pode ser vista como numa transmissão: câmera alta na lateral, campo em perspectiva, gols com rede, placas e torcida. O botão TV/2D no alto da partida troca a visão a qualquer momento e o jogo lembra a sua escolha. O placar é o mesmo nas duas visões."]]}, {"v": 18, "items": [["Telas no tamanho do celular", "Atletas emprestados, propostas e nomes longos de clubes ficam dentro do card em Elenco e Mercado: a tela não escapa mais para o lado nem deixa a barra de abas estreita."], ["Escalação legível", "No campo, cada atleta aparece pelo sobrenome e os nomes não se sobrepõem mais. Em linhas com 4 ou 5 atletas no celular, um sim, um não mostra o nome acima da camisa."]]}, {"v": 17, "items": [["Gol que dá para ver", "Na partida 2D, o chute entra em câmera lenta com a câmera perto do gol. O placar e a narração só mudam quando a bola entra na rede. Depois vem a comemoração com o nome de quem marcou e um replay. Toque no campo para pular o replay."], ["Aviso de fim de contrato", "Atletas no último ano de contrato aparecem no topo de Elenco, com renovação individual, dos titulares ou de todos. Avisos chegam a 10, 5 e 1 rodada do fim, e antes de virar a temporada o jogo mostra quem vai sair."], ["Elenco nunca esvaziado", "Na virada da temporada, o clube completa o elenco até 18 atletas, com pelo menos 2 goleiros, 5 defensores, 5 meias e 3 atacantes, usando jovens da base no nível do seu elenco."]]}, {"v": 16, "items": [["Mercado com atletas do mundo todo", "No modo mundial, o Mercado traz atletas de clubes de todas as outras ligas da base, na temporada vigente de cada uma. Filtre por Sua liga, Outras ligas ou Livres."], ["Propostas de emprego de outras ligas", "Clubes da sua liga e de outras ligas podem chamar você depois de uma rodada. A proposta aparece em Clube e vale até a próxima rodada. Ao pedir demissão, também aparecem clubes de outras ligas. Reputação, experiência, conquistas e troféus vão com você."], ["Quadro de novidades", "A cada atualização do jogo, este quadro mostra o que mudou desde a sua última visita."], ["Desfalques à vista", "Suspensos aparecem com cartão vermelho e lesionados com cruz médica no campo, no banco, no elenco e nas substituições."], ["Escalação respeitada", "Trocas feitas antes do jogo entram em campo mesmo com seleção automática. A janela de substituições é a mesma no 2D e no modo por lances."], ["Som no iPhone", "O som da partida volta sozinho depois de bloquear a tela ou trocar de app, e toca mesmo com a chave de silencioso."], ["Só a temporada vigente", "No Novo jogo, cada liga aparece na temporada atual: Brasil 2026, Europa 2026/27. As antigas ficam em Todas."]]}, {"v": 15, "items": [["Nova marca: Manda11", "O Onze da Casa agora se chama Manda11, com escudo, cores e endereço novos: manda11.jonathanbezerra.com.br. Sua carreira, troféus e conquistas continuam os mesmos."], ["Tela inicial e clubes reais", "Ao abrir o jogo, escolha entre continuar a carreira (com clube, temporada e próximo jogo), começar um novo jogo, carregar um save ou continuar de outro aparelho. O novo jogo já começa com a base completa: ligas, clubes, atletas e escudos atualizados."], ["Coletivas de imprensa", "Antes de cada rodada, a imprensa pergunta sobre o momento do clube: sequência ruim, liderança, artilheiro, diretoria ou adversário forte. Cada resposta mexe com torcida, diretoria e moral do elenco."], ["Carreira do técnico", "Vitórias, títulos e conquistas dão experiência. Suba da Licença C até Lenda do banco e ganhe benefícios reais: mais paciência nas negociações, salários menores e diretoria mais paciente. A sala de troféus e as 18 conquistas ficam em Clube."], ["Instale no celular", "O Manda11 agora é um aplicativo instalável: abre em tela cheia pelo ícone e funciona sem internet depois da primeira visita. Veja como instalar em Clube."], ["Estadual e Copa Continental", "Em Torneios: o Estadual da Costa (6 clubes, turno único e final) e, para quem termina entre os 4 da Série A ou ganha a Copa da Costa, a Copa Continental contra clubes do exterior, com grupo, semifinal e final. Jogue quando quiser na temporada; o que faltar é simulado na virada do ano."], ["Ranking online e duelos verificados", "Novo atalho Ranking: escolha um apelido, jogue o desafio do dia valendo ranking e chame amigos para duelos. O servidor refaz a partida com as suas posturas e confere o placar. Uma tentativa por desafio."], ["Mercado com negociação", "Negocie de verdade: o clube pede um valor, você faz a proposta e ele aceita, contrapropõe ou encerra a conversa. Depois, o salário com o atleta. Peça empréstimos até o fim da temporada, responda propostas pedindo mais e acompanhe as transferências entre clubes e com o exterior."], ["Partida 2D mais viva", "Os atletas correm de verdade: o time sobe e recua com a bola, o mais próximo pressiona, a bola vai de pé em pé com passes e lançamentos, o goleiro reage ao chute e quem marca corre para comemorar. O placar não muda por assistir em 2D."], ["Base mundial (opcional)", "Nova carreira mundial em Clube: escolha temporada, país, competição e clube de uma base instalada no seu aparelho, com calendário, regras de desempate e folgas da edição. Vem com uma base de demonstração fictícia. Sua carreira clássica continua salva à parte."], ["Ligas nacionais de 16 clubes", "Série A (Liga do Sol) e Série B (Liga da Brisa), com 16 clubes cada e 30 rodadas em turno e returno. Os 4 últimos da A caem e os 4 primeiros da B sobem. Veja as zonas na tabela e a outra divisão em Torneios."], ["Lesões, suspensões e assistente do banco", "Faltas podem lesionar; vermelho e 3 amarelos suspendem. O assistente substitui quem se machuca e cobre os desfalques antes do jogo. Status em Elenco."], ["Copa da Costa com oitavas e pênaltis", "Empate vai para a disputa de pênaltis com os seus cobradores e o seu goleiro."], ["Artilharia e galeria de temporadas", "Em Torneios: gols, amarelos e o histórico de cada temporada."], ["Clubes e escudos próprios", "32 clubes fictícios de cidades brasileiras, com escudos e cores originais, já vêm no jogo. Nomes reais só por pacote local, em Social."]]}];
     const NEWS_KEY = "onze.novidades";
     const newsSeenDevice = () => {
       try {

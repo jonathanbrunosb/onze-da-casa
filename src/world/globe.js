@@ -234,6 +234,6 @@
     };
   }
 
-  window.ODCGlobe = { load, players, fillMarket, jobsHTML, take, tick, card, offer, state: st };
+  window.ODCGlobe = { load, roster, players, fillMarket, jobsHTML, take, tick, card, offer, state: st };
   if (s?.world) load().then(fillMarket);
 })();

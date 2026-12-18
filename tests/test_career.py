@@ -2,7 +2,7 @@
 
 Uso: CHROME_PATH=/opt/pw-browsers/chromium python3 tests/test_career.py
 Verifica: XP e estatísticas após jogo da liga, conquista de primeira vitória, licenças e
-benefícios (paciência na negociação, salário menor), títulos na sala de troféus, conquistas
+benefícios (paciência na negociação salarial, salário menor), títulos na sala de troféus, conquistas
 por evento (base), virada de temporada, card em Clube e carreira salva no save.
 """
 import os
@@ -50,12 +50,12 @@ with sync_playwright() as pw:
 
     # Licenças e benefícios.
     p.evaluate("e.xp=0")
-    pat0 = p.evaluate("(()=>{let q=s.market.find(x=>x.club>0);delete e.talks[q.id];return talkOf(q).pat})()")
+    pat0 = p.evaluate('(()=>{let q=s.market.find(x=>x.club>0);e.bids=[{id:q.id,p:q,src:{t:"m",c:q.club},kind:"compra",fee:10,t0:0,ta:e.bdT||0,st:"wage",log:[]}];ODCBids.open(0);modal.close();return e.bids[0].pat})()')
     w0 = p.evaluate("(()=>{let q=s.market.find(x=>x.club>0);return askWage(q)})()")
     p.evaluate("ODCCareer.ready();e.xp=299;crXP(1)")
     check("Licença A alcançada com 300 XP", p.evaluate("crLicense()") == 2)
     check("aviso de nova licença", "Licença A" in p.evaluate("e.news[0]"))
-    pat1 = p.evaluate("(()=>{let q=s.market.find(x=>x.club>0);delete e.talks[q.id];return talkOf(q).pat})()")
+    pat1 = p.evaluate('(()=>{let q=s.market.find(x=>x.club>0);e.bids=[{id:q.id,p:q,src:{t:"m",c:q.club},kind:"compra",fee:10,t0:0,ta:e.bdT||0,st:"wage",log:[]}];ODCBids.open(0);modal.close();return e.bids[0].pat})()')
     w1 = p.evaluate("(()=>{let q=s.market.find(x=>x.club>0);return askWage(q)})()")
     check("Licença B dá +1 de paciência", pat1 == pat0 + 1, f"{pat0} → {pat1}")
     check("Licença A reduz a pedida salarial", w1 <= w0, f"{w0} → {w1}")

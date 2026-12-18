@@ -61,7 +61,11 @@ with sync_playwright() as pw:
     left = p.evaluate("ctEnding().map(q=>s.squad.indexOf(q))")
     check("titulares renovados", all(k >= 11 for k in left) and len(left) == 3, str(left))
     check("renovação cobra luvas", p.evaluate("s.cash") < cash0)
-    check("titular renovado ganha 3 temporadas", p.evaluate("s.squad[2].contract") in (1, 3) and p.evaluate("s.squad[2].contract===ctYears(s.squad[2])"))
+    check("titular renovado ganha as temporadas da renovação", p.evaluate("s.squad[2].contract===1+ctYears(s.squad[2])"), str(p.evaluate("[s.squad[2].contract,s.squad[2].age]")))
+    # Goleiro veterano no último ano: +1 temporada precisa sair da lista e passar pela virada.
+    vet = p.evaluate("(()=>{let g=s.squad.find(q=>q.pos==='G');g.age=35;g.contract=1;s.cash=5000;renew(g.id);modal.open&&modal.close();return {id:g.id,c:g.contract}})()")
+    check("goleiro veterano renovado ganha +1 temporada", vet["c"] == 2, str(vet))
+    check("goleiro renovado sai da lista de fim de contrato", p.evaluate(f"!ctEnding().some(q=>q.id==='{vet['id']}')"))
 
     # Virada: a lista aparece antes; quem não renovou sai; o elenco é completado.
     p.evaluate("e.cup=[0];s.history=Array.from({length:ROUNDS},()=>[]);next()")
@@ -77,6 +81,7 @@ with sync_playwright() as pw:
     check("segue para o resumo da temporada", "RESUMO DA TEMPORADA" in p.inner_text("dialog[open]").upper() and p.evaluate("s.year") == year + 1)
     ids = p.evaluate("s.squad.map(q=>q.id)")
     check("renovado na lista fica", keep in ids)
+    check("goleiro veterano renovado continua após a virada", vet["id"] in ids and p.evaluate(f"s.squad.find(q=>q.id==='{vet['id']}').contract") == 1)
     check("quem não renovou sai", not any(g in ids for g in gone), str(gone))
     counts = p.evaluate("['G','D','M','A'].map(k=>s.squad.filter(q=>q.pos===k).length)")
     check("elenco completo: mínimo por posição", counts[0] >= 2 and counts[1] >= 5 and counts[2] >= 5 and counts[3] >= 3, str(counts))

@@ -2,9 +2,7 @@
 // Carregado antes do jogo; usa as variáveis globais do jogo (s, e, teams, modal...) só
 // quando chamado. Nada aqui é sorteado pela partida: o mercado usa Math.random.
 //
-// - Comprar: o clube pede um valor, você oferece, ele aceita, contrapropõe ou encerra
-//   a conversa (paciência de 3 propostas). Depois vem o salário com o atleta.
-// - Empréstimo: jovens e reservas de outros clubes até o fim da temporada.
+// - Comprar e pedir emprestado: propostas respondidas na rodada seguinte (src/bids.js).
 // - Emprestar: seus atletas por meia temporada ou temporada completa (taxa + salário pago fora).
 // - Vender: propostas recebidas podem ser aceitas, recusadas ou respondidas com um valor maior.
 // - Clubes negociam entre si e com o exterior: as movimentações aparecem no Mercado.
@@ -34,134 +32,8 @@ function abroadCrest(k, w = 34) {
 }
 const roundTo = (v) => Math.max(10, Math.round(v / 10) * 10);
 
-// Preço de reserva do clube vendedor (sigiloso) e pedida inicial.
-function askFor(p) {
-  let base = value(p) * (0.92 + Math.random() * 0.2);
-  if (p.contract >= 3) base *= 1.08;
-  if (isAbroad(p)) base *= 1.15;
-  return roundTo(base);
-}
-function talkOf(p) {
-  let r = s.history.length + "-" + s.year;
-  e.talks ??= {};
-  let t = e.talks[p.id];
-  if (!t || t.r !== r) {
-    let res = askFor(p);
-    let pat = 3 + (window.ODCCareer?.perk(1) ? 1 : 0);
-    t = e.talks[p.id] = { r, res, ask: roundTo(res * 1.25), first: roundTo(res * 1.25), pat, max: pat, log: [], stage: "fee" };
-  }
-  return t;
-}
-// Limpa conversas de rodadas passadas para o save não crescer.
-function talksTidy() {
-  let r = s.history.length + "-" + s.year;
-  for (let k in e.talks || {}) if (e.talks[k].r !== r) delete e.talks[k];
-}
-
-function talk(id) {
-  let p = s.market.find((q) => q.id === id);
-  if (!p) return;
-  let t = talkOf(p);
-  modal.className = "";
-  let seller = clubOf(p),
-    lines = t.log.map((x) => `<p class="${x[0] === "eles" ? "t-fair" : ""}">${x[0] === "eles" ? seller : "Você"}: ${x[1]}</p>`).join(""),
-    body;
-  if (t.stage === "closed")
-    body = `<p class="t-bad">${seller} encerrou a conversa. Tente de novo depois da próxima rodada.</p>`;
-  else if (t.stage === "wage") {
-    let w = t.wage;
-    body =
-      `<p>Valor acertado com ${seller}: <b>${short(t.fee)}</b>. Agora o salário com ${p.name}.</p>` +
-      `<p>${p.name} pede <b>${short(w)}</b> por rodada${t.wageTry ? " e não aceita menos" : ""}. Contrato de 3 temporadas.</p>` +
-      `<div class="actions"><button class="primary" onclick="talkWage('${p.id}',1)" ${s.cash < t.fee ? "disabled" : ""}>Fechar · ${short(t.fee)} + ${short(w)}/rodada</button>${t.wageTry ? "" : `<button onclick="talkWage('${p.id}',0.85)">Oferecer ${short(Math.max(1, Math.round(w * 0.85)))}/rodada</button>`}</div>`;
-  } else {
-    let sug = [roundTo(t.ask * 0.8), roundTo((t.ask + t.res * 0.9) / 2), t.ask].filter((v, i, a) => a.indexOf(v) === i);
-    body =
-      `<p>${seller} pede <b>${short(t.ask)}</b> por ${p.name} (valor de mercado ${short(value(p))}). Paciência: ${"●".repeat(Math.max(0, t.pat))}${"○".repeat((t.max || 3) - Math.max(0, t.pat))}</p>` +
-      `<label class="tfield"><span>Sua proposta (mil)</span><input id="bid" type="number" inputmode="numeric" min="10" step="10" value="${sug[0]}" aria-label="Sua proposta"></label>` +
-      `<div class="actions">${sug.map((v) => `<button class="sm" onclick="$('bid').value=${v}">${short(v)}</button>`).join("")}<button class="primary" onclick="talkBid('${p.id}')">Enviar proposta</button></div>` +
-      `<p class="tip">Proposta muito baixa irrita o clube. Pagando a pedida, fecha na hora.</p>`;
-  }
-  modal.innerHTML =
-    `<small>Negociação · ${seller}</small><h1>${p.name}</h1><p>${role[p.pos]} · ${p.skill} · ${p.age} anos · Caixa ${short(s.cash)}</p>` +
-    (lines ? `<div class="talk">${lines}</div>` : "") +
-    body +
-    `<div class="actions"><button class="ghost" onclick="profile('${p.id}')">Voltar</button></div>`;
-  if (!modal.open) modal.showModal();
-}
-
 // Pedida salarial; com a Licença A da carreira, atletas aceitam 10% a menos.
 const askWage = (p) => Math.max(p.wage, Math.round(wageFor(p.skill) * (isAbroad(p) ? 1.25 : 1.1) * (window.ODCCareer?.perk(2) ? 0.9 : 1)));
-function talkBid(id) {
-  let p = s.market.find((q) => q.id === id),
-    t = p && talkOf(p),
-    bid = roundTo(+($("bid")?.value || 0));
-  if (!t || t.stage !== "fee") return;
-  if (bid > s.cash) return toast("Caixa insuficiente");
-  t.log.push(["voce", short(bid)]);
-  if (bid >= t.ask) {
-    t.fee = bid;
-    t.stage = "wage";
-    t.wage = askWage(p);
-    t.log.push(["eles", "Negócio fechado. Fale com o atleta."]);
-  } else if (bid < t.res * 0.7) {
-    t.pat -= 2;
-    t.log.push(["eles", "Proposta ofensiva."]);
-  } else {
-    t.pat--;
-    // Contraproposta: cede metade da diferença, sem descer da reserva.
-    t.ask = Math.max(t.res, roundTo(t.ask - (t.ask - bid) * 0.5));
-    if (bid >= t.res && Math.random() < 0.35) {
-      t.fee = bid;
-      t.stage = "wage";
-      t.wage = askWage(p);
-      t.log.push(["eles", "Aceitamos. Fale com o atleta."]);
-    } else t.log.push(["eles", t.pat > 0 ? `Por ${short(t.ask)} a gente conversa.` : `Última palavra: ${short(t.ask)}.`]);
-  }
-  // Sem paciência, a conversa acaba; com paciência zerada vale a última palavra.
-  if (t.stage === "fee" && t.pat < 0) {
-    t.stage = "closed";
-    p.refused = t.r;
-    news(`${clubOf(p)} encerra a negociação por ${p.name}.`);
-  }
-  talk(id);
-  render();
-}
-function talkWage(id, f) {
-  let p = s.market.find((q) => q.id === id),
-    t = p && talkOf(p);
-  if (!t || t.stage !== "wage") return;
-  if (f < 1) {
-    t.wageTry = true;
-    let offer = Math.max(1, Math.round(t.wage * f));
-    if (Math.random() < 0.5) {
-      t.wage = offer;
-      t.log.push(["voce", `Salário ${short(offer)}`], ["eles", `${p.name} aceita.`]);
-    } else t.log.push(["voce", `Salário ${short(offer)}`], ["eles", `${p.name} quer ${short(t.wage)}.`]);
-    return talk(id);
-  }
-  if (s.cash < t.fee) return toast("Caixa insuficiente");
-  delete e.talks[p.id];
-  if (t.first && t.fee < t.first) window.ODCCareer?.unlock("negociador");
-  closeDeal(p, t.fee, t.wage, "compra");
-}
-
-// Empréstimo até o fim da temporada: taxa de 10% do valor e salário integral.
-const loanFee = (p) => roundTo(value(p) * 0.1);
-const loanable = (p) => p.club > 0 && !s.world && (p.age <= 23 || p.skill < e.power[p.club] - 2);
-function loanIn(id) {
-  let p = s.market.find((q) => q.id === id);
-  if (!p || !loanable(p) || s.cash < loanFee(p)) return;
-  if (Math.random() < 0.25) {
-    p.refused = s.history.length + "-" + s.year;
-    toast(`${teams[p.club]} prefere não emprestar`);
-    return profile(id), render();
-  }
-  let from = p.club;
-  closeDeal(p, loanFee(p), p.wage, "empréstimo");
-  p.loan = from;
-}
-
 // Movimentações entre os outros clubes, inclusive com o exterior.
 function aiTransfers() {
   if (s.world || !windowOpen()) return;
