@@ -7,7 +7,7 @@
 
 const LICENSES = [
   { name: "Licença C", xp: 0, perk: "Comece a carreira" },
-  { name: "Licença B", xp: 120, perk: "+1 de paciência nas negociações de compra" },
+  { name: "Licença B", xp: 120, perk: "+1 de paciência na negociação salarial com atletas" },
   { name: "Licença A", xp: 300, perk: "Atletas aceitam 10% a menos de salário" },
   { name: "Licença Pro", xp: 600, perk: "+5 de reputação a cada temporada" },
   { name: "Lenda do banco", xp: 1000, perk: "Diretoria mais paciente: +10 de confiança a cada temporada" },
@@ -27,7 +27,7 @@ const ACH = [
   ["acesso", "📈", "Acesso", "Suba da Série B para a Série A."],
   ["artilheiro", "🎯", "Artilheiro", "Tenha um atleta com 15 gols na temporada."],
   ["reforco", "✍️", "Primeiro reforço", "Contrate um atleta de outro clube."],
-  ["negociador", "🤝", "Negociador", "Feche uma compra abaixo da pedida inicial do clube."],
+  ["negociador", "🤝", "Negociador", "Compre um atleta pagando menos que o valor de mercado."],
   ["milhao", "💰", "Venda milionária", "Venda um atleta por 1 milhão ou mais."],
   ["base", "🌱", "Prata da casa", "Promova um garoto da base."],
   ["online", "📡", "No ranking", "Jogue um desafio valendo o ranking online."],

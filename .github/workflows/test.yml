@@ -44,4 +44,5 @@ jobs:
       - run: python tests/test_home.py
       - run: python tests/test_escalacao.py
       - run: python tests/world/test_globe.py
+      - run: python tests/world/test_bids_world.py
       - run: git diff --exit-code public/world/demo-pack.js

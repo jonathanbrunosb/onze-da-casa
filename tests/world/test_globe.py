@@ -75,8 +75,9 @@ with sync_playwright() as pw:
     rows = p.eval_on_selector_all(".list .item .meta", "e=>e.map(x=>x.textContent)")
     check("filtro Outras ligas mostra clube e liga", len(rows) >= 20 and all("(" in r for r in rows[:5]), str(rows[:3]))
     # Compra de um atleta de outra liga.
-    p.evaluate("""(()=>{let p=s.market.find(q=>q.ext&&q.skill<=74);s.cash=99999;s.history=[];window.__ext=p.id;
-      let t=talkOf(p);t.stage='wage';t.fee=10;t.wage=5;talkWage(p.id,1)})()""")
+    p.evaluate("""(()=>{let p=s.market.find(q=>q.ext&&q.skill<=74);s.cash=99999;s.history=[];e.rep=100;window.__ext=p.id;
+      ODCBids.dialog(p.id,'compra');$('bdfee').value=value(p)*2;ODCBids.send(p.id,'compra','inteira');ODCBids.tick();
+      ODCBids.open(0);$('bdwage').value=e.bids[0].wask;ODCBids.wage(0);ODCBids.sign(0)})()""")
     check("atleta de outra liga contratado", p.evaluate("s.squad.some(p=>p.id===window.__ext&&!p.ext)"))
     check("não volta ao mercado", p.evaluate("s.world.gone.includes(window.__ext) && !ODCGlobe.players(99).some(p=>p.id===window.__ext)"))
     p.evaluate("modal.open&&modal.close();orig='';render()")
