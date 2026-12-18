@@ -27,10 +27,13 @@ function ctRenew(p) {
   let cost = ctCost(p);
   if (s.cash < cost) return false;
   cash("Renovação de " + p.name, -cost);
-  p.contract = ctYears(p);
+  // Soma as temporadas ao que falta (antes trocava: veterano no último ano, +1, ficava em 1
+  // e saía na virada mesmo "renovado").
+  p.contract = Math.max(1, p.contract) + ctYears(p);
   p.wage = Math.max(p.wage, Math.round(wageFor(p.skill) * 1.15));
   p.morale = Math.min(100, p.morale + 12);
-  news(`${p.name} renova até ${s.year + p.contract}.`);
+  p.renewed = s.year;
+  news(`${p.name} renova até o fim de ${s.year + p.contract - 1}.`);
   return true;
 }
 // Ordem de importância: titulares primeiro, depois os mais fortes.

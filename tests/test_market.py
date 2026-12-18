@@ -108,7 +108,8 @@ with sync_playwright() as pw:
     check("contraproposta aparece no Mercado", "Responder" in p.inner_text("#bids"))
     p.evaluate(f"ODCBids.accept(e.bids.findIndex(b=>b.id==='{mid}'))")
     check("aceitar a contraproposta leva ao salário", p.evaluate(f"e.bids.find(b=>b.id==='{mid}').st") == "wage")
-    # Atleta sem paciência recusa o clube.
+    # Atleta sem paciência recusa o clube (pedida fixa: com salário de R$ 1 mil, oferecer 1 fecharia).
+    p.evaluate(f"(()=>{{let b=e.bids.find(b=>b.id==='{mid}');b.wask=10;b.wmin=8;ODCBids.open(e.bids.indexOf(b))}})()")
     for _ in range(4):
         if p.evaluate(f"e.bids.find(b=>b.id==='{mid}').st") == "wage":
             p.fill("#bdwage", "1")
